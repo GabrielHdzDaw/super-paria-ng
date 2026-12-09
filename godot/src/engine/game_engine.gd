@@ -1,0 +1,326 @@
+class_name GameEngine
+extends RefCounted
+## Motor de una mesa de parejas. Sin temporizadores ni nodos: el host llama a
+## tick() cada segundo y a hide_miss() tras un fallo, así que es determinista
+## y se prueba sin esperas. Todo cambio se anuncia con la señal `event`.
+##
+## Eventos: start, flip, match, miss, miss_hidden, combo_banked, combo_protected,
+## tick, time_changed, swap, peek, rearrange, chips, won, lost.
+
+signal event(type: String, data: Dictionary)
+
+const COLS := 4
+const COMBOS := {
+	2: {"name": "GREAT", "score": 2000},
+	3: {"name": "COOL", "score": 3250},
+	4: {"name": "CRAZY", "score": 5500},
+	5: {"name": "MANIAC", "score": 7750},
+	6: {"name": "INSANE", "score": 9000},
+	7: {"name": "SEER", "score": 12500},
+	8: {"name": "GODLIKE", "score": 16000},
+}
+
+enum Status { READY, PLAYING, WON, LOST }
+
+var cards: Array[CardData] = []
+var face_up: Array[bool] = []
+var matched: Array[bool] = []
+var first := -1
+var second := -1
+var locked := true
+var status := Status.READY
+
+var combo := 0
+var best_combo := 0
+var banked: Array[Dictionary] = []
+var pairs := 0
+var attempts := 0
+var misses := 0
+
+var timed := true
+var time_left := 0.0
+var time_scale := 1.0
+var time_per_pair := 0.0
+var miss_cost := 0.0
+var ticks := 0
+
+var chips_earned := 0
+var chip_log: Array[Dictionary] = []
+var broken_cards: Array[CardData] = []
+
+var pair_mode := "same"
+var modifiers: Array[GameModifier] = []
+var rng: SeededRng
+
+
+## options: seed, deck (Array[CardData]), pairs (8), pair_mode ("same" |
+## "two_faced"), timed, time, time_per_pair, miss_cost, modifiers.
+func _init(options: Dictionary = {}) -> void:
+	rng = SeededRng.new(options.get("seed", randi()))
+	timed = options.get("timed", true)
+	time_left = float(options.get("time", 90.0))
+	time_per_pair = float(options.get("time_per_pair", 0.0))
+	miss_cost = float(options.get("miss_cost", 0.0))
+	for m in options.get("modifiers", []):
+		modifiers.append(m)
+	var deck: Array = options.get("deck", CardData.full_deck())
+	_build_board(deck, int(options.get("pairs", 8)), options.get("pair_mode", "same"))
+
+
+func _build_board(deck: Array, n_pairs: int, mode: String) -> void:
+	cards.clear()
+	if mode == "two_faced":
+		var by_value := {}
+		for c: CardData in deck:
+			if not by_value.has(c.value):
+				by_value[c.value] = {"red": [], "black": []}
+			by_value[c.value]["red" if c.is_red() else "black"].append(c)
+		var ok_values := []
+		for v in CardData.VALUES:
+			if by_value.has(v) and by_value[v]["red"].size() > 0 and by_value[v]["black"].size() > 0:
+				ok_values.append(v)
+		if ok_values.size() >= n_pairs:
+			pair_mode = "two_faced"
+			for v in rng.shuffled(ok_values).slice(0, n_pairs):
+				cards.append(rng.pick(by_value[v]["red"]))
+				cards.append(rng.pick(by_value[v]["black"]))
+	if cards.is_empty():
+		pair_mode = "same"
+		var picked := rng.shuffled(deck).slice(0, n_pairs)
+		for c in picked:
+			cards.append(c)
+			cards.append(c)
+	var shuffled := rng.shuffled(cards)
+	cards.assign(shuffled)
+	face_up.resize(cards.size())
+	face_up.fill(false)
+	matched.resize(cards.size())
+	matched.fill(false)
+
+
+func is_pair(a: CardData, b: CardData) -> bool:
+	if pair_mode == "two_faced":
+		return a.value == b.value and a.is_red() != b.is_red()
+	return a.suit == b.suit and a.value == b.value
+
+
+func start() -> void:
+	status = Status.PLAYING
+	locked = false
+	_emit("start", {})
+	for m in modifiers:
+		m.on_start(self)
+
+
+func can_flip(i: int) -> bool:
+	return status == Status.PLAYING and not locked and i >= 0 and i < cards.size() \
+		and not matched[i] and not face_up[i]
+
+
+## Voltea la carta i. Devuelve false si no se puede.
+func flip(i: int) -> bool:
+	if not can_flip(i):
+		return false
+	face_up[i] = true
+	_emit("flip", {"index": i})
+	if first == -1:
+		first = i
+		return true
+	second = i
+	attempts += 1
+	var a := first
+	var b := second
+	if is_pair(cards[a], cards[b]):
+		_on_match(a, b)
+	else:
+		_on_miss()
+	return true
+
+
+func _on_match(a: int, b: int) -> void:
+	matched[a] = true
+	matched[b] = true
+	pairs += 1
+	combo += 1
+	best_combo = maxi(best_combo, combo)
+	first = -1
+	second = -1
+	_emit("match", {"a": a, "b": b, "combo": combo, "card": cards[a]})
+	if time_per_pair != 0.0:
+		add_time(time_per_pair, "pair")
+	for m in modifiers:
+		if status != Status.PLAYING:
+			break
+		m.on_match(self, a, b)
+	if status == Status.PLAYING and pairs * 2 >= cards.size():
+		_bank_combo()
+		status = Status.WON
+		locked = true
+		_emit("won", {})
+
+
+func _on_miss() -> void:
+	misses += 1
+	locked = true
+	var protected := false
+	for m in modifiers:
+		if m.protect_combo(self):
+			protected = true
+			break
+	if protected:
+		_emit("combo_protected", {"combo": combo})
+	else:
+		_bank_combo()
+		var broken := combo
+		combo = 0
+		_emit("miss", {"a": first, "b": second, "broken": broken})
+	if protected:
+		_emit("miss", {"a": first, "b": second, "broken": 0})
+	if miss_cost != 0.0:
+		add_time(-miss_cost, "miss")
+	for m in modifiers:
+		m.on_miss(self)
+
+
+## El host la llama cuando termina de enseñar el fallo.
+func hide_miss() -> void:
+	if first == -1 or second == -1:
+		return
+	face_up[first] = false
+	face_up[second] = false
+	var a := first
+	var b := second
+	first = -1
+	second = -1
+	if status == Status.PLAYING:
+		locked = false
+	_emit("miss_hidden", {"a": a, "b": b})
+	for m in modifiers:
+		if status != Status.PLAYING:
+			break
+		m.on_miss_hidden(self)
+
+
+## El host la llama una vez por segundo de juego.
+func tick(seconds := 1.0) -> void:
+	if status != Status.PLAYING:
+		return
+	ticks += 1
+	for m in modifiers:
+		m.on_tick(self)
+	if timed:
+		time_left = maxf(0.0, time_left - seconds * time_scale)
+		_emit("tick", {"time": time_left})
+		_check_time_up()
+	else:
+		_emit("tick", {"time": 0.0})
+
+
+func add_time(delta: float, source := "") -> void:
+	if not timed or status != Status.PLAYING:
+		return
+	time_left = maxf(0.0, time_left + delta)
+	_emit("time_changed", {"delta": delta, "source": source, "time": time_left})
+	_check_time_up()
+
+
+func _check_time_up() -> void:
+	if time_left > 0.0 or status != Status.PLAYING:
+		return
+	for m in modifiers:
+		if m.on_time_up(self) and time_left > 0.0:
+			return
+	_bank_combo()
+	status = Status.LOST
+	locked = true
+	_emit("lost", {})
+
+
+func award_chips(n: int, source: String) -> void:
+	chips_earned += n
+	chip_log.append({"source": source, "chips": n})
+	_emit("chips", {"chips": n, "source": source})
+
+
+func _bank_combo() -> void:
+	if combo < 2:
+		return
+	var level := mini(combo, 8)
+	var mult := 1.0
+	for m in modifiers:
+		mult *= m.combo_multiplier()
+	var entry := {"level": level, "name": COMBOS[level]["name"], "score": int(round(COMBOS[level]["score"] * mult))}
+	banked.append(entry)
+	_emit("combo_banked", entry)
+	for m in modifiers:
+		m.on_combo_banked(self, level)
+
+
+func combo_score() -> int:
+	var total := 0
+	for b in banked:
+		total += b["score"]
+	return total
+
+
+## Puntuación de Arcade: segundos restantes × 1000 + combos.
+func arcade_score() -> int:
+	return int(floor(time_left)) * 1000 + combo_score()
+
+
+func accuracy() -> float:
+	return float(pairs) / attempts if attempts > 0 else 0.0
+
+
+func hidden_indices() -> Array[int]:
+	var out: Array[int] = []
+	for i in cards.size():
+		if not matched[i] and not face_up[i]:
+			out.append(i)
+	return out
+
+
+func neighbors(i: int) -> Array[int]:
+	var out: Array[int] = []
+	var r := i / COLS
+	var c := i % COLS
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nr: int = r + d.y
+		var nc: int = c + d.x
+		if nr >= 0 and nc >= 0 and nc < COLS and nr * COLS + nc < cards.size():
+			out.append(nr * COLS + nc)
+	return out
+
+
+## Intercambia dos cartas tapadas (The Shuffler).
+func swap(a: int, b: int) -> void:
+	var t := cards[a]
+	cards[a] = cards[b]
+	cards[b] = t
+	_emit("swap", {"a": a, "b": b})
+
+
+## Enseña cartas tapadas un momento (Bomb, Clairvoyant). Solo presentación.
+func peek(indices: Array[int], source: String) -> void:
+	if indices.is_empty():
+		return
+	_emit("peek", {"indices": indices, "source": source})
+
+
+## Reordena el tablero: perm[nuevo] = viejo (The Mirror).
+func rearrange(perm: Array[int]) -> void:
+	var nc: Array[CardData] = []
+	var nf: Array[bool] = []
+	var nm: Array[bool] = []
+	for i in perm.size():
+		nc.append(cards[perm[i]])
+		nf.append(face_up[perm[i]])
+		nm.append(matched[perm[i]])
+	cards = nc
+	face_up = nf
+	matched = nm
+	_emit("rearrange", {"perm": perm})
+
+
+func _emit(type: String, data: Dictionary) -> void:
+	event.emit(type, data)

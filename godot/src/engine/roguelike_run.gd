@@ -1,0 +1,430 @@
+class_name RoguelikeRun
+extends RefCounted
+## Estado y reglas de una run: 3 antes × 3 mesas (la 3.ª es un jefe), hall con
+## tienda, mazo y comodines, economía de fichas y tiempo arrastrado.
+##
+## Flujo: hall -> start_board() -> (la escena juega la mesa) -> finish_board()
+## -> elegir comodín (mesa normal) o mejora (jefe) -> hall ... -> won / lost.
+
+const ANTES := 3
+const BOARDS_PER_ANTE := 3
+const START_TIME := 50.0
+const START_CHIPS := 4
+const TIME_PER_PAIR := 2.0
+const ANTE_BONUS := [10.0, 6.0, 3.0]
+const MISS_COST := [1.0, 2.0, 3.0]
+const BOARD_POINTS := 5000
+const BASE_SLOTS := 5
+const BASE_INTEREST_CAP := 5
+const MIN_DECK := 12
+const MAX_DISCOUNT := 0.5
+
+enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, WON, LOST }
+
+var seed_value: int
+var rng: SeededRng
+var phase := Phase.HALL
+
+var ante := 1           # 1..3
+var board_in_ante := 1  # 1..3; el 3 es el jefe
+var boards_won := 0
+var chips := START_CHIPS
+var carried_time := START_TIME
+var score := 0
+
+var deck: Array[CardData] = []
+var jokers: Array[String] = []
+var buffs: Array[String] = []
+var bosses: Array[String] = []
+var second_chance_used := false
+
+# tienda del hall actual
+var shop_jokers: Array[Dictionary] = []  # {id, price, sold}
+var shop_cards: Array[Dictionary] = []   # {kind: new|upgrade, card, special, price, sold}
+var time_buys := 0
+var rerolls := 0
+var burns := 0
+var bought_time := 0.0
+
+# ofertas tras una mesa
+var offer: Array[String] = []
+
+# última mesa
+var last_breakdown: Array[Dictionary] = []
+var engine: GameEngine
+
+# estadísticas
+var stats := {"pairs": 0, "attempts": 0, "misses": 0, "best_combo": 0, "boards": 0}
+
+
+func _init(p_seed: int = -1) -> void:
+	seed_value = p_seed if p_seed >= 0 else randi()
+	rng = SeededRng.new(seed_value)
+	deck = CardData.suits_deck(["H", "S"])
+	var all_bosses: Array = Catalog.BOSSES.keys()
+	all_bosses.sort()
+	for b in rng.shuffled(all_bosses).slice(0, ANTES):
+		bosses.append(b)
+	_roll_shop()
+
+
+# --- Consultas -------------------------------------------------------------
+
+func is_boss_next() -> bool:
+	return board_in_ante == BOARDS_PER_ANTE
+
+
+func current_boss() -> String:
+	return bosses[ante - 1]
+
+
+func board_number() -> int:
+	return (ante - 1) * BOARDS_PER_ANTE + board_in_ante
+
+
+func slots() -> int:
+	return BASE_SLOTS + buffs.count("extra_pocket")
+
+
+func interest_cap() -> int:
+	return BASE_INTEREST_CAP + (5 if jokers.has("piggy_bank") else 0) + 3 * buffs.count("compound_interest")
+
+
+func discount() -> float:
+	var d := 0.0
+	if jokers.has("bargain_hunter"):
+		d += 0.25
+	d += 0.2 * buffs.count("shopaholic")
+	return minf(d, MAX_DISCOUNT)
+
+
+func price(base: int) -> int:
+	return maxi(1, int(round(base * (1.0 - discount()))))
+
+
+func preview_time() -> float:
+	var t := 1.0 + 1.0 * buffs.count("sharp_eye")
+	if is_boss_next() and Catalog.boss_rules(current_boss()).has("preview"):
+		return Catalog.boss_rules(current_boss())["preview"]
+	return t
+
+
+func miss_show_time() -> float:
+	if is_boss_next():
+		return Catalog.boss_rules(current_boss()).get("miss_show", 0.6)
+	return 0.6
+
+
+func miss_cost() -> float:
+	if jokers.has("calm_mind"):
+		return 0.0
+	return maxf(0.0, MISS_COST[ante - 1] - buffs.count("thick_skin"))
+
+
+func time_price() -> int:
+	return price(3 + 2 * time_buys)
+
+
+func reroll_price() -> int:
+	return price(2 + rerolls)
+
+
+func burn_price() -> int:
+	return price(3 + burns)
+
+
+func can_burn() -> bool:
+	return deck.size() > MIN_DECK and chips >= burn_price()
+
+
+# --- Mesa --------------------------------------------------------------------
+
+## Crea el motor de la siguiente mesa. La escena llama a engine.start() tras
+## repartir y la vista previa.
+func start_board() -> GameEngine:
+	phase = Phase.BOARD
+	var mods: Array[GameModifier] = [Catalog.SpecialCards.new()]
+	for j in jokers:
+		var m := Catalog.joker_modifier(j, self)
+		if m:
+			mods.append(m)
+	for b in buffs:
+		var m := Catalog.buff_modifier(b)
+		if m:
+			mods.append(m)
+	var options := {
+		"seed": rng.next_seed(),
+		"deck": deck,
+		"time": carried_time + bought_time,
+		"time_per_pair": TIME_PER_PAIR,
+		"miss_cost": miss_cost(),
+	}
+	if is_boss_next():
+		var boss := current_boss()
+		var bm := Catalog.boss_modifier(boss)
+		if bm:
+			mods.append(bm)
+		options.merge(Catalog.boss_rules(boss), true)
+	options["modifiers"] = mods
+	bought_time = 0.0
+	engine = GameEngine.new(options)
+	return engine
+
+
+## Cierra la mesa jugada. Devuelve la fase siguiente.
+func finish_board() -> Phase:
+	var e := engine
+	stats["pairs"] += e.pairs
+	stats["attempts"] += e.attempts
+	stats["misses"] += e.misses
+	stats["best_combo"] = maxi(stats["best_combo"], e.best_combo)
+	score += e.combo_score()
+	for c in e.broken_cards:
+		deck.erase(c)
+	if e.status != GameEngine.Status.WON:
+		phase = Phase.LOST
+		return phase
+
+	boards_won += 1
+	stats["boards"] += 1
+	score += BOARD_POINTS
+	var boss := is_boss_next()
+	last_breakdown.clear()
+	_earn(4, "Mesa superada")
+	if boss:
+		_earn(6, "Jefe derrotado")
+	_earn(mini(int(e.time_left) / 10, 5), "Tiempo sobrante")
+	var combo_chips := 0
+	for b in e.banked:
+		combo_chips += b["level"] - 2
+	_earn(combo_chips, "Combos")
+	var extra := {}
+	for entry in e.chip_log:
+		extra[entry["source"]] = extra.get(entry["source"], 0) + entry["chips"]
+	for src in extra:
+		_earn(extra[src], _source_name(src))
+	if buffs.has("golden_touch"):
+		_earn(3 * buffs.count("golden_touch"), "Golden Touch")
+	_earn(mini(chips / 5, interest_cap()), "Interés")
+
+	carried_time = e.time_left
+	var finished_ante := ante
+	if board_in_ante < BOARDS_PER_ANTE:
+		board_in_ante += 1
+	else:
+		board_in_ante = 1
+		ante += 1
+	if ante > ANTES:
+		score += int(floor(e.time_left)) * 1000
+		ante = ANTES
+		board_in_ante = BOARDS_PER_ANTE
+		phase = Phase.WON
+		return phase
+	carried_time += ANTE_BONUS[ante - 1]
+	time_buys = 0
+	rerolls = 0
+	_roll_shop()
+	if boss:
+		_offer_buffs()
+		phase = Phase.PICK_BUFF
+	else:
+		_offer_jokers()
+		phase = Phase.PICK_JOKER
+	return phase
+
+
+func _earn(n: int, label: String) -> void:
+	if n <= 0:
+		return
+	chips += n
+	last_breakdown.append({"label": label, "chips": n})
+
+
+func _source_name(src: String) -> String:
+	if Catalog.JOKERS.has(src):
+		return Catalog.JOKERS[src]["name"]
+	if Catalog.BUFFS.has(src):
+		return Catalog.BUFFS[src]["name"]
+	return src
+
+
+# --- Recompensas ---------------------------------------------------------------
+
+func _offer_jokers() -> void:
+	offer.clear()
+	var pool := _available_jokers()
+	for i in 3:
+		if pool.is_empty():
+			break
+		var j := _weighted_joker(pool)
+		offer.append(j)
+		pool.erase(j)
+
+
+func _offer_buffs() -> void:
+	offer.clear()
+	var keys: Array = Catalog.BUFFS.keys()
+	keys.sort()
+	for b in rng.shuffled(keys).slice(0, 3):
+		offer.append(b)
+
+
+func pick_joker(id: String) -> bool:
+	if phase != Phase.PICK_JOKER or not offer.has(id) or jokers.size() >= slots():
+		return false
+	jokers.append(id)
+	offer.clear()
+	phase = Phase.HALL
+	return true
+
+
+func skip_joker() -> void:
+	if phase != Phase.PICK_JOKER:
+		return
+	chips += 2
+	offer.clear()
+	phase = Phase.HALL
+
+
+func pick_buff(id: String) -> bool:
+	if phase != Phase.PICK_BUFF or not offer.has(id):
+		return false
+	buffs.append(id)
+	offer.clear()
+	phase = Phase.HALL
+	return true
+
+
+# --- Tienda --------------------------------------------------------------------
+
+func _available_jokers() -> Array:
+	var pool := []
+	var keys: Array = Catalog.JOKERS.keys()
+	keys.sort()
+	for k in keys:
+		if not jokers.has(k):
+			pool.append(k)
+	return pool
+
+
+func _weighted_joker(pool: Array) -> String:
+	var weights := []
+	for k in pool:
+		weights.append(Catalog.RARITY_WEIGHT[Catalog.JOKERS[k]["rarity"]])
+	return rng.weighted(pool, weights)
+
+
+func _roll_shop() -> void:
+	shop_jokers.clear()
+	var pool := _available_jokers()
+	for i in 2:
+		if pool.is_empty():
+			break
+		var j := _weighted_joker(pool)
+		pool.erase(j)
+		shop_jokers.append({"id": j, "price": Catalog.RARITY_PRICE[Catalog.JOKERS[j]["rarity"]], "sold": false})
+	shop_cards.clear()
+	var missing := _missing_cards()
+	var normals := []
+	for c in deck:
+		if c.special == "":
+			normals.append(c)
+	var specials: Array = Catalog.SPECIAL_CARDS.keys()
+	specials.sort()
+	var weights := []
+	for s in specials:
+		weights.append(Catalog.SPECIAL_CARDS[s]["weight"])
+	for i in 3:
+		var sp: String = rng.weighted(specials, weights)
+		var base: int = Catalog.SPECIAL_CARDS[sp]["price"]
+		if not missing.is_empty():
+			var c: CardData = rng.pick(missing)
+			missing.erase(c)
+			shop_cards.append({"kind": "new", "card": CardData.new(c.suit, c.value, sp), "special": sp, "price": base, "sold": false})
+		elif not normals.is_empty():
+			var c: CardData = rng.pick(normals)
+			normals.erase(c)
+			shop_cards.append({"kind": "upgrade", "card": c, "special": sp, "price": base, "sold": false})
+
+
+## Cartas de ♦ y ♣ que aún no están en el mazo.
+func _missing_cards() -> Array:
+	var have := {}
+	for c in deck:
+		have[c.key()] = true
+	var out := []
+	for s in ["D", "C"]:
+		for v in CardData.VALUES:
+			if not have.has(v + s):
+				out.append(CardData.new(s, v))
+	return out
+
+
+func buy_joker(i: int) -> bool:
+	if i < 0 or i >= shop_jokers.size():
+		return false
+	var item := shop_jokers[i]
+	var cost := price(item["price"])
+	if item["sold"] or chips < cost or jokers.size() >= slots():
+		return false
+	chips -= cost
+	item["sold"] = true
+	jokers.append(item["id"])
+	return true
+
+
+func buy_card(i: int) -> bool:
+	if i < 0 or i >= shop_cards.size():
+		return false
+	var item := shop_cards[i]
+	var cost := price(item["price"])
+	if item["sold"] or chips < cost:
+		return false
+	chips -= cost
+	item["sold"] = true
+	if item["kind"] == "new":
+		deck.append(item["card"])
+	else:
+		(item["card"] as CardData).special = item["special"]
+	return true
+
+
+func buy_time() -> bool:
+	var cost := time_price()
+	if chips < cost:
+		return false
+	chips -= cost
+	time_buys += 1
+	bought_time += 10.0
+	return true
+
+
+func reroll() -> bool:
+	var cost := reroll_price()
+	if chips < cost:
+		return false
+	chips -= cost
+	rerolls += 1
+	_roll_shop()
+	return true
+
+
+func burn(card: CardData) -> bool:
+	if not can_burn() or not deck.has(card):
+		return false
+	chips -= burn_price()
+	burns += 1
+	deck.erase(card)
+	return true
+
+
+func sell_joker(id: String) -> bool:
+	if not jokers.has(id):
+		return false
+	jokers.erase(id)
+	chips += Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]] / 2
+	return true
+
+
+func accuracy() -> float:
+	return float(stats["pairs"]) / stats["attempts"] if stats["attempts"] > 0 else 0.0
