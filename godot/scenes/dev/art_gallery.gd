@@ -81,15 +81,19 @@ func _build_deck() -> void:
 		c.special = extras[i][0]
 		c.position = Vector2(2 + i * 49, y)
 		add_child_page(c)
-	for i in 3:
-		var r: String = ["common", "uncommon", "rare"][i]
-		var t := TextureRect.new()
-		t.texture = load("res://assets/art/placeholder/jokers/joker_%s.png" % r)
-		t.position = Vector2(2 + (6 + i) * 49, y)
-		add_child_page(t)
+	# un comodín de cada rareza: mismo tipo de carta, cambia el borde
+	var rarities := ["common", "uncommon", "rare", "legendary"]
+	for i in rarities.size():
+		for jid in Catalog.JOKERS:
+			if Catalog.JOKERS[jid]["rarity"] == rarities[i]:
+				var j := JokerView.make("joker", jid)
+				j.floating = false
+				j.position = Vector2(2 + (6 + i) * 49, y)
+				add_child_page(j)
+				break
 	var hint := Label.new()
 	hint.text = tr("CLIC: VOLTEAR · DERECHO: MENU")
-	hint.position = Vector2(10 * 49, y + 6)
+	hint.position = Vector2(10 * 49 + 2, y + 6)
 	add_child_page(hint)
 
 
@@ -182,23 +186,49 @@ func _build_backgrounds() -> void:
 		var l := UI.text("P%02d %s" % [i, tr(PATTERN_NAMES[i])], Palette.CREAM)
 		l.position = pos + Vector2(0, tile.y + 1)
 		add_child_page(l)
-	# paletas: clic para aplicarla a todos los patrones
-	var pals := HFlowContainer.new()
-	pals.position = Vector2(14, 220)
-	pals.size = Vector2(612, 0)
-	pals.add_theme_constant_override("h_separation", 4)
-	pals.add_theme_constant_override("v_separation", 3)
-	add_child_page(pals)
-	for pal in BattleBackground.PALETTES:
-		var b := Button.new()
-		b.text = pal.to_upper()
-		b.icon = _swatch(pal)
-		b.disabled = pal == bg_pal
-		b.set_meta("sfx", "tab")
-		b.pressed.connect(func():
-			bg_pal = pal
+	# paletas: hay muchas, así que se pasan con < > (clic derecho: atrás);
+	# debajo, las vecinas para ver por dónde vas
+	var keys: Array = BattleBackground.PALETTES.keys()
+	var at := keys.find(bg_pal)
+	var row := HBoxContainer.new()
+	row.position = Vector2(14, 222)
+	row.add_theme_constant_override("separation", 4)
+	add_child_page(row)
+	var step := func(d: int):
+		bg_pal = keys[posmod(at + d, keys.size())]
+		_build()
+	var prev := UI.button("<", step.bind(-1))
+	prev.set_meta("sfx", "tab")
+	row.add_child(prev)
+	var cur := Button.new()
+	cur.text = "%s  (%d/%d)" % [bg_pal.to_upper(), at + 1, keys.size()]
+	cur.icon = _swatch(bg_pal)
+	cur.expand_icon = false
+	cur.custom_minimum_size = Vector2(200, 0)
+	cur.set_meta("sfx", "tab")
+	cur.pressed.connect(step.bind(1))
+	row.add_child(cur)
+	var next := UI.button(">", step.bind(1))
+	next.set_meta("sfx", "tab")
+	row.add_child(next)
+	var strip := HFlowContainer.new()
+	strip.position = Vector2(14, 248)
+	strip.size = Vector2(612, 0)
+	strip.add_theme_constant_override("h_separation", 2)
+	strip.add_theme_constant_override("v_separation", 2)
+	add_child_page(strip)
+	for k in keys.size():
+		var sw := TextureButton.new()
+		sw.texture_normal = _swatch(keys[k])
+		sw.tooltip_text = keys[k].to_upper()
+		sw.ignore_texture_size = true
+		sw.stretch_mode = TextureButton.STRETCH_SCALE
+		sw.custom_minimum_size = Vector2(24, 9) if k != at else Vector2(24, 12)
+		sw.set_meta("sfx", "tab")
+		sw.pressed.connect(func():
+			bg_pal = keys[k]
 			_build())
-		pals.add_child(b)
+		strip.add_child(sw)
 	var dists := HBoxContainer.new()
 	dists.position = Vector2(14, 296)
 	dists.add_theme_constant_override("separation", 4)
@@ -219,7 +249,7 @@ func _swatch(pal: String) -> Texture2D:
 	var img := Image.create(16, 6, false, Image.FORMAT_RGBA8)
 	var cols: Array = BattleBackground.PALETTES[pal]
 	for i in 4:
-		img.fill_rect(Rect2i(i * 4, 0, 4, 6), Palette.named(cols[i]))
+		img.fill_rect(Rect2i(i * 4, 0, 4, 6), BattleBackground.col(cols[i]))
 	return ImageTexture.create_from_image(img)
 
 

@@ -19,6 +19,8 @@ var _t := randf() * TAU
 var _tilt := CardTilt.new(SIZE)
 var _frame_tex: Texture2D
 var _icon_tex: Texture2D
+var _border_tex: Texture2D  # borde de rareza (encima del dibujo)
+var _art_tex: Texture2D     # dibujo a carta completa, si ya existe
 
 
 static func make(p_kind: String, p_id: String) -> JokerView:
@@ -30,7 +32,12 @@ static func make(p_kind: String, p_id: String) -> JokerView:
 	if p_kind == "joker":
 		v.tooltip_text += "\n" + TranslationServer.translate(Catalog.TAGS[data["tag"]]["name"]).to_upper()
 	if p_kind == "joker":
-		v._frame_tex = load(ART + "jokers/joker_%s.png" % data["rarity"])
+		# un solo dibujo por comodín; la rareza la marca el borde
+		v._frame_tex = load(ART + "jokers/joker_bg.png")
+		v._border_tex = load(ART + "jokers/border_%s.png" % data["rarity"])
+		var art := ART + "jokers/art/%s.png" % p_id
+		if ResourceLoader.exists(art):
+			v._art_tex = load(art)
 	else:
 		v._frame_tex = load(ART + "jokers/buff.png")
 	v._icon_tex = load(ART + "jokers/icons/%s.png" % p_id)
@@ -107,8 +114,15 @@ func _draw() -> void:
 	if _frame_tex == null:
 		return
 	draw_texture(_frame_tex, off)
-	if _icon_tex:
+	if _art_tex:
+		draw_texture(_art_tex, off)
+	elif _icon_tex and _border_tex:
+		# mientras no hay dibujo definitivo, el icono centrado en la carta
+		draw_texture(_icon_tex, ((SIZE - _icon_tex.get_size()) / 2).round() + off)
+	elif _icon_tex:
 		draw_texture(_icon_tex, Vector2(9, 10) + off)
+	if _border_tex:
+		draw_texture(_border_tex, off)
 
 
 func _make_custom_tooltip(for_text: String) -> Object:

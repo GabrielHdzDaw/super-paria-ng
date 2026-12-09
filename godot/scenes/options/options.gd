@@ -97,6 +97,8 @@ func _show(i: int) -> void:
 			_check("PARALLAX CON EL RATON", "parallax", grid)
 			if Session.mobile:
 				_check("VIBRACION DEL MOVIL", "vibration", grid)
+			else:
+				_check("CURSOR DE GUANTE", "custom_cursor", grid)
 			_check("DESTELLOS", "flashes", grid)
 			_check("BARAJA DE 4 COLORES", "four_color", grid)
 			var note := UI.text("ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.", Palette.STONE)

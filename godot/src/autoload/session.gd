@@ -28,7 +28,7 @@ var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": f
 	"four_color": false, "parallax": true, "flashes": true,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
-	"big_text": true, "vibration": true, "bg_motion": "full",
+	"big_text": true, "vibration": true, "bg_motion": "full", "custom_cursor": true,
 	"locale": "es" if OS.get_locale_language() == "es" else "en"}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
@@ -235,6 +235,9 @@ func apply_settings() -> void:
 	_bus("Music", settings["music"])
 	_bus("SFX", settings["sfx"])
 	_bus("Voice", settings["voice"])
+	var cur := get_node_or_null("/root/Cursor")
+	if cur:
+		cur.refresh()
 	var fx := get_node_or_null("/root/PostFx")
 	if fx:
 		fx.refresh()
