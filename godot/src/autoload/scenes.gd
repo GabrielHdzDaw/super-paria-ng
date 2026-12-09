@@ -5,7 +5,9 @@ extends CanvasLayer
 
 enum Kind { SWEEP, IRIS, DIAMONDS, BLINDS, DISSOLVE }
 
-const DURATION := 0.4
+const DURATION := 0.42
+## Pausa con la pantalla tapada entre la entrada y la salida.
+const HOLD := 0.06
 const SIZE := Vector2(640, 360)
 
 var _curtain := ColorRect.new()
@@ -52,21 +54,38 @@ func go(path: String, kind := -1) -> void:
 	_mat.set_shader_parameter("progress", 0.0)
 	_curtain.visible = true
 	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
-	var tw := create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
-	tw.tween_method(_set_progress, 0.0, 1.0, DURATION)
-	await tw.finished
+	await _animate(0.0, 1.0, true)
 	# los efectos largos (aplausos, voces) no pasan a la pantalla siguiente
 	Audio.stop_sfx()
 	get_tree().change_scene_to_file(path)
+	# la escena nueva se monta en el siguiente fotograma, que puede ser largo:
+	# se espera a que pase para que la salida no se salte de golpe
+	await get_tree().process_frame
 	await get_tree().process_frame
 	_mat.set_shader_parameter("leaving", true)
 	_mat.set_shader_parameter("center", SIZE / 2)
-	var tw2 := create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tw2.tween_method(_set_progress, 1.0, 0.0, DURATION)
-	await tw2.finished
+	await get_tree().create_timer(HOLD, true, false, true).timeout
+	await _animate(1.0, 0.0, false)
 	_curtain.visible = false
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_busy = false
+
+
+## Avanza la cortinilla con tiempo real y pasos de como mucho 1/30 s, así
+## ni un fotograma lento ni el hit-stop (time_scale) se comen la animación.
+func _animate(from: float, to: float, entering: bool) -> void:
+	var t := 0.0
+	var last := Time.get_ticks_usec()
+	while t < DURATION:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		t += minf((now - last) / 1000000.0, 1.0 / 30.0)
+		last = now
+		var k := clampf(t / DURATION, 0.0, 1.0)
+		# entrada acelera (ease in), salida frena (ease out)
+		var e := pow(k, 3.0) if entering else 1.0 - pow(1.0 - k, 3.0)
+		_set_progress(lerpf(from, to, e))
+	_set_progress(to)
 
 
 func _set_progress(v: float) -> void:
