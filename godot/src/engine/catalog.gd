@@ -180,6 +180,7 @@ const ACHIEVEMENTS := {
 	"DAILY": {"name": "Rutina", "desc": "Termina 7 runs diarias", "stat": "dailies_played", "goal": 7},
 	"WANDERER": {"name": "Trotamundos", "desc": "Vive 20 eventos", "stat": "events_seen", "goal": 20},
 	"TYCOON": {"name": "Magnate", "desc": "Gana 1000 fichas en total", "stat": "chips_total", "goal": 1000},
+	"JUGGLER": {"name": "Malabarista", "desc": "Haz un combo de 12 con las cartas del menú principal. Desbloquea la galería", "stat": "menu_combo", "goal": 12},
 }
 
 const RARITY_PRICE := {"common": 5, "uncommon": 7, "rare": 9, "legendary": 12}
