@@ -44,6 +44,23 @@ const PIP_Y := [0, 14, 23, 32, 41, 50]
 		special = v
 		queue_redraw()
 
+## holo, ghost, marked o vacío (ver Catalog.EDITIONS).
+@export var edition := "":
+	set(v):
+		edition = v
+		self_modulate.a = 0.82 if v == "ghost" else 1.0
+		queue_redraw()
+## Marca de "ya vista" en el dorso (comodín Photographic Memory).
+var seen_mark := false:
+	set(v):
+		seen_mark = v
+		queue_redraw()
+## Palo oculto (jefe The Thief): solo se ve el valor.
+var hide_suit := false:
+	set(v):
+		hide_suit = v
+		queue_redraw()
+
 ## Carta ya emparejada: se atenúa y no reacciona al ratón.
 @export var matched := false:
 	set(v):
@@ -88,6 +105,7 @@ func set_card(c: CardData) -> void:
 	suit = c.suit
 	value = c.value
 	special = c.special
+	edition = c.edition
 
 
 func _init() -> void:
@@ -138,9 +156,15 @@ func _draw() -> void:
 	var lift := Vector2.ZERO
 	if not face_up:
 		draw_texture(_tex("cards/card_back.png"), lift)
+		_draw_back_marks()
 		_draw_highlight()
 		return
 	draw_texture(_tex("cards/card_front.png"), lift)
+	if hide_suit:
+		_draw_hidden_suit()
+		_draw_edition()
+		_draw_highlight()
+		return
 	var ink := Palette.suit_color(suit)
 
 	# índice de esquina (arriba izquierda y abajo derecha girado)
@@ -170,9 +194,63 @@ func _draw() -> void:
 	if special != "":
 		draw_texture(_tex("cards/special_%s.png" % special), lift)
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(SIZE.x - 12, 3) + lift)
+	_draw_edition()
 	if matched:
 		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.35))
 	_draw_highlight()
+
+
+## Acabado de la cara: holo = franjas de colores; fantasma = velo frío.
+func _draw_edition() -> void:
+	match edition:
+		"holo":
+			var cols := [Palette.MAGENTA, Palette.GOLD, Palette.MINT, Palette.CYAN, Palette.ORCHID]
+			for i in range(-4, 9):
+				var x := float(i * 8)
+				var c: Color = cols[posmod(i, cols.size())]
+				var pts := PackedVector2Array([Vector2(x, 63), Vector2(x + 4, 63), Vector2(x + 4 + 40, 1), Vector2(x + 40, 1)])
+				# recorta a la carta: los polígonos se salen y se pintan con alfa bajo
+				var clipped := Geometry2D.intersect_polygons(pts, PackedVector2Array([Vector2(2, 2), Vector2(46, 2), Vector2(46, 62), Vector2(2, 62)]))
+				for poly in clipped:
+					draw_colored_polygon(poly, Color(c, 0.16))
+			draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Palette.ORCHID, false, 1.0)
+			draw_string(FONT, Vector2(3, 61), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.MAGENTA)
+		"ghost":
+			draw_rect(Rect2(Vector2(2, 2), SIZE - Vector2(4, 4)), Color(Palette.SKY, 0.22))
+			for i in range(0, 44, 4):
+				draw_rect(Rect2(Vector2(2 + i, 1), Vector2(2, 1)), Palette.MINT)
+				draw_rect(Rect2(Vector2(2 + i, 62), Vector2(2, 1)), Palette.MINT)
+		"marked":
+			draw_rect(Rect2(Vector2(3, 54), Vector2(7, 7)), Palette.GOLD)
+			draw_rect(Rect2(Vector2(4, 55), Vector2(5, 5)), Palette.INK, false, 1.0)
+
+
+## Dorso: la edición Marcada enseña el valor; Photographic Memory, un ojo.
+func _draw_back_marks() -> void:
+	if edition == "marked":
+		draw_rect(Rect2(Vector2(14, 22), Vector2(20, 20)), Palette.INK)
+		draw_rect(Rect2(Vector2(15, 23), Vector2(18, 18)), Palette.CREAM)
+		var w := FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		draw_string(FONT, Vector2(24 - w / 2, 31), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.suit_color(suit))
+		draw_texture(_tex("suits/%s_5.png" % suit), Vector2(22, 33))
+	elif edition == "holo":
+		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.ORCHID, 0.9), false, 1.0)
+	if seen_mark:
+		draw_rect(Rect2(Vector2(35, 5), Vector2(9, 6)), Palette.INK)
+		draw_rect(Rect2(Vector2(36, 6), Vector2(7, 4)), Palette.CREAM)
+		draw_rect(Rect2(Vector2(38, 6), Vector2(3, 4)), Palette.CYAN)
+		draw_rect(Rect2(Vector2(39, 7), Vector2(1, 2)), Palette.INK)
+
+
+## Cara sin palo (The Thief): valor grande y gris, sin pips ni color.
+func _draw_hidden_suit() -> void:
+	var ink := Palette.DUSK
+	draw_string(FONT, Vector2(3, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
+	var w := FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	draw_string(FONT, Vector2(24 - w / 2, 37), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+	draw_string(FONT, Vector2(20, 54), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.STONE)
+	if matched:
+		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.35))
 
 
 func _draw_highlight() -> void:
@@ -193,6 +271,10 @@ func _draw_mini() -> void:
 	draw_texture(pip, Vector2(s.x - 9, s.y - 9))
 	if special != "":
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(2, s.y - 11))
+	if edition != "":
+		var ec: Color = {"holo": Palette.MAGENTA, "ghost": Palette.MINT, "marked": Palette.GOLD}[edition]
+		draw_rect(Rect2(Vector2(s.x - 7, 2), Vector2(5, 5)), Palette.INK)
+		draw_rect(Rect2(Vector2(s.x - 6, 3), Vector2(3, 3)), ec)
 	_draw_highlight()
 
 

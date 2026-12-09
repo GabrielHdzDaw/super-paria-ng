@@ -1,6 +1,7 @@
 extends Control
 ## Hall del modo Run: tienda, mazo y comodines entre mesa y mesa.
 
+const COL_W := 64
 const CHIP: Texture2D = preload("res://assets/art/placeholder/icons/chip.png")
 
 var run: RoguelikeRun
@@ -95,9 +96,17 @@ func _rebuild() -> void:
 			total += e["chips"]
 		side.add_child(UI.text("TOTAL      +%d" % total, Palette.GOLD))
 	side.add_child(UI.text(" ", Palette.CREAM))
-	side.add_child(UI.text("MAZO: %d CARTAS" % run.deck.size(), Palette.PARCHMENT))
+	side.add_child(UI.text("MAZO %s: %d" % [Catalog.DECKS[run.deck_id]["name"].to_upper(), run.deck.size()], Palette.PARCHMENT))
 	side.add_child(UI.text("COMODINES: %d/%d" % [run.jokers.size(), run.slots()], Palette.PARCHMENT))
 	side.add_child(UI.text("PUNTOS: %d" % run.score, Palette.PARCHMENT))
+	# progreso de sets por etiqueta
+	var counts := Catalog.tag_counts(run.jokers)
+	for tag in counts:
+		var full: bool = counts[tag] >= Catalog.SET_SIZE
+		var l := UI.text("SET %s %d/%d" % [Catalog.TAGS[tag]["name"].to_upper(), mini(counts[tag], Catalog.SET_SIZE), Catalog.SET_SIZE], Palette.MINT if full else Palette.CYAN)
+		l.tooltip_text = Catalog.TAGS[tag]["bonus"]
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		side.add_child(l)
 
 	# pestañas
 	var tabs := HBoxContainer.new()
@@ -178,7 +187,7 @@ func _buy(ok: bool) -> void:
 
 func _build_shop() -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 5)
 	_content.add_child(row)
 	var i := 0
 	for item in run.shop_jokers:
@@ -202,16 +211,24 @@ func _build_shop() -> void:
 		var col := _shop_column()
 		var cv := CardView.from_data(item["card"], true)
 		if item["kind"] == "upgrade":
-			cv = CardView.from_data(item["card"], true)
 			cv.special = item["special"]
+		elif item["kind"] == "edition":
+			cv.edition = item["edition"]
 		cv.interactive = false
 		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(cv)
-		var sp: Dictionary = Catalog.SPECIAL_CARDS[item["special"]]
-		var name := UI.text(("NUEVA " if item["kind"] == "new" else "MEJORA ") + sp["name"].to_upper(), Palette.CYAN)
+		var info: Dictionary
+		var label: String
+		if item["kind"] == "edition":
+			info = Catalog.EDITIONS[item["edition"]]
+			label = "%s %s" % [info["name"].to_upper(), (item["card"] as CardData).pretty()]
+		else:
+			info = Catalog.SPECIAL_CARDS[item["special"]]
+			label = ("NUEVA " if item["kind"] == "new" else "MEJORA ") + info["name"].to_upper()
+		var name := UI.text(label, Palette.ORCHID if item["kind"] == "edition" else Palette.CYAN)
 		_wrap(name)
 		col.add_child(name)
-		var desc := UI.text(sp["desc"], Palette.PARCHMENT)
+		var desc := UI.text(info["desc"], Palette.PARCHMENT)
 		_wrap(desc)
 		col.add_child(desc)
 		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
@@ -232,14 +249,14 @@ func _buy_card(i: int) -> bool:
 
 func _shop_column() -> VBoxContainer:
 	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(78, 0)
+	col.custom_minimum_size = Vector2(COL_W, 0)
 	col.add_theme_constant_override("separation", 2)
 	return col
 
 
 func _wrap(l: Label) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.custom_minimum_size = Vector2(78, 0)
+	l.custom_minimum_size = Vector2(COL_W, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
@@ -281,7 +298,8 @@ func _build_deck() -> void:
 	for c: CardData in sorted:
 		var cv := CardView.from_data(c, true)
 		cv.mini = true
-		cv.tooltip_text = c.key() + (" · " + Catalog.SPECIAL_CARDS[c.special]["desc"] if c.special != "" else "")
+		cv.tooltip_text = c.key() + (" · " + Catalog.SPECIAL_CARDS[c.special]["desc"] if c.special != "" else "") \
+			+ (" · " + Catalog.EDITIONS[c.edition]["name"] + ": " + Catalog.EDITIONS[c.edition]["desc"] if c.edition != "" else "")
 		if c == _burn_target:
 			cv.highlight = Palette.RED
 		cv.pressed.connect(_on_deck_card.bind(c))
@@ -328,6 +346,19 @@ func _build_jokers() -> void:
 		row.add_child(col)
 	if run.jokers.is_empty():
 		row.add_child(UI.text("TODAVIA NINGUNO. COMPRALOS EN LA TIENDA.", Palette.STONE))
+	var sets := Catalog.active_sets(run.jokers)
+	var set_txt := "SETS (%d DE LA MISMA ETIQUETA): " % Catalog.SET_SIZE
+	if sets.is_empty():
+		set_txt += "NINGUNO ACTIVO"
+	else:
+		var parts := []
+		for t in sets:
+			parts.append("%s: %s" % [Catalog.TAGS[t]["name"].to_upper(), Catalog.TAGS[t]["bonus"]])
+		set_txt += " · ".join(parts)
+	var sl := UI.text(set_txt, Palette.MINT if not sets.is_empty() else Palette.STONE)
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	sl.custom_minimum_size = Vector2(440, 0)
+	v.add_child(sl)
 	v.add_child(UI.text("MEJORAS", Palette.PARCHMENT))
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 6)

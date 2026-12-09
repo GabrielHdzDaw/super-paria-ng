@@ -4,7 +4,8 @@ extends RefCounted
 ## tienda, mazo y comodines, economía de fichas y tiempo arrastrado.
 ##
 ## Flujo: hall -> start_board() -> (la escena juega la mesa) -> finish_board()
-## -> elegir comodín (mesa normal) o mejora (jefe) -> hall ... -> won / lost.
+## -> elegir comodín (mesa normal) o mejora (jefe) -> [evento] -> hall ...
+## -> won / lost. Tras la 1.ª mesa de cada ante hay un evento.
 
 const ANTES := 3
 const BOARDS_PER_ANTE := 3
@@ -19,9 +20,10 @@ const BASE_INTEREST_CAP := 5
 const MIN_DECK := 12
 const MAX_DISCOUNT := 0.5
 
-enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, WON, LOST }
+enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, EVENT, WON, LOST }
 
 var seed_value: int
+var deck_id := "classic"
 var rng: SeededRng
 var phase := Phase.HALL
 
@@ -49,6 +51,12 @@ var bought_time := 0.0
 # ofertas tras una mesa
 var offer: Array[String] = []
 
+# eventos
+var event_id := ""
+var event_pending := false
+var event_result := ""
+var events_seen: Array[String] = []
+
 # última mesa
 var last_breakdown: Array[Dictionary] = []
 var engine: GameEngine
@@ -61,15 +69,24 @@ var stats := {"pairs": 0, "attempts": 0, "misses": 0, "best_combo": 0, "boards":
 var unlocked: Array = []
 
 
-func _init(p_seed: int = -1, p_unlocked: Variant = null) -> void:
+func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic") -> void:
 	seed_value = p_seed if p_seed >= 0 else randi()
 	unlocked = Catalog.UNLOCKS.keys() if p_unlocked == null else p_unlocked
+	deck_id = p_deck if Catalog.DECKS.has(p_deck) and is_available(p_deck) else "classic"
 	rng = SeededRng.new(seed_value)
 	deck = CardData.suits_deck(["H", "S"])
 	var all_bosses: Array = Catalog.BOSSES.keys()
 	all_bosses.sort()
 	for b in rng.shuffled(all_bosses).slice(0, ANTES):
 		bosses.append(b)
+	match deck_id:
+		"miser":
+			chips += 10
+		"arcane":
+			carried_time -= 10.0
+			var specials := _special_pool()
+			for c in rng.shuffled(deck).slice(0, 4):
+				(c as CardData).special = rng.pick(specials)
 	_roll_shop()
 
 
@@ -108,10 +125,27 @@ func price(base: int) -> int:
 
 
 func preview_time() -> float:
-	var t := 1.0 + 1.0 * buffs.count("sharp_eye")
+	if deck_id == "blind":
+		return 0.0
 	if is_boss_next() and Catalog.boss_rules(current_boss()).has("preview"):
 		return Catalog.boss_rules(current_boss())["preview"]
+	var t := 1.0 + 1.0 * buffs.count("sharp_eye")
+	if jokers.has("eagle_eye"):
+		t += 1.0
+	if has_set("vista"):
+		t += 1.0
 	return t
+
+
+func has_set(tag: String) -> bool:
+	return Catalog.active_sets(jokers).has(tag)
+
+
+func has_legendary() -> bool:
+	for j in jokers:
+		if Catalog.is_legendary(j):
+			return true
+	return false
 
 
 func miss_show_time() -> float:
@@ -123,7 +157,8 @@ func miss_show_time() -> float:
 func miss_cost() -> float:
 	if jokers.has("calm_mind"):
 		return 0.0
-	return maxf(0.0, MISS_COST[ante - 1] - buffs.count("thick_skin"))
+	var guard := 1.0 if has_set("guardia") else 0.0
+	return maxf(0.0, MISS_COST[ante - 1] - buffs.count("thick_skin") - guard)
 
 
 func time_price() -> int:
@@ -148,7 +183,15 @@ func can_burn() -> bool:
 ## repartir y la vista previa.
 func start_board() -> GameEngine:
 	phase = Phase.BOARD
-	var mods: Array[GameModifier] = [Catalog.SpecialCards.new()]
+	var mods: Array[GameModifier] = [Catalog.SpecialCards.new(2 if jokers.has("the_twins") else 1)]
+	if deck_id == "blind":
+		var bm := Catalog.ComboMult.new(1.5)
+		bm.id = "deck_blind"
+		mods.append(bm)
+	for t in Catalog.active_sets(jokers):
+		var sm := Catalog.set_modifier(t)
+		if sm:
+			mods.append(sm)
 	for j in jokers:
 		var m := Catalog.joker_modifier(j, self)
 		if m:
@@ -212,10 +255,12 @@ func finish_board() -> Phase:
 		_earn(extra[src], _source_name(src))
 	if buffs.has("golden_touch"):
 		_earn(3 * buffs.count("golden_touch"), "Golden Touch")
+	if has_set("oro"):
+		_earn(3, "Set Oro")
 	_earn(mini(chips / 5, interest_cap()), "Interés")
 
 	carried_time = e.time_left
-	var finished_ante := ante
+	event_pending = board_in_ante == 1
 	if board_in_ante < BOARDS_PER_ANTE:
 		board_in_ante += 1
 	else:
@@ -281,7 +326,7 @@ func pick_joker(id: String) -> bool:
 		return false
 	jokers.append(id)
 	offer.clear()
-	phase = Phase.HALL
+	_after_pick()
 	return true
 
 
@@ -290,7 +335,129 @@ func skip_joker() -> void:
 		return
 	chips += 2
 	offer.clear()
+	_after_pick()
+
+
+func _after_pick() -> void:
 	phase = Phase.HALL
+	if event_pending:
+		event_pending = false
+		_start_event()
+
+
+# --- Eventos ---------------------------------------------------------------------
+
+func _start_event() -> void:
+	var pool: Array = []
+	for k in Catalog.EVENTS:
+		if not events_seen.has(k):
+			pool.append(k)
+	pool.sort()
+	if pool.is_empty():
+		return
+	event_id = rng.pick(pool)
+	events_seen.append(event_id)
+	event_result = ""
+	phase = Phase.EVENT
+
+
+## ¿Se puede elegir la opción i del evento actual?
+func event_option_ok(i: int) -> bool:
+	if i == 0:
+		match event_id:
+			"merchant":
+				return carried_time > 8.0 and jokers.size() < slots() and not _jokers_of("rare").is_empty()
+			"altar":
+				return chips >= 4 and not _cards_without_edition().is_empty()
+			"fountain":
+				return chips >= 3 and not _cards_without_edition().is_empty()
+			"thief":
+				return chips >= 5
+			"spirit":
+				return not _cards_without_edition().is_empty()
+			"gambler":
+				return chips > 0
+	return true
+
+
+## Resuelve el evento con la opción i. Deja el resultado en event_result.
+func resolve_event(i: int) -> bool:
+	if phase != Phase.EVENT or not event_option_ok(i):
+		return false
+	var r := "No pasa nada."
+	match [event_id, i]:
+		["merchant", 0]:
+			carried_time -= 8.0
+			var j: String = rng.pick(_jokers_of("rare"))
+			jokers.append(j)
+			r = "Te llevas %s." % Catalog.JOKERS[j]["name"]
+		["chest", 0]:
+			if rng.next_int(2) == 0:
+				chips += 10
+				r = "¡Fichas! +10."
+			else:
+				carried_time = maxf(1.0, carried_time - 8.0)
+				r = "¡Era una bomba! −8 s."
+		["altar", 0]:
+			chips -= 4
+			r = _give_edition("holo")
+		["altar", 1]:
+			carried_time += 5.0
+			r = "+5 s."
+		["fountain", 0]:
+			chips -= 3
+			r = _give_edition("marked")
+		["fountain", 1]:
+			carried_time += 6.0
+			r = "+6 s."
+		["thief", 0]:
+			chips -= 5
+			r = "Se va silbando con tus 5 fichas."
+		["thief", 1]:
+			if jokers.is_empty():
+				r = "No tienes comodines. Se va con las manos vacías."
+			else:
+				var j: String = rng.pick(jokers)
+				jokers.erase(j)
+				r = "Se lleva %s." % Catalog.JOKERS[j]["name"]
+		["spirit", 0]:
+			carried_time = maxf(1.0, carried_time - 4.0)
+			r = _give_edition("ghost")
+		["spirit", 1]:
+			chips += 2
+			r = "+2 fichas."
+		["gambler", 0]:
+			if rng.next_int(2) == 0:
+				r = "¡Doble! +%d fichas." % chips
+				chips *= 2
+			else:
+				r = "Pierdes %d fichas." % (chips - chips / 2)
+				chips /= 2
+	event_result = r
+	phase = Phase.HALL
+	return true
+
+
+func _give_edition(edition: String) -> String:
+	var c: CardData = rng.pick(_cards_without_edition())
+	c.edition = edition
+	return "%s ahora es %s." % [c.pretty(), Catalog.EDITIONS[edition]["name"]]
+
+
+func _cards_without_edition() -> Array:
+	var out := []
+	for c in deck:
+		if c.edition == "":
+			out.append(c)
+	return out
+
+
+func _jokers_of(rarity: String) -> Array:
+	var out := []
+	for k in _available_jokers():
+		if Catalog.JOKERS[k]["rarity"] == rarity:
+			out.append(k)
+	return out
 
 
 func pick_buff(id: String) -> bool:
@@ -308,8 +475,9 @@ func _available_jokers() -> Array:
 	var pool := []
 	var keys: Array = Catalog.JOKERS.keys()
 	keys.sort()
+	var legend := has_legendary()
 	for k in keys:
-		if not jokers.has(k) and is_available(k):
+		if not jokers.has(k) and is_available(k) and not (legend and Catalog.is_legendary(k)):
 			pool.append(k)
 	return pool
 
@@ -340,15 +508,11 @@ func _roll_shop() -> void:
 	for c in deck:
 		if c.special == "":
 			normals.append(c)
-	var specials: Array = []
-	for k in Catalog.SPECIAL_CARDS.keys():
-		if is_available(k):
-			specials.append(k)
-	specials.sort()
+	var specials := _special_pool()
 	var weights := []
 	for s in specials:
 		weights.append(Catalog.SPECIAL_CARDS[s]["weight"])
-	for i in 3:
+	for i in (2 if deck_id == "miser" else 3):
 		var sp: String = rng.weighted(specials, weights)
 		var base: int = Catalog.SPECIAL_CARDS[sp]["price"]
 		if not missing.is_empty():
@@ -359,6 +523,22 @@ func _roll_shop() -> void:
 			var c: CardData = rng.pick(normals)
 			normals.erase(c)
 			shop_cards.append({"kind": "upgrade", "card": c, "special": sp, "price": base, "sold": false})
+	# una edición por tienda, sobre una carta del mazo
+	var plain := _cards_without_edition()
+	if not plain.is_empty():
+		var ed: String = rng.pick(["holo", "ghost", "marked"])
+		var c: CardData = rng.pick(plain)
+		shop_cards.append({"kind": "edition", "card": c, "special": c.special, "edition": ed,
+			"price": Catalog.EDITIONS[ed]["price"], "sold": false})
+
+
+func _special_pool() -> Array:
+	var specials: Array = []
+	for k in Catalog.SPECIAL_CARDS.keys():
+		if is_available(k):
+			specials.append(k)
+	specials.sort()
+	return specials
 
 
 ## Cartas de ♦ y ♣ que aún no están en el mazo.
@@ -398,6 +578,12 @@ func buy_card(i: int) -> bool:
 	item["sold"] = true
 	if item["kind"] == "new":
 		deck.append(item["card"])
+	elif item["kind"] == "edition":
+		if not deck.has(item["card"]):
+			chips += cost
+			item["sold"] = false
+			return false
+		(item["card"] as CardData).edition = item["edition"]
 	else:
 		(item["card"] as CardData).special = item["special"]
 	return true

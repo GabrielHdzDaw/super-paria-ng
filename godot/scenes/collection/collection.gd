@@ -51,20 +51,20 @@ func _rebuild() -> void:
 	tabs.position = Vector2(28, 58)
 	tabs.add_theme_constant_override("separation", 4)
 	_root.add_child(tabs)
-	for pair in [["jokers", "COMODINES"], ["cards", "CARTAS"], ["buffs", "MEJORAS"], ["bosses", "JEFES"]]:
+	for pair in [["jokers", "COMODINES"], ["cards", "CARTAS"], ["decks", "MAZOS"], ["buffs", "MEJORAS"], ["bosses", "JEFES"]]:
 		var b := UI.button(pair[1], func(): tab = pair[0]; _rebuild())
 		b.toggle_mode = true
 		b.button_pressed = tab == pair[0]
 		tabs.add_child(b)
 
 	var grid := GridContainer.new()
-	grid.position = Vector2(28, 86)
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.position = Vector2(28, 80)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 3)
 	_root.add_child(grid)
 	match tab:
 		"jokers":
-			grid.columns = 10
+			grid.columns = 11
 			for id in Catalog.JOKERS:
 				var v: JokerView = JokerView.make("joker", id) if Progress.is_unlocked(id) else JokerView.make_locked(id)
 				v.floating = false
@@ -81,6 +81,19 @@ func _rebuild() -> void:
 				else:
 					node = JokerView.make_locked(id)
 				node.mouse_entered.connect(_show_info.bind("special", id))
+				grid.add_child(node)
+		"decks":
+			grid.columns = 4
+			for id in Catalog.DECKS:
+				var node: Control
+				if Progress.is_unlocked(id):
+					var tr := TextureRect.new()
+					tr.texture = load("res://assets/art/placeholder/cards/back_%s.png" % id)
+					tr.mouse_filter = Control.MOUSE_FILTER_STOP
+					node = tr
+				else:
+					node = JokerView.make_locked(id)
+				node.mouse_entered.connect(_show_info.bind("deck", id))
 				grid.add_child(node)
 		"buffs":
 			grid.columns = 7
@@ -156,10 +169,16 @@ func _show_info(kind: String, id: String) -> void:
 			data = Catalog.BUFFS[id]
 		"boss":
 			data = Catalog.BOSSES[id]
+		"deck":
+			data = Catalog.DECKS[id]
 	_info_title.text = data["name"].to_upper()
 	_info_desc.text = data["desc"]
 	if kind == "joker":
 		_info_title.label_settings.font_color = Palette.RARITY[data["rarity"]]
+		if data["tag"] == "leyenda":
+			_info_desc.text += "  (LEGENDARIO: SOLO UNO POR RUN)"
+		else:
+			_info_desc.text += "  (ETIQUETA %s)" % Catalog.TAGS[data["tag"]]["name"].to_upper()
 	else:
 		_info_title.label_settings.font_color = Palette.GOLD
 	if Catalog.UNLOCKS.has(id):
@@ -176,7 +195,7 @@ func _show_info(kind: String, id: String) -> void:
 		_bar.max_value = u["goal"]
 		_bar.value = have
 	else:
-		_info_unlock.text = "DISPONIBLE DESDE EL PRINCIPIO" if kind in ["joker", "special"] else ""
+		_info_unlock.text = "DISPONIBLE DESDE EL PRINCIPIO" if kind in ["joker", "special", "deck"] else ""
 		_info_unlock.add_theme_color_override("font_color", Palette.STONE)
 		_bar.visible = false
 	Audio.play_sfx("click", -14.0, 1.3)

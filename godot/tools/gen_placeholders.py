@@ -1147,5 +1147,187 @@ def main():
     print("OK ->", OUT)
 
 
+# =============================================================================
+# v0.4: Fase 1 (comodines de vista y legendarios, jefes, mazos, eventos)
+# =============================================================================
+
+def icon_v4(name):
+    im, d = _icon()
+    if name == "eagle_eye":
+        d.polygon([(3, 14), (10, 6), (20, 4), (27, 9), (22, 11), (26, 15), (18, 14), (12, 22)], fill=C["brown"], outline=C["ink"])
+        d.polygon([(20, 4), (27, 9), (22, 11)], fill=C["cream"], outline=C["ink"])
+        d.polygon([(26, 9), (29, 11), (25, 12)], fill=C["gold"], outline=C["ink"])
+        d.ellipse([20, 6, 24, 10], fill=C["gold"], outline=C["ink"])
+        d.point([(22, 8)], fill=C["ink"])
+        d.line([(6, 13), (13, 9)], fill=C["amber"])
+    elif name == "lighthouse":
+        d.polygon([(11, 24), (13, 8), (17, 8), (19, 24)], fill=C["cream"], outline=C["ink"])
+        for y in (12, 18):
+            d.line([(12, y), (18, y)], fill=C["red"])
+            d.line([(12, y + 1), (18, y + 1)], fill=C["red"])
+        d.rectangle([12, 4, 18, 8], fill=C["gold"], outline=C["ink"])
+        d.polygon([(11, 4), (15, 1), (19, 4)], fill=C["red"], outline=C["ink"])
+        d.polygon([(19, 5), (29, 1), (29, 9)], fill=C["sky"])
+        d.polygon([(11, 5), (1, 1), (1, 9)], fill=C["sky"])
+        d.line([(6, 24), (24, 24)], fill=C["blue"])
+    elif name == "the_twins":
+        for ox, col in ((9, "pink"), (21, "cyan")):
+            d.ellipse([ox - 6, 3, ox + 6, 15], fill=C["skin"], outline=C["ink"])
+            d.rectangle([ox - 6, 15, ox + 6, 24], fill=C[col], outline=C["ink"])
+            d.point([(ox - 2, 8), (ox + 2, 8)], fill=C["ink"])
+            d.line([(ox - 2, 11), (ox + 2, 11)], fill=C["maroon"])
+            d.arc([ox - 6, 1, ox + 6, 9], 180, 360, fill=C["gold"], width=2)
+        d.polygon([(15, 18), (17, 20), (15, 22), (13, 20)], fill=C["gold"], outline=C["ink"])
+    elif name == "infinity":
+        d.ellipse([2, 6, 16, 20], outline=C["ink"], width=4)
+        d.ellipse([14, 6, 28, 20], outline=C["ink"], width=4)
+        d.ellipse([3, 7, 15, 19], outline=C["magenta"], width=2)
+        d.ellipse([15, 7, 27, 19], outline=C["cyan"], width=2)
+        d.point([(6, 9), (18, 9)], fill=C["cream"])
+        d.point([(15, 2), (27, 23), (2, 23)], fill=C["gold"])
+    elif name == "photographic_memory":
+        d.rectangle([3, 8, 27, 23], fill=C["dusk"], outline=C["ink"])
+        d.rectangle([6, 5, 12, 8], fill=C["dusk"], outline=C["ink"])
+        d.rectangle([21, 5, 25, 7], fill=C["gold"], outline=C["ink"])
+        d.ellipse([9, 9, 21, 21], fill=C["stone"], outline=C["ink"])
+        d.ellipse([11, 11, 19, 19], fill=C["cyan"], outline=C["ink"])
+        d.rectangle([14, 14, 16, 16], fill=C["ink"])
+        d.point([(13, 12)], fill=C["cream"])
+    # jefes
+    elif name == "thief":
+        d.ellipse([7, 3, 23, 19], fill=C["skin"], outline=C["ink"])
+        d.rectangle([6, 8, 24, 12], fill=C["ink"])
+        d.point([(11, 10), (19, 10)], fill=C["gold"])
+        d.polygon([(5, 6), (15, 0), (25, 6)], fill=C["night"], outline=C["ink"])
+        d.rectangle([9, 19, 21, 25], fill=C["night"], outline=C["ink"])
+        _suit_big(im, "S", 21, 15, "stone")
+    elif name == "drought":
+        d.ellipse([9, 2, 21, 14], fill=C["gold"], outline=C["amber"])
+        for x in range(2, 28, 4):
+            d.line([(x, 18), (x + 2, 21), (x, 24)], fill=C["brown"])
+        d.rectangle([2, 17, 27, 25], outline=C["brown"])
+        d.point([(15, 0), (6, 4), (24, 4)], fill=C["orange"])
+    elif name == "poltergeist":
+        d.polygon([(6, 24), (6, 9), (10, 3), (20, 3), (24, 9), (24, 24), (21, 21), (18, 24), (15, 21), (12, 24), (9, 21)], fill=C["sky"], outline=C["ink"])
+        d.ellipse([10, 9, 13, 13], fill=C["ink"])
+        d.ellipse([17, 9, 20, 13], fill=C["ink"])
+        d.ellipse([13, 15, 17, 19], fill=C["night"])
+        d.line([(1, 6), (4, 9)], fill=C["cyan"])
+        d.line([(26, 9), (29, 6)], fill=C["cyan"])
+    elif name == "taxman":
+        d.rectangle([5, 4, 22, 24], fill=C["cream"], outline=C["ink"])
+        for y in (8, 12, 16):
+            d.line([(8, y), (19, y)], fill=C["stone"])
+        d.text((8, 15), "x2", fill=C["red"])
+        d.rectangle([19, 2, 27, 10], fill=C["red"], outline=C["ink"])
+        d.point([(23, 6)], fill=C["cream"])
+    # eventos
+    elif name == "ev_merchant":
+        d.polygon([(4, 25), (7, 10), (23, 10), (26, 25)], fill=C["brown"], outline=C["ink"])
+        d.ellipse([9, 1, 21, 13], fill=C["skin"], outline=C["ink"])
+        d.polygon([(7, 4), (15, -1), (23, 4)], fill=C["plum"], outline=C["ink"])
+        d.point([(12, 7), (18, 7)], fill=C["ink"])
+        for (x, y) in ((9, 16), (20, 19)):
+            d.rectangle([x, y, x + 3, y + 3], fill=C["gold"], outline=C["ink"])
+    elif name == "ev_chest":
+        d.rectangle([3, 11, 27, 24], fill=C["brown"], outline=C["ink"])
+        d.pieslice([3, 3, 27, 19], 180, 360, fill=C["amber"], outline=C["ink"])
+        d.rectangle([3, 11, 27, 13], fill=C["stone"], outline=C["ink"])
+        d.rectangle([13, 11, 17, 17], fill=C["gold"], outline=C["ink"])
+        d.point([(15, 15)], fill=C["ink"])
+    elif name == "ev_altar":
+        d.rectangle([5, 17, 25, 24], fill=C["stone"], outline=C["ink"])
+        d.polygon([(15, 2), (21, 10), (15, 16), (9, 10)], fill=C["cyan"], outline=C["ink"])
+        d.line([(15, 3), (15, 15)], fill=C["sky"])
+        d.point([(5, 4), (25, 6), (3, 12), (27, 13)], fill=C["pink"])
+    elif name == "ev_fountain":
+        d.ellipse([3, 15, 27, 25], fill=C["stone"], outline=C["ink"])
+        d.ellipse([6, 16, 24, 22], fill=C["blue"])
+        d.rectangle([13, 7, 17, 17], fill=C["stone"], outline=C["ink"])
+        d.arc([7, 1, 23, 17], 200, 340, fill=C["sky"])
+        d.point([(9, 12), (21, 12)], fill=C["sky"])
+    elif name == "ev_thief":
+        d.ellipse([7, 2, 23, 18], fill=C["night"], outline=C["ink"])
+        d.rectangle([9, 8, 21, 11], fill=C["skin"])
+        d.point([(12, 9), (18, 9)], fill=C["ink"])
+        d.polygon([(20, 14), (28, 22), (26, 24), (18, 16)], fill=C["parchment"], outline=C["ink"])
+        d.rectangle([7, 18, 23, 25], fill=C["night"], outline=C["ink"])
+    elif name == "ev_spirit":
+        d.ellipse([7, 2, 23, 18], fill=C["mint"], outline=C["ink"])
+        d.polygon([(7, 10), (7, 22), (11, 19), (15, 24), (19, 19), (23, 22), (23, 10)], fill=C["mint"], outline=C["ink"])
+        d.point([(12, 9), (18, 9)], fill=C["ink"])
+        d.arc([12, 10, 18, 15], 0, 180, fill=C["ink"])
+    elif name == "ev_gambler":
+        d.ellipse([8, 3, 22, 17], fill=C["skin"], outline=C["ink"])
+        d.rectangle([5, 1, 25, 4], fill=C["ink"])
+        d.rectangle([9, -2, 21, 2], fill=C["ink"])
+        d.point([(12, 9)], fill=C["ink"])
+        d.line([(17, 8), (19, 10)], fill=C["ink"])
+        d.rectangle([3, 15, 11, 25], fill=C["cream"], outline=C["ink"])
+        d.rectangle([19, 15, 27, 25], fill=C["cream"], outline=C["ink"])
+        d.point([(7, 20)], fill=C["red"])
+        d.point([(23, 20)], fill=C["ink"])
+    return im
+
+
+def joker_frame_legendary():
+    im = joker_frame_v2("rare")
+    px = im.load()
+    # el magenta pasa a oro y la placa lleva cuatro gemas
+    swap = {C["magenta"]: C["gold"], C["maroon"]: C["amber"], C["pink"]: C["cream"], C["plum"]: C["night"]}
+    for y in range(CARD_H):
+        for x in range(CARD_W):
+            p = px[x, y]
+            if p in swap:
+                px[x, y] = swap[p]
+    d = ImageDraw.Draw(im)
+    d.rectangle([9, 42, CARD_W - 10, 51], fill=C["ink"])
+    for i in range(4):
+        x = CARD_W // 2 - 12 + i * 6 + 1
+        d.polygon([(x + 2, 43), (x + 4, 46), (x + 2, 49), (x, 46)], fill=C["gold"])
+        px[x + 2, 44] = C["cream"]
+    # corona sobre la ventana
+    d.polygon([(18, 5), (20, 2), (22, 5), (24, 1), (26, 5), (28, 2), (30, 5)], fill=C["gold"], outline=C["ink"])
+    return im
+
+
+DECK_COLORS = {
+    "classic": {},
+    "blind": {"plum": "night", "violet": "dusk", "night": "ink", "magenta": "stone", "gold": "parchment", "orchid": "stone"},
+    "miser": {"plum": "brown", "violet": "amber", "night": "maroon", "magenta": "gold", "orchid": "orange"},
+    "arcane": {"plum": "navy", "violet": "blue", "night": "ink", "magenta": "cyan", "orchid": "sky"},
+}
+
+
+def deck_back(deck):
+    im = card_back_v2()
+    swap = {C[a]: C[b] for a, b in DECK_COLORS[deck].items()}
+    px = im.load()
+    for y in range(CARD_H):
+        for x in range(CARD_W):
+            if px[x, y] in swap:
+                px[x, y] = swap[px[x, y]]
+    return im
+
+
+V4_JOKERS = ["eagle_eye", "lighthouse", "the_twins", "infinity", "photographic_memory"]
+V4_BOSSES = ["thief", "drought", "poltergeist", "taxman"]
+V4_EVENTS = ["merchant", "chest", "altar", "fountain", "thief", "spirit", "gambler"]
+
+
+def main_v4():
+    (OUT / "events").mkdir(parents=True, exist_ok=True)
+    for j in V4_JOKERS:
+        polish(icon_v4(j)).save(OUT / "jokers" / "icons" / f"{j}.png")
+    for b in V4_BOSSES:
+        polish(icon_v4(b)).save(OUT / "bosses" / f"{b}.png")
+    for e in V4_EVENTS:
+        polish(icon_v4("ev_" + e)).save(OUT / "events" / f"{e}.png")
+    joker_frame_legendary().save(OUT / "jokers" / "joker_legendary.png")
+    for k in DECK_COLORS:
+        deck_back(k).save(OUT / "cards" / f"back_{k}.png")
+
+
 if __name__ == "__main__":
     main()
+    main_v4()

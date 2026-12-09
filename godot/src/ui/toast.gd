@@ -26,6 +26,10 @@ func _next() -> void:
 		var jv := JokerView.make("joker", id)
 		jv.floating = false
 		row.add_child(jv)
+	elif kind == "deck":
+		var back := TextureRect.new()
+		back.texture = load("res://assets/art/placeholder/cards/back_%s.png" % id)
+		row.add_child(back)
 	else:
 		var cv := CardView.from_data(CardData.new("H", "7", id), true)
 		cv.tilt_enabled = false
@@ -34,8 +38,9 @@ func _next() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
 	v.add_child(UI.title("DESBLOQUEADO!", 20, Palette.GOLD))
-	var data: Dictionary = Catalog.JOKERS[id] if kind == "joker" else Catalog.SPECIAL_CARDS[id]
-	v.add_child(UI.text(("COMODIN " if kind == "joker" else "CARTA ") + data["name"].to_upper(), Palette.CREAM))
+	var data: Dictionary = {"joker": Catalog.JOKERS, "deck": Catalog.DECKS}.get(kind, Catalog.SPECIAL_CARDS)[id]
+	var label: String = {"joker": "COMODIN ", "deck": "MAZO "}.get(kind, "CARTA ")
+	v.add_child(UI.text(label + data["name"].to_upper(), Palette.CREAM))
 	var desc := UI.text(data["desc"], Palette.PARCHMENT)
 	v.add_child(desc)
 	add_child(panel)

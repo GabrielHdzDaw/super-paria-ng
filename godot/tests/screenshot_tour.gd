@@ -70,7 +70,11 @@ func _tour() -> void:
 	Session.mode = Session.Mode.RUN
 	var run := Session.run
 	run.chips = 23
-	run.jokers.assign(["burning_heart", "greed", "elephant_memory"])
+	run.jokers.assign(["burning_heart", "royal_court", "hourglass", "photographic_memory"])
+	run.deck[0].edition = "holo"
+	run.deck[3].edition = "ghost"
+	run.deck[5].edition = "marked"
+	run.deck[14].edition = "holo"
 	run.buffs.assign(["sharp_eye"])
 	run.last_breakdown.assign([{"label": "Mesa superada", "chips": 4}, {"label": "Tiempo sobrante", "chips": 5}, {"label": "Combos", "chips": 4}, {"label": "Interés", "chips": 2}])
 	var h = await _show("res://scenes/run/hall.tscn")
@@ -82,14 +86,25 @@ func _tour() -> void:
 
 	# Run: mesa de jefe
 	run.board_in_ante = 3
+	run.bosses[0] = "thief"
 	g = await _show("res://scenes/game/game_screen.tscn")
 	await _shot("06_boss_intro", 0.9)
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(6.0).timeout
 	e = g.engine
 	var i0 := e.hidden_indices()[0]
 	e.flip(i0)
 	e.flip(_pair_of(e, i0))
+	var miss_a := e.hidden_indices()[0]
+	var miss_b := -1
+	for x in e.hidden_indices():
+		if x != miss_a and not e.is_pair(e.cards[miss_a], e.cards[x]):
+			miss_b = x
+			break
+	e.flip(miss_a)
+	e.flip(miss_b)
 	await _shot("07_boss_board", 0.3)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("07b_seen_marks", 0.1)
 
 	# Elegir comodín
 	run.board_in_ante = 1
@@ -97,6 +112,17 @@ func _tour() -> void:
 	run._offer_jokers()
 	await _show("res://scenes/run/picker.tscn")
 	await _shot("08_picker", 1.0)
+
+	# Evento entre mesas
+	run.phase = RoguelikeRun.Phase.EVENT
+	run.event_id = "altar"
+	var ev = await _show("res://scenes/run/event.tscn")
+	await _shot("08b_event", 0.8)
+	ev._choose(0)
+	await _shot("08c_event_result", 0.8)
+
+	await _show("res://scenes/run/run_setup.tscn")
+	await _shot("08d_run_setup", 0.8)
 
 	# Resumen arcade
 	Session.result = {"kind": "arcade", "won": true, "time": 61,
@@ -127,6 +153,10 @@ func _tour() -> void:
 	await _shot("13_collection_toast", 0.9)
 	current._show_info("joker", "midas")
 	await _shot("14_collection_info", 3.5)
+	current.tab = "decks"
+	current._rebuild()
+	current._show_info("deck", "arcane")
+	await _shot("14b_collection_decks", 0.5)
 
 	await _show("res://scenes/dev/art_gallery.tscn")
 	await _shot("15_gallery", 0.6)

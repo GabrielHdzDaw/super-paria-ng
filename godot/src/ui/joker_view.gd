@@ -26,6 +26,8 @@ static func make(p_kind: String, p_id: String) -> JokerView:
 	var data: Dictionary = Catalog.JOKERS[p_id] if p_kind == "joker" else Catalog.BUFFS[p_id]
 	v.tooltip_text = "%s\n%s" % [data["name"].to_upper(), data["desc"]]
 	if p_kind == "joker":
+		v.tooltip_text += "\n" + Catalog.TAGS[data["tag"]]["name"].to_upper()
+	if p_kind == "joker":
 		v._frame_tex = load(ART + "jokers/joker_%s.png" % data["rarity"])
 	else:
 		v._frame_tex = load(ART + "jokers/buff.png")
@@ -94,4 +96,6 @@ func _make_custom_tooltip(for_text: String) -> Object:
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD
 		d.custom_minimum_size = Vector2(140, 0)
 		v.add_child(d)
+	if lines.size() > 2:
+		v.add_child(UI.text("ETIQUETA: " + lines[2], Palette.CYAN))
 	return p

@@ -53,6 +53,8 @@ func _ready() -> void:
 		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		desc.custom_minimum_size = Vector2(120, 30)
 		col.add_child(desc)
+		if not buff:
+			col.add_child(_tag_label(id))
 		var b := UI.button("ELEGIR", _pick.bind(id, buff))
 		b.disabled = full
 		col.add_child(b)
@@ -67,7 +69,7 @@ func _ready() -> void:
 		var skip := UI.button("SALTAR  +2 FICHAS", func():
 			run.skip_joker()
 			Audio.play_sfx("score")
-			Scenes.go("res://scenes/run/hall.tscn"))
+			Session.continue_run())
 		skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(skip)
 
@@ -76,4 +78,18 @@ func _pick(id: String, buff: bool) -> void:
 	var ok := run.pick_buff(id) if buff else run.pick_joker(id)
 	if ok:
 		Audio.play_sfx("wow", -4.0)
-		Scenes.go("res://scenes/run/hall.tscn")
+		Session.continue_run()
+
+
+## Etiqueta del comodín y cuánto le falta para el set.
+func _tag_label(id: String) -> Label:
+	var tag: String = Catalog.JOKERS[id]["tag"]
+	var l: Label
+	if tag == "leyenda":
+		l = UI.text("LEGENDARIO · SOLO UNO", Palette.GOLD)
+	else:
+		var have: int = Catalog.tag_counts(run.jokers).get(tag, 0)
+		l = UI.text("%s %d/%d" % [Catalog.TAGS[tag]["name"].to_upper(), mini(have + 1, Catalog.SET_SIZE), Catalog.SET_SIZE],
+			Palette.MINT if have + 1 >= Catalog.SET_SIZE else Palette.CYAN)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l

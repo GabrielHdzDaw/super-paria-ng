@@ -1,0 +1,90 @@
+extends Control
+## Preparación de la run: elegir mazo inicial.
+
+var deck := "classic"
+var _root: Control
+
+
+func _ready() -> void:
+	add_child(BattleBackground.new("ante1"))
+	Audio.play_music("menu")
+	deck = Session.settings.get("last_deck", "classic")
+	if not Catalog.DECKS.has(deck) or not Progress.is_unlocked(deck):
+		deck = "classic"
+	_rebuild()
+
+
+func _rebuild() -> void:
+	if _root:
+		_root.queue_free()
+	_root = CenterContainer.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	Parallax.register(_root, 3.0)
+	var panel := UI.panel()
+	_root.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(440, 0)
+	panel.add_child(v)
+	var t := UI.title("ELIGE TU MAZO", 40, Palette.GOLD, 6)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	for id in Catalog.DECKS:
+		var col := VBoxContainer.new()
+		col.custom_minimum_size = Vector2(92, 0)
+		col.add_theme_constant_override("separation", 3)
+		var open := Progress.is_unlocked(id)
+		var back := TextureButton.new()
+		back.texture_normal = load("res://assets/art/placeholder/cards/back_%s.png" % id) if open else load("res://assets/art/placeholder/jokers/locked.png")
+		back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		back.disabled = not open
+		back.pressed.connect(_pick.bind(id))
+		back.mouse_entered.connect(func(): if open: Audio.play_sfx("click", -14.0, 1.4))
+		col.add_child(back)
+		if id == deck:
+			UI.pop_in(back)
+		var n := UI.text(Catalog.DECKS[id]["name"].to_upper(), Palette.GOLD if id == deck else (Palette.CREAM if open else Palette.STONE))
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(n)
+		var d := UI.text(Catalog.DECKS[id]["desc"] if open else _unlock_text(id), Palette.PARCHMENT if open else Palette.PINK)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD
+		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		d.custom_minimum_size = Vector2(92, 0)
+		col.add_child(d)
+		if id == deck:
+			var mark := UI.text("ELEGIDO", Palette.MINT)
+			mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			col.add_child(mark)
+		row.add_child(col)
+
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", 10)
+	v.add_child(foot)
+	foot.add_child(UI.button("VOLVER", Session.to_menu))
+	var go := UI.button("EMPEZAR RUN", func(): Session.start_run(-1, deck))
+	go.custom_minimum_size = Vector2(140, 0)
+	foot.add_child(go)
+
+
+func _unlock_text(id: String) -> String:
+	var u: Dictionary = Catalog.UNLOCKS[id]
+	return "%s (%d/%d)" % [u["text"], mini(Progress.stats.get(u["stat"], 0), u["goal"]), u["goal"]]
+
+
+func _pick(id: String) -> void:
+	deck = id
+	Audio.play_sfx("deal", -4.0)
+	_rebuild()
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		Session.to_menu()

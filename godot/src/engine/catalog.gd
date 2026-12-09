@@ -4,32 +4,66 @@ extends RefCounted
 ## Los datos (nombre, rareza, texto) y su comportamiento (GameModifier) viven aquí.
 
 const JOKERS := {
-	"burning_heart": {"name": "Burning Heart", "rarity": "common", "desc": "Parejas de ♥: +3 s"},
-	"royal_court": {"name": "Royal Court", "rarity": "common", "desc": "Parejas J/Q/K: +3 s"},
-	"small_change": {"name": "Small Change", "rarity": "common", "desc": "Parejas A–5: +2 s"},
-	"gold_rush": {"name": "Gold Rush", "rarity": "common", "desc": "Parejas de ♦: +1 ficha"},
-	"momentum": {"name": "Momentum", "rarity": "common", "desc": "+1 s por pareja con combo ≥ 3"},
-	"hourglass": {"name": "Hourglass", "rarity": "uncommon", "desc": "+10 s al empezar cada mesa"},
-	"calm_mind": {"name": "Calm Mind", "rarity": "uncommon", "desc": "Los fallos no restan tiempo"},
-	"pickpocket": {"name": "Pickpocket", "rarity": "uncommon", "desc": "+1 ficha por combo cerrado"},
-	"elephant_memory": {"name": "Elephant Memory", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no rompe el combo"},
-	"clairvoyant": {"name": "Clairvoyant", "rarity": "uncommon", "desc": "Cada 3 parejas enseña dos cartas tapadas"},
-	"greed": {"name": "Greed", "rarity": "rare", "desc": "Combos ×1,5, pero cada mesa empieza con −8 s"},
-	"piggy_bank": {"name": "Piggy Bank", "rarity": "rare", "desc": "Tope de interés +5"},
-	"bargain_hunter": {"name": "Bargain Hunter", "rarity": "rare", "desc": "Tienda un 25 % más barata"},
-	"second_chance": {"name": "Second Chance", "rarity": "rare", "desc": "Una vez por run, al agotarse el tiempo, +15 s"},
-	"four_leaf_clover": {"name": "Four-Leaf Clover", "rarity": "rare", "desc": "Parejas de ♣: +2 s y +1 ficha"},
+	"burning_heart": {"name": "Burning Heart", "rarity": "common", "desc": "Parejas de ♥: +3 s", "tag": "tiempo"},
+	"royal_court": {"name": "Royal Court", "rarity": "common", "desc": "Parejas J/Q/K: +3 s", "tag": "tiempo"},
+	"small_change": {"name": "Small Change", "rarity": "common", "desc": "Parejas A–5: +2 s", "tag": "tiempo"},
+	"gold_rush": {"name": "Gold Rush", "rarity": "common", "desc": "Parejas de ♦: +1 ficha", "tag": "oro"},
+	"momentum": {"name": "Momentum", "rarity": "common", "desc": "+1 s por pareja con combo ≥ 3", "tag": "combo"},
+	"hourglass": {"name": "Hourglass", "rarity": "uncommon", "desc": "+10 s al empezar cada mesa", "tag": "tiempo"},
+	"calm_mind": {"name": "Calm Mind", "rarity": "uncommon", "desc": "Los fallos no restan tiempo", "tag": "guardia"},
+	"pickpocket": {"name": "Pickpocket", "rarity": "uncommon", "desc": "+1 ficha por combo cerrado", "tag": "oro"},
+	"elephant_memory": {"name": "Elephant Memory", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no rompe el combo", "tag": "guardia"},
+	"clairvoyant": {"name": "Clairvoyant", "rarity": "uncommon", "desc": "Cada 3 parejas enseña dos cartas tapadas", "tag": "vista"},
+	"greed": {"name": "Greed", "rarity": "rare", "desc": "Combos ×1,5, pero cada mesa empieza con −8 s", "tag": "combo"},
+	"piggy_bank": {"name": "Piggy Bank", "rarity": "rare", "desc": "Tope de interés +5", "tag": "oro"},
+	"bargain_hunter": {"name": "Bargain Hunter", "rarity": "rare", "desc": "Tienda un 25 % más barata", "tag": "oro"},
+	"second_chance": {"name": "Second Chance", "rarity": "rare", "desc": "Una vez por run, al agotarse el tiempo, +15 s", "tag": "guardia"},
+	"four_leaf_clover": {"name": "Four-Leaf Clover", "rarity": "rare", "desc": "Parejas de ♣: +2 s y +1 ficha", "tag": "oro"},
 	# desbloqueables (ver UNLOCKS)
-	"lucky_seven": {"name": "Lucky Seven", "rarity": "common", "desc": "Parejas de 7: +7 s"},
-	"night_owl": {"name": "Night Owl", "rarity": "common", "desc": "Parejas de ♠: +2 s y +1 ficha"},
-	"twin_flames": {"name": "Twin Flames", "rarity": "uncommon", "desc": "Al cerrar un combo CRAZY o mayor: +4 s"},
-	"fortune_teller": {"name": "Fortune Teller", "rarity": "uncommon", "desc": "Al empezar cada mesa enseña 4 cartas"},
-	"insurance": {"name": "Insurance", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no resta tiempo"},
-	"pawn_shop": {"name": "Pawn Shop", "rarity": "uncommon", "desc": "Vender un comodín devuelve su precio entero"},
-	"alchemist": {"name": "Alchemist", "rarity": "rare", "desc": "Cartas de la tienda a mitad de precio"},
-	"snowball": {"name": "Snowball", "rarity": "rare", "desc": "Combos ×(1 + 0,1 por mesa ganada en la run)"},
-	"boss_hunter": {"name": "Boss Hunter", "rarity": "rare", "desc": "+8 fichas al derrotar a un jefe"},
-	"midas": {"name": "Midas", "rarity": "rare", "desc": "Las cartas Gold dan además +3 s"},
+	"lucky_seven": {"name": "Lucky Seven", "rarity": "common", "desc": "Parejas de 7: +7 s", "tag": "tiempo"},
+	"night_owl": {"name": "Night Owl", "rarity": "common", "desc": "Parejas de ♠: +2 s y +1 ficha", "tag": "oro"},
+	"twin_flames": {"name": "Twin Flames", "rarity": "uncommon", "desc": "Al cerrar un combo CRAZY o mayor: +4 s", "tag": "combo"},
+	"fortune_teller": {"name": "Fortune Teller", "rarity": "uncommon", "desc": "Al empezar cada mesa enseña 4 cartas", "tag": "vista"},
+	"insurance": {"name": "Insurance", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no resta tiempo", "tag": "guardia"},
+	"pawn_shop": {"name": "Pawn Shop", "rarity": "uncommon", "desc": "Vender un comodín devuelve su precio entero", "tag": "oro"},
+	"alchemist": {"name": "Alchemist", "rarity": "rare", "desc": "Cartas de la tienda a mitad de precio", "tag": "oro"},
+	"snowball": {"name": "Snowball", "rarity": "rare", "desc": "Combos ×(1 + 0,1 por mesa ganada en la run)", "tag": "combo"},
+	"boss_hunter": {"name": "Boss Hunter", "rarity": "rare", "desc": "+8 fichas al derrotar a un jefe", "tag": "oro"},
+	"midas": {"name": "Midas", "rarity": "rare", "desc": "Las cartas Gold dan además +3 s", "tag": "tiempo"},
+	# v0.4: vista
+	"eagle_eye": {"name": "Eagle Eye", "rarity": "common", "desc": "La vista previa dura 1 s más", "tag": "vista"},
+	"lighthouse": {"name": "Lighthouse", "rarity": "uncommon", "desc": "Tras cada fallo enseña una carta tapada", "tag": "vista"},
+	# legendarios: como mucho uno por run
+	"the_twins": {"name": "The Twins", "rarity": "legendary", "desc": "Las cartas especiales activan su efecto dos veces", "tag": "leyenda"},
+	"infinity": {"name": "Infinity", "rarity": "legendary", "desc": "El combo no tiene tope: tras GODLIKE cada pareja vale ×1,25", "tag": "leyenda"},
+	"photographic_memory": {"name": "Photographic Memory", "rarity": "legendary", "desc": "Las cartas que ya has visto llevan una marca en el dorso", "tag": "leyenda"},
+}
+
+## Etiquetas de comodín. Con SET_SIZE comodines de la misma etiqueta se activa
+## su bonus de set (los legendarios no forman set).
+const TAGS := {
+	"tiempo": {"name": "Tiempo", "bonus": "+5 s al empezar cada mesa"},
+	"oro": {"name": "Oro", "bonus": "+3 fichas por mesa superada"},
+	"combo": {"name": "Combo", "bonus": "Combos ×1,25"},
+	"vista": {"name": "Vista", "bonus": "Vista previa +1 s"},
+	"guardia": {"name": "Guardia", "bonus": "Los fallos cuestan 1 s menos"},
+	"leyenda": {"name": "Leyenda", "bonus": ""},
+}
+const SET_SIZE := 3
+
+## Mazos iniciales. Se eligen al empezar la run.
+const DECKS := {
+	"classic": {"name": "Clásico", "desc": "♥ y ♠. Sin trucos."},
+	"blind": {"name": "Ciego", "desc": "Sin vista previa, pero los combos valen ×1,5"},
+	"miser": {"name": "Avaro", "desc": "+10 fichas al empezar; la tienda ofrece una carta menos"},
+	"arcane": {"name": "Arcano", "desc": "Empieza con 4 cartas especiales; −10 s iniciales"},
+}
+
+## Acabados de carta: se suman a su efecto especial.
+const EDITIONS := {
+	"holo": {"name": "Holo", "desc": "+1000 puntos al emparejarla", "price": 6},
+	"ghost": {"name": "Fantasma", "desc": "Fallar con ella no rompe el combo ni resta tiempo", "price": 6},
+	"marked": {"name": "Marcada", "desc": "Su dorso enseña el valor: siempre sabes dónde está", "price": 5},
 }
 
 const BUFFS := {
@@ -49,6 +83,28 @@ const BOSSES := {
 	"fog": {"name": "The Fog", "desc": "Sin vista previa; los fallos se ven solo 300 ms"},
 	"two_faced": {"name": "Two-Faced", "desc": "Pareja = mismo valor y color opuesto (7♥ + 7♠)"},
 	"mirror": {"name": "The Mirror", "desc": "Tras cada fallo el tablero se refleja"},
+	"thief": {"name": "The Thief", "desc": "Sin palos: solo ves el valor"},
+	"drought": {"name": "Drought", "desc": "Las parejas no dan tiempo"},
+	"poltergeist": {"name": "Poltergeist", "desc": "Tras cada pareja intercambia dos cartas tapadas"},
+	"taxman": {"name": "The Taxman", "desc": "Los fallos cuestan el doble de tiempo"},
+}
+
+## Eventos entre mesas: siempre dos opciones. Se resuelven en RoguelikeRun.
+const EVENTS := {
+	"merchant": {"name": "El mercader", "text": "Un hombre con un abrigo lleno de bolsillos te ofrece algo raro.",
+		"options": [["Pagar 8 s", "Comodín raro al azar"], ["Seguir", "No pasa nada"]]},
+	"chest": {"name": "Cofre cerrado", "text": "Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.",
+		"options": [["Abrirlo", "50 %: +10 fichas. 50 %: −8 s"], ["Dejarlo", "No pasa nada"]]},
+	"altar": {"name": "Altar de cristal", "text": "Un altar que refleja las cartas en mil colores.",
+		"options": [["Ofrecer 4 fichas", "Una carta del mazo se vuelve Holo"], ["Rezar", "+5 s"]]},
+	"fountain": {"name": "Fuente de los deseos", "text": "El agua devuelve el reflejo de una carta que aún no has visto.",
+		"options": [["Lanzar 3 fichas", "Una carta del mazo se vuelve Marcada"], ["Beber", "+6 s"]]},
+	"thief": {"name": "El ratero", "text": "Alguien te corta el paso con una sonrisa y una navaja de cartón.",
+		"options": [["Pagar 5 fichas", "Te deja en paz"], ["No pagar", "Se lleva un comodín al azar"]]},
+	"spirit": {"name": "Espíritu errante", "text": "Un fantasma amable quiere viajar dentro de una de tus cartas.",
+		"options": [["Acogerlo", "Una carta se vuelve Fantasma; −4 s"], ["Espantarlo", "+2 fichas"]]},
+	"gambler": {"name": "El tahúr", "text": "Doble o nada, dice, barajando con una sola mano.",
+		"options": [["Apostarlo todo", "50 %: dobla tus fichas. 50 %: pierdes la mitad"], ["No apostar", "No pasa nada"]]},
 }
 
 const SPECIAL_CARDS := {
@@ -77,10 +133,38 @@ const UNLOCKS := {
 	"steel": {"kind": "special", "stat": "max_combo", "goal": 8, "text": "Haz un combo GODLIKE (8 seguidas)"},
 	"lucky": {"kind": "special", "stat": "chips_total", "goal": 150, "text": "Gana 150 fichas en total"},
 	"frozen": {"kind": "special", "stat": "boss_broken_clock", "goal": 1, "text": "Derrota a Broken Clock"},
+	"lighthouse": {"kind": "joker", "stat": "events_seen", "goal": 5, "text": "Vive 5 eventos"},
+	"blind": {"kind": "deck", "stat": "max_combo", "goal": 6, "text": "Haz un combo INSANE (6 seguidas)"},
+	"miser": {"kind": "deck", "stat": "chips_total", "goal": 300, "text": "Gana 300 fichas en total"},
+	"arcane": {"kind": "deck", "stat": "specials_bought", "goal": 15, "text": "Compra 15 cartas en la tienda"},
 }
 
-const RARITY_PRICE := {"common": 5, "uncommon": 7, "rare": 9}
-const RARITY_WEIGHT := {"common": 6, "uncommon": 3, "rare": 1}
+const RARITY_PRICE := {"common": 5, "uncommon": 7, "rare": 9, "legendary": 12}
+const RARITY_WEIGHT := {"common": 6, "uncommon": 3, "rare": 1, "legendary": 0.4}
+
+
+static func is_legendary(id: String) -> bool:
+	return JOKERS.has(id) and JOKERS[id]["rarity"] == "legendary"
+
+
+## Cuántos comodines de cada etiqueta hay en la lista.
+static func tag_counts(jokers: Array) -> Dictionary:
+	var out := {}
+	for j in jokers:
+		var t: String = JOKERS[j]["tag"]
+		if t != "leyenda":
+			out[t] = out.get(t, 0) + 1
+	return out
+
+
+## Etiquetas con el set completo.
+static func active_sets(jokers: Array) -> Array:
+	var out := []
+	var counts := tag_counts(jokers)
+	for t in TAGS:
+		if counts.get(t, 0) >= SET_SIZE:
+			out.append(t)
+	return out
 
 
 ## Modificador de un comodín para una mesa, o null si es pasivo (efecto en la tienda/run).
@@ -125,9 +209,27 @@ static func joker_modifier(id: String, run: RefCounted) -> GameModifier:
 			m = Snowball.new(run)
 		"midas":
 			m = CardTime.new(func(c: CardData): return c.special == "gold", 3.0)
+		"lighthouse":
+			m = Lighthouse.new()
+		"infinity":
+			m = Infinity.new()
 		_:
 			return null
 	m.id = id
+	return m
+
+
+## Modificador del bonus de set de una etiqueta, o null si es pasivo.
+static func set_modifier(tag: String) -> GameModifier:
+	var m: GameModifier
+	match tag:
+		"tiempo":
+			m = StartTime.new(5.0)
+		"combo":
+			m = ComboMult.new(1.25)
+		_:
+			return null
+	m.id = "set_" + tag
 	return m
 
 
@@ -153,6 +255,10 @@ static func boss_modifier(id: String) -> GameModifier:
 			m = BrokenClock.new()
 		"mirror":
 			m = Mirror.new()
+		"poltergeist":
+			m = Poltergeist.new()
+		"taxman":
+			m = Taxman.new()
 		_:
 			return null
 	m.id = id
@@ -166,15 +272,36 @@ static func boss_rules(id: String) -> Dictionary:
 			return {"pair_mode": "two_faced"}
 		"fog":
 			return {"preview": 0.0, "miss_show": 0.3}
+		"thief":
+			return {"hide_suits": true}
+		"drought":
+			return {"time_per_pair": 0.0}
 	return {}
 
 
 # --- Modificadores -----------------------------------------------------------
 
-## Efecto de las cartas especiales; siempre activo en el modo Run.
+## Efecto de las cartas especiales y sus ediciones; siempre activo en el modo
+## Run. `times` = 2 con el comodín legendario The Twins.
 class SpecialCards extends GameModifier:
+	var times := 1
+
+	func _init(p_times := 1) -> void:
+		times = p_times
+
 	func on_match(e: GameEngine, a: int, b: int) -> void:
 		var c := e.cards[a]
+		var played: Array[CardData] = [c]
+		# en Two-Faced las dos cartas son distintas: la segunda también cuenta
+		if e.cards[b] != c:
+			played.append(e.cards[b])
+		for card in played:
+			for _i in times:
+				_special(e, card, a, b)
+			if card.edition == "holo":
+				e.add_score(1000 * times, "Holo")
+
+	func _special(e: GameEngine, c: CardData, a: int, b: int) -> void:
 		match c.special:
 			"gold":
 				e.award_chips(3, "Gold")
@@ -198,23 +325,16 @@ class SpecialCards extends GameModifier:
 					if hidden.has(i) and not show.has(i):
 						show.append(i)
 				e.peek(show, "Bomb")
-		# en Two-Faced las dos cartas son distintas: la segunda también cuenta
-		if e.cards[b] != c and e.cards[b].special != "":
-			var c2 := e.cards[b]
-			match c2.special:
-				"gold":
-					e.award_chips(3, "Gold")
-				"glass":
-					e.add_time(8.0, "Glass")
-					if not e.broken_cards.has(c2):
-						e.broken_cards.append(c2)
-				"clock":
-					e.add_time(4.0, "Clock")
-				"lucky":
-					if e.rng.next_int(3) == 0:
-						e.award_chips(5, "Lucky")
-				"frozen":
-					e.freeze(5, "Frozen")
+
+	func _ghost_miss(e: GameEngine) -> bool:
+		return (e.first >= 0 and e.cards[e.first].edition == "ghost") \
+			or (e.second >= 0 and e.cards[e.second].edition == "ghost")
+
+	func protect_combo(e: GameEngine) -> bool:
+		return _ghost_miss(e) and e.combo >= 1
+
+	func miss_cost_factor(e: GameEngine) -> float:
+		return 0.0 if _ghost_miss(e) else 1.0
 
 
 static func is_locked_by_default(id: String) -> bool:
@@ -396,3 +516,41 @@ class Snowball extends GameModifier:
 
 	func combo_multiplier() -> float:
 		return 1.0 + 0.1 * (run.boards_won if run else 0)
+
+
+class ComboMult extends GameModifier:
+	var mult: float
+
+	func _init(p_mult: float) -> void:
+		mult = p_mult
+
+	func combo_multiplier() -> float:
+		return mult
+
+
+class Lighthouse extends GameModifier:
+	func on_miss_hidden(e: GameEngine) -> void:
+		var hidden := e.hidden_indices()
+		if hidden.is_empty():
+			return
+		var show: Array[int] = [e.rng.pick(hidden)]
+		e.peek(show, id)
+
+
+class Infinity extends GameModifier:
+	func on_start(e: GameEngine) -> void:
+		e.uncapped = true
+
+
+class Poltergeist extends GameModifier:
+	func on_match(e: GameEngine, _a: int, _b: int) -> void:
+		var hidden := e.hidden_indices()
+		if hidden.size() < 2:
+			return
+		var pick := e.rng.shuffled(hidden)
+		e.swap(pick[0], pick[1])
+
+
+class Taxman extends GameModifier:
+	func miss_cost_factor(_e: GameEngine) -> float:
+		return 2.0

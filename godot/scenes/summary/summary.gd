@@ -52,7 +52,7 @@ func _ready() -> void:
 		"arcade":
 			buttons.add_child(UI.button("REINTENTAR", Session.start_arcade))
 		"run":
-			buttons.add_child(UI.button("NUEVA RUN", Session.start_run))
+			buttons.add_child(UI.button("NUEVA RUN", Session.setup_run))
 		"zen":
 			buttons.add_child(UI.button("OTRA SESION", Session.start_zen))
 	buttons.add_child(UI.button("MENU", Session.to_menu))

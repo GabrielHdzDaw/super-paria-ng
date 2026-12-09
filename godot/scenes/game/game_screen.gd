@@ -200,6 +200,7 @@ func _new_board() -> void:
 	engine.event.connect(_on_event)
 	for i in engine.cards.size():
 		var v := CardView.from_data(engine.cards[i], false)
+		v.hide_suit = engine.hide_suits
 		v.position = Vector2(board.size.x / 2 - CARD.x / 2, 340)
 		v.pressed.connect(_on_card_pressed.bind(i))
 		board.add_child(v)
@@ -292,6 +293,10 @@ func _on_event(type: String, d: Dictionary) -> void:
 			Audio.play_sfx("flip", -6.0)
 			views[d["a"]].flip(false)
 			views[d["b"]].flip(false)
+			views[d["a"]].seen_mark = _photo()
+			views[d["b"]].seen_mark = _photo()
+		"bonus":
+			UI.float_text(fx_layer, "+%d %s" % [d["score"], d["source"].to_upper()], Vector2(535, 170), Palette.ORCHID)
 		"combo_banked":
 			_add_banked(d)
 			Progress.add("combos_closed")
@@ -350,7 +355,7 @@ func _on_match(d: Dictionary) -> void:
 		var lvl := mini(combo, 8)
 		Audio.play_combo_voice(lvl)
 		var col: Color = Palette.COMBO_COLORS[lvl - 2]
-		UI.float_text(fx_layer, GameEngine.COMBOS[lvl]["name"] + "!", mid, col, 40)
+		UI.float_text(fx_layer, _combo_label(combo) + "!", mid, col, 40)
 	_update_combo_ui(combo)
 	_refresh_hud()
 
@@ -400,6 +405,16 @@ func _sync(i: int) -> void:
 	v.set_card(engine.cards[i])
 	v.face_up = engine.face_up[i]
 	v.matched = engine.matched[i]
+	v.seen_mark = _photo() and engine.seen[i]
+
+
+## Comodín legendario Photographic Memory: marca en el dorso de lo ya visto.
+func _photo() -> bool:
+	return Session.mode == Session.Mode.RUN and Session.run.jokers.has("photographic_memory")
+
+
+func _combo_label(combo: int) -> String:
+	return GameEngine.combo_name(combo if engine.uncapped else mini(combo, 8))
 
 
 # --- HUD -----------------------------------------------------------------------
@@ -442,7 +457,7 @@ func _update_combo_ui(combo: int) -> void:
 	if combo >= 2:
 		var lvl := mini(combo, 8)
 		combo_big.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
-		combo_name.text = GameEngine.COMBOS[lvl]["name"]
+		combo_name.text = _combo_label(combo)
 		combo_name.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
 	else:
 		combo_big.label_settings.font_color = Palette.CREAM
@@ -457,7 +472,7 @@ func _reset_combo_ui() -> void:
 
 
 func _add_banked(d: Dictionary) -> void:
-	var row := UI.text("%s  +%d" % [d["name"], d["score"]], Palette.COMBO_COLORS[d["level"] - 2])
+	var row := UI.text("%s  +%d" % [d["name"], d["score"]], Palette.COMBO_COLORS[mini(d["level"], 8) - 2])
 	combo_list.add_child(row)
 	combo_list.move_child(row, 0)
 	while combo_list.get_child_count() > 6:

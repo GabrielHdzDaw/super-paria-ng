@@ -8,7 +8,7 @@ const PATH := "user://progress.cfg"
 
 var stats := {
 	"max_combo": 0, "combos_closed": 0, "flawless_boards": 0, "runs_won": 0, "runs_lost": 0,
-	"bosses_beaten": 0, "jokers_sold": 0, "specials_bought": 0, "gold_matched": 0, "chips_total": 0,
+	"bosses_beaten": 0, "jokers_sold": 0, "specials_bought": 0, "gold_matched": 0, "chips_total": 0, "events_seen": 0,
 }
 var unlocked_ids: Array = []
 

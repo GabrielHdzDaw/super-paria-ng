@@ -5,7 +5,8 @@ extends RefCounted
 ## y se prueba sin esperas. Todo cambio se anuncia con la señal `event`.
 ##
 ## Eventos: start, flip, match, miss, miss_hidden, combo_banked, combo_protected,
-## tick, time_changed, swap, peek, rearrange, chips, won, lost.
+## tick, time_changed, swap, peek, rearrange, chips, bonus, freeze, combo_boost,
+## won, lost.
 
 signal event(type: String, data: Dictionary)
 
@@ -25,6 +26,8 @@ enum Status { READY, PLAYING, WON, LOST }
 var cards: Array[CardData] = []
 var face_up: Array[bool] = []
 var matched: Array[bool] = []
+## Cartas que ya se han levantado alguna vez (comodín Photographic Memory).
+var seen: Array[bool] = []
 var first := -1
 var second := -1
 var locked := true
@@ -46,6 +49,13 @@ var ticks := 0
 ## Segundos de reloj congelado que quedan (carta Frozen).
 var freeze_ticks := 0
 
+## Sin tope de combo (comodín Infinity): por encima de 8 cada pareja vale ×1,25.
+var uncapped := false
+## Solo presentación: el jefe The Thief tapa los palos.
+var hide_suits := false
+## Puntos extra fuera de los combos (edición Holo).
+var bonus_score := 0
+
 var chips_earned := 0
 var chip_log: Array[Dictionary] = []
 var broken_cards: Array[CardData] = []
@@ -63,6 +73,7 @@ func _init(options: Dictionary = {}) -> void:
 	time_left = float(options.get("time", 90.0))
 	time_per_pair = float(options.get("time_per_pair", 0.0))
 	miss_cost = float(options.get("miss_cost", 0.0))
+	hide_suits = options.get("hide_suits", false)
 	for m in options.get("modifiers", []):
 		modifiers.append(m)
 	var deck: Array = options.get("deck", CardData.full_deck())
@@ -98,6 +109,8 @@ func _build_board(deck: Array, n_pairs: int, mode: String) -> void:
 	face_up.fill(false)
 	matched.resize(cards.size())
 	matched.fill(false)
+	seen.resize(cards.size())
+	seen.fill(false)
 
 
 func is_pair(a: CardData, b: CardData) -> bool:
@@ -124,6 +137,7 @@ func flip(i: int) -> bool:
 	if not can_flip(i):
 		return false
 	face_up[i] = true
+	seen[i] = true
 	_emit("flip", {"index": i})
 	if first == -1:
 		first = i
@@ -254,19 +268,37 @@ func award_chips(n: int, source: String) -> void:
 func _bank_combo() -> void:
 	if combo < 2:
 		return
-	var level := mini(combo, 8)
+	var level := combo if uncapped else mini(combo, 8)
 	var mult := 1.0
 	for m in modifiers:
 		mult *= m.combo_multiplier()
-	var entry := {"level": level, "name": COMBOS[level]["name"], "score": int(round(COMBOS[level]["score"] * mult))}
+	var entry := {"level": level, "name": combo_name(level), "score": int(round(combo_base_score(level) * mult))}
 	banked.append(entry)
 	_emit("combo_banked", entry)
 	for m in modifiers:
 		m.on_combo_banked(self, level)
 
 
+static func combo_name(level: int) -> String:
+	if level > 8:
+		return "GODLIKE+%d" % (level - 8)
+	return COMBOS[level]["name"]
+
+
+static func combo_base_score(level: int) -> float:
+	if level > 8:
+		return COMBOS[8]["score"] * pow(1.25, level - 8)
+	return COMBOS[level]["score"]
+
+
+## Puntos extra que no son de combo (edición Holo).
+func add_score(n: int, source := "") -> void:
+	bonus_score += n
+	_emit("bonus", {"score": n, "source": source})
+
+
 func combo_score() -> int:
-	var total := 0
+	var total := bonus_score
 	for b in banked:
 		total += b["score"]
 	return total
@@ -319,6 +351,9 @@ func swap(a: int, b: int) -> void:
 	var t := cards[a]
 	cards[a] = cards[b]
 	cards[b] = t
+	var s := seen[a]
+	seen[a] = seen[b]
+	seen[b] = s
 	_emit("swap", {"a": a, "b": b})
 
 
@@ -334,13 +369,16 @@ func rearrange(perm: Array[int]) -> void:
 	var nc: Array[CardData] = []
 	var nf: Array[bool] = []
 	var nm: Array[bool] = []
+	var ns: Array[bool] = []
 	for i in perm.size():
 		nc.append(cards[perm[i]])
 		nf.append(face_up[perm[i]])
 		nm.append(matched[perm[i]])
+		ns.append(seen[perm[i]])
 	cards = nc
 	face_up = nf
 	matched = nm
+	seen = ns
 	_emit("rearrange", {"perm": perm})
 
 

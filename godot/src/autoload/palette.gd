@@ -31,7 +31,7 @@ const SKY := Color("#c4f0ff")
 const COMBO_COLORS := [CYAN, MINT, GOLD, ORANGE, MAGENTA, ORCHID, CREAM]
 
 ## Color de rareza de comodín.
-const RARITY := {"common": TEAL, "uncommon": BLUE, "rare": MAGENTA}
+const RARITY := {"common": TEAL, "uncommon": BLUE, "rare": MAGENTA, "legendary": GOLD}
 
 
 func suit_color(suit: String) -> Color:

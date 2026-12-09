@@ -12,7 +12,7 @@ func _ready() -> void:
 	Audio.play_music("menu")
 	var b := $Center/Panel/Buttons
 	b.get_node("Arcade").pressed.connect(Session.start_arcade)
-	b.get_node("Run").pressed.connect(Session.start_run)
+	b.get_node("Run").pressed.connect(Session.setup_run)
 	b.get_node("Zen").pressed.connect(Session.start_zen)
 	b.get_node("Options").pressed.connect(func(): Scenes.go("res://scenes/options/options.tscn"))
 	var coll := Button.new()
