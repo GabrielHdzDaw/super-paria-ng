@@ -7,12 +7,15 @@ extends Node
 ##   hall  -> hall del modo Run y elección de comodín o mejora
 ##   game  -> partida de Arcade y mesas del modo Run
 ##   zen   -> partida de Zen
-##   (silencio) -> TIME UP! y pantalla de resumen, donde suenan los jingles
+##   record -> pantalla de resumen con nuevo récord
+##   (silencio) -> TIME UP! y resumen sin récord
+## highscore.mp3 y options.mp3 duran 80 s: son música, nunca efectos.
 const MUSIC := {
 	"menu": "res://assets/audio/music/menu_music.ogg",
 	"hall": "res://assets/audio/music/menu_music2.ogg",
 	"game": "res://assets/audio/music/gameMusic.ogg",
 	"zen": "res://assets/audio/music/gameplay_music.ogg",
+	"record": "res://assets/audio/music/highscore.mp3",
 }
 
 const SFX := {
@@ -25,8 +28,6 @@ const SFX := {
 	"deal": "res://assets/audio/sfx/deal.mp3",
 	"woosh": "res://assets/audio/sfx/woosh.mp3",
 	"score": "res://assets/audio/sfx/score.mp3",
-	"highscore": "res://assets/audio/sfx/highscore.mp3",
-	"options": "res://assets/audio/sfx/options.mp3",
 	"woah": "res://assets/audio/sfx/woah.mp3",
 	"wow": "res://assets/audio/sfx/wow.mp3",
 	"blip": "res://assets/audio/sfx/menu_blip.ogg",
@@ -68,6 +69,12 @@ func _ready() -> void:
 		add_child(m)
 
 
+## Corta todos los efectos y voces (al cambiar de pantalla).
+func stop_sfx() -> void:
+	for p in _pool:
+		p.stop()
+
+
 func play_sfx(key: String, volume_db := 0.0, pitch := 1.0) -> void:
 	_play_one(SFX.get(key, ""), &"SFX", volume_db, pitch)
 
@@ -89,6 +96,8 @@ func play_music(key: String) -> void:
 	var stream: AudioStream = load(MUSIC[key])
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
 	incoming.stream = stream
 	incoming.volume_db = SILENT_DB
 	incoming.play()

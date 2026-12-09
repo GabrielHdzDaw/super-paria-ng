@@ -27,6 +27,8 @@ func go(path: String) -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
 	tw.tween_property(_curtain, "position:y", 0.0, DURATION)
 	await tw.finished
+	# los efectos largos (aplausos, voces) no pasan a la pantalla siguiente
+	Audio.stop_sfx()
 	get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	var tw2 := create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)

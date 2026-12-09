@@ -100,8 +100,9 @@ func _count() -> void:
 		_total.text = " "
 	if kind != "zen":
 		UI.bump(_total)
-		Audio.play_sfx("highscore", -4.0)
+		Audio.play_sfx("wow", -4.0)
 		if r.get("record", false):
+			Audio.play_music("record")
 			var rec := UI.title("NUEVO RECORD!", 20, Palette.MAGENTA)
 			rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_rows.add_child(rec)

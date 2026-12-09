@@ -167,7 +167,8 @@ func _price_button(label: String, price: int, cb: Callable) -> Button:
 
 func _buy(ok: bool) -> void:
 	if ok:
-		Audio.play_sfx("highscore", -8.0)
+		Audio.play_sfx("deal", -2.0, 1.2)
+		Audio.play_sfx("score", -6.0)
 	else:
 		Audio.play_sfx("scratch", -8.0)
 	_rebuild()
