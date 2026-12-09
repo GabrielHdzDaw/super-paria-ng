@@ -18,6 +18,7 @@ uniform int distortion = 0;      // 0 horizontal, 1 entrelazada, 2 vertical
 uniform float layer_mix = 0.5;
 uniform float wave = 0.0;        // 0..1 onda de transición (entrada a combate)
 uniform vec2 resolution = vec2(640.0, 360.0);
+uniform vec2 parallax = vec2(0.0);   // desplazamiento en píxeles (ratón)
 
 float pattern(int kind, vec2 p, float s, float t) {
 	vec2 cell = mod(p, s) - s * 0.5;
@@ -42,7 +43,7 @@ vec2 distort(vec2 px, float t) {
 }
 
 void fragment() {
-	vec2 px = floor(UV * resolution);
+	vec2 px = floor(UV * resolution - parallax);
 	float t = TIME * speed;
 	vec2 pa = distort(px, t);
 	vec2 pb = distort(px.yx, -t * 0.7).yx;

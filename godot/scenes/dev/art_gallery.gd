@@ -11,6 +11,7 @@ func _ready() -> void:
 	bg.color = Palette.NIGHT
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	Audio.play_music("menu")
 	for row in SUITS.size():
 		for col in VALUES.size():
 			var c := CardView.new()

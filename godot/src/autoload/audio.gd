@@ -2,12 +2,17 @@ extends Node
 ## Gestor de audio: música con fundido y efectos con un pool de reproductores.
 ## Buses: Music, SFX y Voice (ver default_bus_layout.tres).
 
+## Qué música suena en cada pantalla (una sola a la vez):
+##   menu  -> menú principal, opciones y galería (sigue sonando entre ellas)
+##   hall  -> hall del modo Run y elección de comodín o mejora
+##   game  -> partida de Arcade y mesas del modo Run
+##   zen   -> partida de Zen
+##   (silencio) -> TIME UP! y pantalla de resumen, donde suenan los jingles
 const MUSIC := {
 	"menu": "res://assets/audio/music/menu_music.ogg",
-	"menu_alt": "res://assets/audio/music/menu_music2.ogg",
+	"hall": "res://assets/audio/music/menu_music2.ogg",
 	"game": "res://assets/audio/music/gameMusic.ogg",
-	"game_alt": "res://assets/audio/music/gameplay_music.ogg",
-	"options": "res://assets/audio/music/menu2.ogg",
+	"zen": "res://assets/audio/music/gameplay_music.ogg",
 }
 
 const SFX := {
@@ -24,6 +29,7 @@ const SFX := {
 	"options": "res://assets/audio/sfx/options.mp3",
 	"woah": "res://assets/audio/sfx/woah.mp3",
 	"wow": "res://assets/audio/sfx/wow.mp3",
+	"blip": "res://assets/audio/sfx/menu_blip.ogg",
 }
 
 ## Voces de combo por nivel de racha (2..8).
@@ -44,6 +50,10 @@ var _pool: Array[AudioStreamPlayer] = []
 var _music_a := AudioStreamPlayer.new()
 var _music_b := AudioStreamPlayer.new()
 var _current_music := ""
+var _active: AudioStreamPlayer
+var _fade: Tween
+
+const SILENT_DB := -40.0
 
 
 func _ready() -> void:
@@ -66,32 +76,51 @@ func play_combo_voice(level: int) -> void:
 	_play_one(COMBO_VOICE.get(clampi(level, 2, 8), ""), &"Voice", 0.0, 1.0)
 
 
+## Cambia a la música `key` con un fundido cruzado. Si ya suena, no hace nada.
+## Nunca hay más de una pista activa: cualquier otra se corta con fundido.
 func play_music(key: String) -> void:
 	if key == _current_music:
 		return
 	_current_music = key
-	var incoming := _music_b if _music_a.playing else _music_a
-	var outgoing := _music_a if incoming == _music_b else _music_b
+	_kill_fade()
+	var outgoing := _active
+	var incoming := _music_b if _active == _music_a else _music_a
+	incoming.stop()
 	var stream: AudioStream = load(MUSIC[key])
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
 	incoming.stream = stream
-	incoming.volume_db = -40.0
+	incoming.volume_db = SILENT_DB
 	incoming.play()
-	var tw := create_tween().set_parallel()
-	tw.tween_property(incoming, "volume_db", 0.0, FADE_TIME)
-	if outgoing.playing:
-		tw.tween_property(outgoing, "volume_db", -40.0, FADE_TIME)
-		tw.chain().tween_callback(outgoing.stop)
+	_active = incoming
+	_fade = create_tween().set_parallel()
+	_fade.tween_property(incoming, "volume_db", 0.0, FADE_TIME)
+	if outgoing and outgoing.playing:
+		_fade.tween_property(outgoing, "volume_db", SILENT_DB, FADE_TIME)
+		_fade.chain().tween_callback(outgoing.stop)
 
 
-func stop_music() -> void:
+## Corta la música con un fundido corto.
+func stop_music(fade := 0.3) -> void:
 	_current_music = ""
+	_kill_fade()
+	var m := _active
+	_active = null
+	if m and m.playing:
+		_fade = create_tween()
+		_fade.tween_property(m, "volume_db", SILENT_DB, fade)
+		_fade.tween_callback(m.stop)
+
+
+## Un fundido a medias deja dos pistas sonando: se completa al momento.
+func _kill_fade() -> void:
+	if _fade and _fade.is_valid():
+		_fade.kill()
 	for m in [_music_a, _music_b]:
-		if m.playing:
-			var tw := create_tween()
-			tw.tween_property(m, "volume_db", -40.0, FADE_TIME)
-			tw.tween_callback(m.stop)
+		if m != _active:
+			m.stop()
+	if _active:
+		_active.volume_db = 0.0 if _active.playing else SILENT_DB
 
 
 func _play_one(path: String, bus: StringName, volume_db: float, pitch: float) -> void:

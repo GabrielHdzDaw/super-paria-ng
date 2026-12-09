@@ -19,6 +19,8 @@ const PRESETS := {
 }
 
 var _mat := ShaderMaterial.new()
+## El fondo va a favor del ratón (en Angular +1 px; aquí la mitad que el contenido).
+var parallax_depth := -6.0
 
 
 func _init(preset := "menu") -> void:
@@ -27,6 +29,10 @@ func _init(preset := "menu") -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_apply(preset)
+
+
+func _process(_delta: float) -> void:
+	_mat.set_shader_parameter("parallax", Parallax.offset(parallax_depth))
 
 
 func _apply(preset: String) -> void:

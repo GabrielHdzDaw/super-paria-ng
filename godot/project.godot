@@ -18,6 +18,7 @@ Palette="*res://src/autoload/palette.gd"
 Audio="*res://src/autoload/audio.gd"
 Scenes="*res://src/autoload/scenes.gd"
 Session="*res://src/autoload/session.gd"
+Parallax="*res://src/autoload/parallax.gd"
 
 [display]
 

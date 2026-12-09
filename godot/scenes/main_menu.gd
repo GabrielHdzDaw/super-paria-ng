@@ -20,6 +20,8 @@ func _ready() -> void:
 	for btn: Button in b.get_children():
 		btn.mouse_entered.connect(Audio.play_sfx.bind("click", -8.0))
 	_spawn_floaters()
+	Parallax.register($Center, 3.0)
+	Parallax.register($Version, 1.0)
 	if Session.records["arcade"] > 0 or Session.records["run"] > 0:
 		$Version.text = "RECORD ARCADE %d  ·  RUN %d" % [Session.records["arcade"], Session.records["run"]]
 	b.get_node("Arcade").grab_focus()
@@ -34,9 +36,11 @@ func _spawn_floaters() -> void:
 		c.value = picks[i][1]
 		c.position = spots[i]
 		c.rotation = deg_to_rad(randf_range(-14, 14))
+		c.tilt_enabled = false
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.set_meta("base", spots[i])
 		c.set_meta("phase", randf() * TAU)
+		c.set_meta("depth", [9.0, 12.0, 7.0, 10.0, 13.0, 8.0][i])
 		_decor.add_child(c)
 		_floaters.append(c)
 
@@ -46,6 +50,6 @@ func _process(delta: float) -> void:
 	for c in _floaters:
 		var base: Vector2 = c.get_meta("base")
 		var ph: float = c.get_meta("phase")
-		c.position = (base + Vector2(0, sin(_t * 1.3 + ph) * 4)).round()
+		c.position = (base + Vector2(0, sin(_t * 1.3 + ph) * 4)).round() + Parallax.offset(c.get_meta("depth"))
 
 

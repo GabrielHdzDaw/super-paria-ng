@@ -14,6 +14,7 @@ var _hover := false
 var _t := randf() * TAU
 # las texturas se guardan en el nodo: si solo viven dentro de _draw se liberan
 # y el lienzo acaba dibujando un rectángulo blanco
+var _tilt := CardTilt.new(SIZE)
 var _frame_tex: Texture2D
 var _icon_tex: Texture2D
 
@@ -36,20 +37,25 @@ func _init() -> void:
 	custom_minimum_size = SIZE
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	material = _tilt.material
 
 
 func _ready() -> void:
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
-	mouse_exited.connect(func(): _hover = false; queue_redraw())
+	mouse_exited.connect(func(): _hover = false; _tilt.leave(); queue_redraw())
 
 
 func _process(delta: float) -> void:
-	if floating:
+	_tilt.update(delta)
+	# como en Angular, la flotación se pausa al pasar el ratón
+	if floating and not _hover:
 		_t += delta
 		queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_tilt.motion(get_local_mouse_position())
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit()
 		accept_event()
@@ -57,15 +63,10 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var off := Vector2(0, round(sin(_t * 2.0) * 1.5)) if floating else Vector2.ZERO
-	if _hover:
-		off.y -= 2
-		draw_rect(Rect2(Vector2(1, 3), SIZE - Vector2(2, 1)), Palette.INK)
 	if _frame_tex == null:
 		return
 	draw_texture(_frame_tex, off)
 	draw_texture(_icon_tex, Vector2(9, 10) + off)
-	if _hover:
-		draw_rect(Rect2(Vector2(1, 1) + off, SIZE - Vector2(2, 2)), Color(1, 1, 1, 0.12))
 
 
 func _make_custom_tooltip(for_text: String) -> Object:

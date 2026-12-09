@@ -8,11 +8,12 @@ func _ready() -> void:
 	run = Session.run
 	var buff := run.phase == RoguelikeRun.Phase.PICK_BUFF
 	add_child(BattleBackground.new("win" if buff else "ante%d" % run.ante))
-	Audio.play_music("menu_alt")
+	Audio.play_music("hall")
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	Parallax.register(center, 3.0)
 	var panel := UI.panel()
 	center.add_child(panel)
 	var v := VBoxContainer.new()

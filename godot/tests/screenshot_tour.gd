@@ -57,6 +57,13 @@ func _tour() -> void:
 		e.flip(_pair_of(e, i))
 		await get_tree().create_timer(0.25).timeout
 	await _shot("02_arcade_combo", 0.1)
+	# tilt: ratón en la esquina superior derecha de una carta tapada y de una boca arriba
+	for v in [g.views[e.hidden_indices()[0]], g.views[0]]:
+		v._tilt.motion(Vector2(44, 6))
+		v.set_process(true)
+	Parallax._target = Vector2(1, 1)
+	await _shot("12_tilt_parallax", 0.5)
+	Parallax._target = Vector2.ZERO
 
 	# Run: hall con tienda
 	Session.run = RoguelikeRun.new(42)

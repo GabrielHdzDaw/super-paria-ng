@@ -62,11 +62,16 @@ var mini := false:
 		mini = v
 		custom_minimum_size = MINI_SIZE if v else SIZE
 		size = custom_minimum_size
+		tilt_enabled = not v
+		material = null if v else _tilt.material
 		pivot_offset = size / 2
 		queue_redraw()
 var data: CardData
 
 var _hover := false
+## Tilt 3D con brillo al pasar el ratón (como en Angular). Se desactiva en mini.
+var tilt_enabled := true
+var _tilt := CardTilt.new(SIZE)
 
 const MINI_SIZE := Vector2(24, 32)
 
@@ -90,14 +95,29 @@ func _init() -> void:
 	size = SIZE
 	pivot_offset = SIZE / 2
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	material = _tilt.material
 
 
 func _ready() -> void:
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
-	mouse_exited.connect(func(): _hover = false; queue_redraw())
+	mouse_exited.connect(func():
+		_hover = false
+		_tilt.leave()
+		set_process(true)
+		queue_redraw())
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if not _tilt.update(delta):
+		set_process(false)
+	z_index = 1 if _tilt.is_hovered() else 0
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and tilt_enabled:
+		_tilt.motion(get_local_mouse_position())
+		set_process(true)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit()
 		accept_event()
@@ -115,10 +135,7 @@ func _draw() -> void:
 	if mini:
 		_draw_mini()
 		return
-	var hov := _hover and interactive and not matched and not face_up
-	var lift := Vector2(0, -2) if hov else Vector2.ZERO
-	if hov:
-		draw_rect(Rect2(Vector2(1, 2), SIZE - Vector2(2, 0)), Palette.INK)
+	var lift := Vector2.ZERO
 	if not face_up:
 		draw_texture(_tex("cards/card_back.png"), lift)
 		_draw_highlight()

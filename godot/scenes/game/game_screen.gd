@@ -44,7 +44,7 @@ func _ready() -> void:
 			Audio.play_music("game")
 		Session.Mode.ZEN:
 			bg.set_preset("zen", false)
-			Audio.play_music("game_alt")
+			Audio.play_music("zen")
 		Session.Mode.RUN:
 			var run := Session.run
 			bg.set_preset("boss" if run.is_boss_next() else "ante%d" % run.ante, false)
@@ -70,12 +70,17 @@ func _build_ui() -> void:
 	var board_size := Vector2(CARD.x * 4 + GAP.x * 3, CARD.y * 4 + GAP.y * 3)
 	frame.position = BOARD_POS - Vector2(10, 10)
 	frame.size = board_size + Vector2(20, 20)
-	add_child(frame)
+	# capa de la mesa: el parallax mueve la capa y el shake mueve el tablero
+	var table := Control.new()
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(table)
+	table.add_child(frame)
 
 	board = Control.new()
 	board.position = BOARD_POS
 	board.size = board_size
-	add_child(board)
+	table.add_child(board)
+	Parallax.register(table, 3.0)
 
 	# HUD
 	var hud := HBoxContainer.new()
@@ -83,6 +88,7 @@ func _build_ui() -> void:
 	hud.size = Vector2(600, 40)
 	hud.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(hud)
+	Parallax.register(hud, 2.0)
 	lbl_left = UI.title("", 20, Palette.CREAM)
 	lbl_left.custom_minimum_size = Vector2(220, 0)
 	lbl_left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -118,6 +124,7 @@ func _build_ui() -> void:
 	left.size = Vector2(140, 260)
 	left.add_theme_constant_override("separation", 6)
 	add_child(left)
+	Parallax.register(left, 5.0)
 	if Session.mode == Session.Mode.RUN:
 		left.add_child(UI.text("COMODINES", Palette.PARCHMENT))
 		jokers_grid = GridContainer.new()
@@ -139,6 +146,7 @@ func _build_ui() -> void:
 	right.size = Vector2(170, 270)
 	right.add_theme_constant_override("separation", 0)
 	add_child(right)
+	Parallax.register(right, 5.0)
 	right.add_child(UI.text("COMBO", Palette.PARCHMENT))
 	combo_big = UI.title("x0", 80, Palette.STONE, 8)
 	right.add_child(combo_big)
@@ -320,9 +328,9 @@ func _on_match(d: Dictionary) -> void:
 	flash.color.a = 0.55
 	create_tween().tween_property(flash, "color:a", 0.0, 0.12).set_delay(0.05)
 	UI.shake(board, 3.0 + combo, 0.25)
-	var mid := board.position + (_slot(a) + _slot(b)) / 2 + CARD / 2
-	UI.burst(fx_layer, board.position + _slot(a) + CARD / 2)
-	UI.burst(fx_layer, board.position + _slot(b) + CARD / 2)
+	var mid := board.global_position + (_slot(a) + _slot(b)) / 2 + CARD / 2
+	UI.burst(fx_layer, board.global_position + _slot(a) + CARD / 2)
+	UI.burst(fx_layer, board.global_position + _slot(b) + CARD / 2)
 	get_tree().create_timer(0.2, false).timeout.connect(func():
 		views[a].matched = true
 		views[b].matched = true)

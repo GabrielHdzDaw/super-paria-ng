@@ -14,7 +14,7 @@ func _ready() -> void:
 	run = Session.run
 	var bg := BattleBackground.new("boss" if run.is_boss_next() else "ante%d" % run.ante)
 	add_child(bg)
-	Audio.play_music("menu_alt")
+	Audio.play_music("hall")
 	_rebuild()
 	UI.pop_in(_root.get_child(0) as Control)
 
@@ -25,6 +25,7 @@ func _rebuild() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
+	Parallax.register(_root, 3.0)
 
 	var frame := NinePatchRect.new()
 	frame.texture = load("res://assets/art/placeholder/ui/panel.png")

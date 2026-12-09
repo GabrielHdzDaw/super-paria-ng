@@ -11,11 +11,12 @@ func _ready() -> void:
 	r = Session.result
 	var won: bool = r.get("won", true)
 	add_child(BattleBackground.new("win" if won else "lose"))
-	Audio.play_music("menu")
+	Audio.stop_music()
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	Parallax.register(center, 3.0)
 	var panel := UI.panel()
 	center.add_child(panel)
 	var v := VBoxContainer.new()
