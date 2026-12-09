@@ -28,6 +28,8 @@ func _ready() -> void:
 		cont.pressed.connect(Session.continue_run)
 		b.add_child(cont)
 		b.move_child(cont, 0)
+	# la galería dev no va en las builds exportadas (se excluye scenes/dev)
+	b.get_node("Gallery").visible = OS.has_feature("editor")
 	b.get_node("Gallery").pressed.connect(func(): Scenes.go("res://scenes/dev/art_gallery.tscn"))
 	b.get_node("Quit").pressed.connect(get_tree().quit)
 	for btn: Button in b.get_children():
