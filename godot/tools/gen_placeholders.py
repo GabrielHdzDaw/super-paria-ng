@@ -12,7 +12,7 @@ definitivo basta con dejar un PNG del mismo nombre y tamaño en esa carpeta
 """
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "art" / "placeholder"
 
@@ -1345,7 +1345,112 @@ def main_four_color():
         SUIT_COLOR.update(saved)
 
 
+def _tv(on):
+    """Tele chafa de Chafatronics: antena doblada, pantalla rajada y cara."""
+    w, h = 48, 44
+    im = Image.new("RGBA", (w, h), CLEAR)
+    px = im.load()
+
+    def rect(x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[x, y] = C[c]
+
+    # antenas: la izquierda recta, la derecha doblada
+    for i in range(8):
+        px[19 - i, 9 - i] = C["stone"]
+    for i in range(4):
+        px[28 + i, 9 - i] = C["stone"]
+    for i in range(4):
+        px[32 + i, 5] = C["stone"]
+    px[11, 1] = C["red"]; px[12, 1] = C["red"]; px[11, 2] = C["red"]; px[12, 2] = C["red"]
+    px[36, 4] = C["gold"]; px[36, 5] = C["gold"]
+    # cuerpo
+    rect(4, 10, 43, 39, "ink")
+    rect(5, 11, 42, 38, "orange")
+    rect(5, 11, 42, 12, "gold")
+    rect(5, 36, 42, 38, "amber")
+    for y in (10, 39):
+        px[4, y] = CLEAR; px[43, y] = CLEAR
+    # pantalla
+    rect(8, 14, 32, 34, "ink")
+    rect(9, 15, 31, 33, "night" if not on else "navy")
+    if on:
+        for y in range(15, 34, 2):
+            for x in range(9, 32):
+                if px[x, y] == C["navy"]:
+                    px[x, y] = C["night"]
+        # ojo normal y ojo en X
+        rect(13, 19, 15, 22, "mint")
+        for i in range(4):
+            px[24 + i, 19 + i] = C["mint"]; px[27 - i, 19 + i] = C["mint"]
+        # sonrisa torcida
+        for x in range(13, 27):
+            y = 28 if 15 <= x <= 24 else 27
+            px[x, y] = C["mint"]
+        px[26, 26] = C["mint"]
+    # raja de la pantalla
+    for (x, y) in [(31, 26), (30, 27), (29, 28), (29, 29), (28, 30), (29, 31), (30, 32), (31, 33)]:
+        px[x, y] = C["cream"]
+    # brillo
+    px[10, 16] = C["sky"]; px[11, 16] = C["sky"]; px[10, 17] = C["sky"]
+    # botones
+    rect(35, 15, 39, 19, "ink"); rect(36, 16, 38, 18, "cream")
+    rect(35, 22, 39, 26, "ink"); rect(36, 23, 38, 25, "red")
+    rect(35, 29, 39, 30, "maroon"); rect(35, 32, 39, 33, "maroon")
+    # patas (una más corta)
+    rect(9, 40, 11, 43, "ink"); rect(36, 40, 38, 42, "ink")
+    return im
+
+
+def _wordmark(text, size, top, bottom, ring):
+    """Rótulo con degradado en bandas, contorno de tinta y sombra de color."""
+    font = ImageFont.truetype(str(OUT.parent.parent / "fonts" / "PressStart2P-Regular.ttf"), size)
+    bb = font.getbbox(text)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    pad = 4
+    mask = Image.new("L", (tw + pad * 2, th + pad * 2), 0)
+    ImageDraw.Draw(mask).text((pad - bb[0], pad - bb[1]), text, font=font, fill=255)
+    mask = mask.point(lambda v: 255 if v > 127 else 0)
+    w, h = mask.size
+    out = Image.new("RGBA", (w + 2, h + 2), CLEAR)
+    m = mask.load()
+    o = out.load()
+
+    def on(x, y):
+        return 0 <= x < w and 0 <= y < h and m[x, y] > 0
+
+    # sombra de color (2 px abajo a la derecha) y contorno de tinta
+    for y in range(h + 2):
+        for x in range(w + 2):
+            if on(x - 2, y - 2) or on(x - 1, y - 2) or on(x - 2, y - 1):
+                o[x, y] = C[ring]
+    for y in range(h):
+        for x in range(w):
+            if not on(x, y) and any(on(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                o[x, y] = C["ink"]
+    bands = 4
+    for y in range(h):
+        t = min(bands - 1, max(0, int((y - pad) / max(1, th) * bands)))
+        a, b = C[top], C[bottom]
+        col = tuple(int(a[i] + (b[i] - a[i]) * t / (bands - 1)) for i in range(3)) + (255,)
+        for x in range(w):
+            if on(x, y):
+                o[x, y] = col
+    return out
+
+
+def main_studio():
+    """Logo del estudio (Chafatronics) para la intro."""
+    out = OUT / "studio"
+    out.mkdir(parents=True, exist_ok=True)
+    _tv(False).save(out / "tv_off.png")
+    _tv(True).save(out / "tv_on.png")
+    _wordmark("CHAFATRONICS", 16, "cream", "orange", "magenta").save(out / "wordmark.png")
+
+
 if __name__ == "__main__":
     main()
     main_v4()
     main_four_color()
+    main_studio()

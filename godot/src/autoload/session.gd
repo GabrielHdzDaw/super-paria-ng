@@ -21,8 +21,11 @@ var board_result := {}
 ## Estadísticas acumuladas del modo Zen.
 var zen := {}
 
-var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
+var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
 	"four_color": false, "parallax": true, "flashes": true,
+	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
+	"display": "windowed", "window_scale": 2, "pixel_perfect": true, "vsync": true, "max_fps": 0,
+	"big_text": true,
 	"locale": "es" if OS.get_locale_language() == "es" else "en"}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
@@ -183,6 +186,9 @@ func load_settings() -> void:
 	if cfg.load(SETTINGS_PATH) == OK:
 		for k in settings:
 			settings[k] = cfg.get_value("settings", k, settings[k])
+		# guardados de antes de v0.7: solo había pantalla completa sí/no
+		if cfg.get_value("settings", "fullscreen", false) and not cfg.has_section_key("settings", "display"):
+			settings["display"] = "borderless"
 		for k in records:
 			records[k] = cfg.get_value("records", k, records[k])
 	apply_settings()
@@ -206,10 +212,39 @@ func apply_settings() -> void:
 	var fx := get_node_or_null("/root/PostFx")
 	if fx:
 		fx.refresh()
+	UI.apply_text_size(settings["big_text"])
+	Engine.max_fps = int(settings["max_fps"])
+	var root := get_tree().root if is_inside_tree() else null
+	if root:
+		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if settings["pixel_perfect"] else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
-		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
+		var want: int = {
+			"fullscreen": DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN,
+			"borderless": DisplayServer.WINDOW_MODE_FULLSCREEN,
+		}.get(settings["display"], DisplayServer.WINDOW_MODE_WINDOWED)
 		if DisplayServer.window_get_mode() != want:
 			DisplayServer.window_set_mode(want)
+		if want == DisplayServer.WINDOW_MODE_WINDOWED:
+			_size_window(int(settings["window_scale"]))
+
+
+## Mayor múltiplo de 640x360 que cabe en la pantalla actual.
+static func max_window_scale() -> int:
+	if DisplayServer.get_name() == "headless":
+		return 4
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+	return maxi(1, mini(screen.x / 640, (screen.y - 40) / 360))
+
+
+func _size_window(scale: int) -> void:
+	scale = clampi(scale, 1, max_window_scale())
+	var want := Vector2i(640, 360) * scale
+	if DisplayServer.window_get_size() == want:
+		return
+	DisplayServer.window_set_size(want)
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	DisplayServer.window_set_position(screen.position + (screen.size - want) / 2)
 
 
 func _bus(name: String, linear: float) -> void:

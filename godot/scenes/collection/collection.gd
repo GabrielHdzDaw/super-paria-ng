@@ -131,9 +131,9 @@ func _rebuild() -> void:
 
 	# panel de información a la derecha
 	var info := VBoxContainer.new()
-	info.position = Vector2(28, 284)
+	info.position = Vector2(28, 270)
 	info.custom_minimum_size = Vector2(470, 0)
-	info.add_theme_constant_override("separation", 1)
+	info.add_theme_constant_override("separation", -1)
 	_root.add_child(info)
 	_info_title = UI.title("PASA EL RATON POR ENCIMA", 20, Palette.GOLD)
 	info.add_child(_info_title)
@@ -175,10 +175,20 @@ func _build_achievements(grid: GridContainer) -> void:
 		var got := Progress.achievements.has(id)
 		var box := VBoxContainer.new()
 		box.custom_minimum_size = Vector2(180, 0)
+		box.size_flags_horizontal = Control.SIZE_FILL
 		box.add_theme_constant_override("separation", 0)
 		box.add_child(UI.text(("★ " if got else "· ") + tr(a["name"]).to_upper(), Palette.GOLD if got else Palette.STONE))
-		var d := UI.text(tr(a["desc"]), Palette.PARCHMENT if got else Palette.DUSK)
+		var d := UI.text(tr(a["desc"]), Palette.PARCHMENT if got else Palette.STONE)
+		d.clip_text = true
+		d.custom_minimum_size = Vector2(180, 0)
 		box.add_child(d)
+		# la descripción completa sale abajo al pasar el ratón
+		box.mouse_filter = Control.MOUSE_FILTER_STOP
+		box.mouse_entered.connect(func():
+			_info_title.text = tr(a["name"]).to_upper()
+			_info_title.label_settings.font_color = Palette.GOLD if got else Palette.PARCHMENT
+			_info_desc.text = tr(a["desc"])
+			_info_unlock.text = tr("CONSEGUIDO") if got else "%d%%" % int(Progress.achievement_progress(id) * 100))
 		var bar := ProgressBar.new()
 		bar.custom_minimum_size = Vector2(160, 3)
 		bar.show_percentage = false

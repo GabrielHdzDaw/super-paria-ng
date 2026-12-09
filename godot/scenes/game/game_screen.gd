@@ -171,7 +171,8 @@ func _build_ui() -> void:
 	right.add_child(UI.text("COMBO", Palette.PARCHMENT))
 	combo_big = UI.title("x0", 80, Palette.STONE, 8)
 	right.add_child(combo_big)
-	combo_name = UI.title(" ", 20, Palette.CREAM)
+	combo_name = UI.title(" ", 8, Palette.CREAM, 3)
+	combo_name.label_settings.font = ComboText.FONT
 	right.add_child(combo_name)
 	combo_list = VBoxContainer.new()
 	combo_list.add_theme_constant_override("separation", 2)
@@ -404,8 +405,9 @@ func _on_match(d: Dictionary) -> void:
 	if combo >= 2:
 		var lvl := mini(combo, 8)
 		Audio.play_combo_voice(lvl)
-		var col: Color = Palette.COMBO_COLORS[lvl - 2]
-		UI.float_text(fx_layer, _combo_label(combo) + "!", mid, col, 40)
+		# desde SEER el texto sale en el centro del tablero
+		var at := mid if lvl < 7 else board.global_position + board.size / 2
+		ComboText.spawn(fx_layer, lvl, _combo_label(combo) + "!", at)
 	_update_combo_ui(combo)
 	_refresh_hud()
 

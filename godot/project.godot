@@ -10,7 +10,7 @@ config/use_custom_user_dir=true
 config/custom_user_dir_name="SuperParia"
 config/description="Juego arcade de parejas con modo roguelite. Port de super-paria-ng a Godot."
 config/version="0.1.0"
-run/main_scene="res://scenes/main_menu.tscn"
+run/main_scene="res://scenes/intro.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"
 

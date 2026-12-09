@@ -183,6 +183,7 @@ func _tour() -> void:
 		"best_combo": 6, "seed": 5, "ascension": 0, "daily": "", "endless": false, "ante": 2, "can_endless": false, "demo_end": true}
 	await _show("res://scenes/summary/summary.tscn")
 	await _shot("08g_demo_end", 3.5)
+	load("res://scenes/options/options.gd").tab = 1
 	await _show("res://scenes/options/options.tscn")
 	await _shot("08h_options", 0.8)
 	Session.demo = false
@@ -194,6 +195,7 @@ func _tour() -> void:
 	await _show("res://scenes/summary/summary.tscn")
 	await _shot("09_summary", 3.5)
 
+	load("res://scenes/options/options.gd").tab = 2
 	await _show("res://scenes/options/options.tscn")
 	await _shot("10_options", 0.8)
 

@@ -61,11 +61,21 @@ var hide_suit := false:
 		hide_suit = v
 		queue_redraw()
 
-## Carta ya emparejada: se atenúa y no reacciona al ratón.
+## Carta ya emparejada: se atenúa un poco, no reacciona al ratón y la cruza
+## un brillo en diagonal cada segundo (el .shiny de la versión Angular).
 @export var matched := false:
 	set(v):
+		if v and not matched:
+			_shine = 0.0
 		matched = v
+		if is_inside_tree() and not Engine.is_editor_hint():
+			set_process(true)
 		queue_redraw()
+
+## Duración de una pasada del brillo, en segundos.
+const SHINE_PERIOD := 1.0
+const SHINE_WIDTH := 9.0
+var _shine := 0.0
 ## Borde de aviso (p. ej. rojo cuando The Shuffler la mueve). Alfa 0 = sin borde.
 var highlight := Color(0, 0, 0, 0):
 	set(v):
@@ -127,7 +137,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _tilt.update(delta):
+	var tilting := _tilt.update(delta)
+	var shining := matched and face_up and not mini
+	if shining:
+		_shine = fmod(_shine + delta, SHINE_PERIOD)
+		queue_redraw()
+	if not tilting and not shining:
 		set_process(false)
 	z_index = 1 if _tilt.is_hovered() else 0
 
@@ -196,8 +211,25 @@ func _draw() -> void:
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(SIZE.x - 12, 3) + lift)
 	_draw_edition()
 	if matched:
-		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.35))
+		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.2))
+		_draw_shine()
 	_draw_highlight()
+
+
+## Franja blanca inclinada que baja de arriba a la izquierda hacia abajo a la
+## derecha, recortada a la carta.
+func _draw_shine() -> void:
+	var t := _shine / SHINE_PERIOD
+	var x := floorf(lerpf(-SHINE_WIDTH - 30.0, SIZE.x + 6.0, t))
+	var y := floorf(lerpf(-24.0, 12.0, t))
+	var skew := 30.0  # desplazamiento horizontal a lo alto de la carta (≈ skewX -30°)
+	var pts := PackedVector2Array([
+		Vector2(x + skew, y), Vector2(x + skew + SHINE_WIDTH, y),
+		Vector2(x + SHINE_WIDTH, y + SIZE.y + 30.0), Vector2(x, y + SIZE.y + 30.0),
+	])
+	var card := PackedVector2Array([Vector2(2, 2), Vector2(SIZE.x - 2, 2), Vector2(SIZE.x - 2, SIZE.y - 2), Vector2(2, SIZE.y - 2)])
+	for poly in Geometry2D.intersect_polygons(pts, card):
+		draw_colored_polygon(poly, Color(1, 1, 1, 0.3))
 
 
 ## Acabado de la cara: holo = franjas de colores; fantasma = velo frío.
@@ -250,7 +282,8 @@ func _draw_hidden_suit() -> void:
 	draw_string(FONT, Vector2(24 - w / 2, 37), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
 	draw_string(FONT, Vector2(20, 54), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.STONE)
 	if matched:
-		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.35))
+		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.2))
+		_draw_shine()
 
 
 func _draw_highlight() -> void:

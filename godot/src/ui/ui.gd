@@ -5,6 +5,37 @@ extends RefCounted
 
 const TITLE_FONT: FontFile = preload("res://assets/fonts/Jersey10-Regular.ttf")
 const BODY_FONT: FontFile = preload("res://assets/fonts/Silkscreen-Regular.ttf")
+## Texto grande (por defecto): Jersey 15, de la misma familia que los títulos.
+const BIG_FONT: FontFile = preload("res://assets/fonts/Jersey15-Regular.ttf")
+const BIG_SIZE := 15
+
+static var big_text := true
+
+
+## Cambia la fuente de todo el tema (botones, etiquetas, tooltips). Las
+## pantallas que ya están abiertas no cambian hasta que se vuelven a crear.
+static func apply_text_size(big: bool) -> void:
+	big_text = big
+	var th := ThemeDB.get_project_theme()
+	if th == null:
+		return
+	th.default_font = BIG_FONT if big else BODY_FONT
+	th.default_font_size = body_size(8)
+	for t in th.get_font_size_type_list():
+		for n in th.get_font_size_list(t):
+			th.set_font_size(n, t, body_size(8))
+	# Jersey 15 tiene mucho interlineado: se recorta un poco en textos de varias líneas
+	th.set_constant("line_spacing", "Label", -4 if big else 0)
+	for t in th.get_font_type_list():
+		for n in th.get_font_list(t):
+			th.set_font(n, t, th.default_font)
+
+
+## Tamaño real para un tamaño de diseño (8 o 16, pensado para Silkscreen).
+static func body_size(design: int) -> int:
+	if not big_text:
+		return design
+	return BIG_SIZE * design / 8
 
 
 ## Etiqueta con la fuente de titulares (Jersey 10, tamaños múltiplos de 20).
@@ -25,12 +56,12 @@ static func title(text: String, size := 20, color := Palette.CREAM, outline := 4
 	return l
 
 
-## Etiqueta de texto (Silkscreen 8 o 16).
+## Etiqueta de texto (tamaño de diseño 8 o 16; con texto grande, Jersey 15).
 static func text(t: String, color := Palette.CREAM, size := 8) -> Label:
 	var l := Label.new()
 	l.text = t
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", body_size(size))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 

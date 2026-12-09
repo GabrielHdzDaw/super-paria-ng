@@ -1,5 +1,16 @@
 extends Control
-## Opciones: volúmenes, pantalla completa y vibración de pantalla.
+## Opciones en tres pestañas: sonido, pantalla y juego.
+
+const TABS := ["SONIDO", "PANTALLA", "JUEGO"]
+const DISPLAY_MODES := ["windowed", "borderless", "fullscreen"]
+const DISPLAY_NAMES := ["VENTANA", "PANTALLA COMPLETA", "COMPLETA EXCLUSIVA"]
+const FPS := [0, 30, 60, 120, 144]
+
+## Pestaña abierta (se conserva al recargar la escena, p. ej. al cambiar el idioma).
+static var tab := 0
+
+var _body: VBoxContainer
+var _tabs: Array[Button] = []
 
 
 func _ready() -> void:
@@ -12,47 +23,92 @@ func _ready() -> void:
 	var panel := UI.panel()
 	center.add_child(panel)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(420, 0)
+	v.custom_minimum_size = Vector2(440, 0)
 	v.add_theme_constant_override("separation", 6)
 	panel.add_child(v)
 	UI.pop_in(panel)
 	var t := UI.title("OPCIONES", 40, Palette.GOLD, 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	_slider(v, "MUSICA", "music")
-	_slider(v, "EFECTOS", "sfx")
-	_slider(v, "VOCES", "voice")
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 4)
-	v.add_child(grid)
-	_check(grid, "PANTALLA COMPLETA", "fullscreen")
-	_check(grid, "VIBRACION DE PANTALLA", "shake")
-	_check(grid, "FILTRO CRT", "crt")
-	_check(grid, "PARALLAX CON EL RATON", "parallax")
-	_check(grid, "DESTELLOS", "flashes")
-	_check(grid, "BARAJA DE 4 COLORES", "four_color")
-	v.add_child(UI.text("ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.", Palette.STONE))
-	var tut := UI.button("REPETIR TUTORIAL", func():
-		Progress.stats["tutorial_done"] = 0
-		Progress.add("tutorial_done", 0)
-		Toast.say("EL TUTORIAL SALDRA EN TU PROXIMA RUN"))
-	v.add_child(tut)
-	var lang := UI.button("IDIOMA: ESPAÑOL", func():
-		Session.settings["locale"] = "en" if Session.settings["locale"] == "es" else "es"
-		Session.save_settings()
-		Scenes.go("res://scenes/options/options.tscn"))
-	v.add_child(lang)
-	v.add_child(UI.button("VOLVER", func():
-		Session.save_settings()
-		Session.to_menu()))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	v.add_child(row)
+	for i in TABS.size():
+		var b := UI.button(TABS[i], _show.bind(i))
+		b.custom_minimum_size = Vector2(110, 0)
+		row.add_child(b)
+		_tabs.append(b)
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override("separation", 4)
+	_body.custom_minimum_size = Vector2(0, 196)
+	v.add_child(_body)
+	v.add_child(UI.button("VOLVER", _back))
+	_show(tab)
 
 
-func _slider(parent: Control, label: String, key: String) -> void:
+func _show(i: int) -> void:
+	tab = i
+	for k in _tabs.size():
+		_tabs[k].disabled = k == i
+	for c in _body.get_children():
+		c.queue_free()
+	match i:
+		0:
+			_slider("MUSICA", "music")
+			_slider("EFECTOS", "sfx")
+			_slider("VOCES", "voice")
+		1:
+			var mode_i := maxi(0, DISPLAY_MODES.find(Session.settings["display"]))
+			_cycle("MODO", DISPLAY_NAMES, mode_i, func(n):
+				Session.settings["display"] = DISPLAY_MODES[n])
+			var scales: Array = []
+			for s in range(1, Session.max_window_scale() + 1):
+				scales.append("%dx%d (x%d)" % [640 * s, 360 * s, s])
+			var sc := _cycle("TAMAÑO DE VENTANA", scales, clampi(int(Session.settings["window_scale"]) - 1, 0, scales.size() - 1), func(n):
+				Session.settings["window_scale"] = n + 1)
+			sc.disabled = Session.settings["display"] != "windowed"
+			_cycle("ESCALADO", ["PIXEL PERFECTO", "RELLENAR"], 0 if Session.settings["pixel_perfect"] else 1, func(n):
+				Session.settings["pixel_perfect"] = n == 0)
+			_cycle("VSYNC", ["SI", "NO"], 0 if Session.settings["vsync"] else 1, func(n):
+				Session.settings["vsync"] = n == 0)
+			var fps_names: Array = []
+			for f in FPS:
+				fps_names.append(tr("SIN LIMITE") if f == 0 else str(f))
+			_cycle("LIMITE DE FPS", fps_names, maxi(0, FPS.find(int(Session.settings["max_fps"]))), func(n):
+				Session.settings["max_fps"] = FPS[n])
+			_cycle("TAMAÑO DEL TEXTO", ["GRANDE", "PEQUEÑO (PIXEL)"], 0 if Session.settings["big_text"] else 1, func(n):
+				Session.settings["big_text"] = n == 0
+				Session.save_settings()
+				Scenes.go("res://scenes/options/options.tscn"))
+			_check("FILTRO CRT", "crt")
+		2:
+			var grid := GridContainer.new()
+			grid.columns = 2
+			grid.add_theme_constant_override("h_separation", 6)
+			grid.add_theme_constant_override("v_separation", 4)
+			_body.add_child(grid)
+			_check("VIBRACION DE PANTALLA", "shake", grid)
+			_check("PARALLAX CON EL RATON", "parallax", grid)
+			_check("DESTELLOS", "flashes", grid)
+			_check("BARAJA DE 4 COLORES", "four_color", grid)
+			var note := UI.text("ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.", Palette.STONE)
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD
+			_body.add_child(note)
+			_cycle("IDIOMA", ["ESPAÑOL", "ENGLISH"], 0 if Session.settings["locale"] == "es" else 1, func(n):
+				Session.settings["locale"] = "es" if n == 0 else "en"
+				Session.save_settings()
+				Scenes.go("res://scenes/options/options.tscn"))
+			_body.add_child(UI.button("REPETIR TUTORIAL", func():
+				Progress.stats["tutorial_done"] = 0
+				Progress.add("tutorial_done", 0)
+				Toast.say("EL TUTORIAL SALDRA EN TU PROXIMA RUN")))
+
+
+func _slider(label: String, key: String) -> void:
 	var h := HBoxContainer.new()
 	var l := UI.text(label)
-	l.custom_minimum_size = Vector2(90, 0)
+	l.custom_minimum_size = Vector2(120, 0)
 	h.add_child(l)
 	var s := HSlider.new()
 	s.min_value = 0.0
@@ -66,10 +122,38 @@ func _slider(parent: Control, label: String, key: String) -> void:
 		Session.apply_settings()
 		Audio.play_sfx("click", -6.0))
 	h.add_child(s)
-	parent.add_child(h)
+	_body.add_child(h)
 
 
-func _check(parent: Control, label: String, key: String) -> void:
+## Fila con nombre y un botón "< valor >" que pasa al siguiente valor con
+## clic izquierdo y al anterior con clic derecho.
+func _cycle(label: String, names: Array, current: int, on_change: Callable) -> Button:
+	var h := HBoxContainer.new()
+	var l := UI.text(label)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(200, 0)
+	var state := {"i": current}
+	var refresh := func(): b.text = "<  %s  >" % tr(names[state["i"]])
+	refresh.call()
+	var step := func(d: int):
+		state["i"] = posmod(state["i"] + d, names.size())
+		refresh.call()
+		Audio.play_sfx("click", -4.0)
+		on_change.call(state["i"])
+		Session.apply_settings()
+	b.pressed.connect(step.bind(1))
+	b.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and not b.disabled:
+			b.accept_event()
+			step.call(-1))
+	h.add_child(b)
+	_body.add_child(h)
+	return b
+
+
+func _check(label: String, key: String, parent: Control = null) -> void:
 	var c := CheckButton.new()
 	c.text = label
 	c.button_pressed = Session.settings[key]
@@ -77,12 +161,19 @@ func _check(parent: Control, label: String, key: String) -> void:
 	c.toggled.connect(func(on):
 		Session.settings[key] = on
 		Session.apply_settings())
-	parent.add_child(c)
+	(parent if parent else _body).add_child(c)
 
 
-## Clic derecho: guarda y vuelve.
+func _back() -> void:
+	Session.save_settings()
+	Session.to_menu()
+
+
+## Clic derecho fuera de un selector: guarda y vuelve.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		var hovered := get_viewport().gui_get_hovered_control()
+		if hovered is Button and hovered.text.begins_with("<"):
+			return
 		get_viewport().set_input_as_handled()
-		Session.save_settings()
-		Session.to_menu()
+		_back()

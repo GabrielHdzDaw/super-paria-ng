@@ -384,10 +384,10 @@ func _build_jokers() -> void:
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD
 	sl.custom_minimum_size = Vector2(440, 0)
 	v.add_child(sl)
-	v.add_child(UI.text("MEJORAS", Palette.PARCHMENT))
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 6)
 	v.add_child(brow)
+	brow.add_child(UI.text("MEJORAS:", Palette.PARCHMENT))
 	for b in run.buffs:
 		var icon := _icon(load("res://assets/art/placeholder/jokers/icons/%s.png" % b), 0)
 		icon.tooltip_text = "%s: %s" % [tr(Catalog.BUFFS[b]["name"]).to_upper(), tr(Catalog.BUFFS[b]["desc"])]
