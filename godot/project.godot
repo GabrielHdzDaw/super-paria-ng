@@ -26,6 +26,7 @@ Toast="*res://src/ui/toast.gd"
 Platform="*res://src/autoload/platform.gd"
 Gamepad="*res://src/autoload/gamepad.gd"
 PostFx="*res://src/ui/post_fx.gd"
+InfoPopup="*res://src/ui/info_popup.gd"
 
 [display]
 

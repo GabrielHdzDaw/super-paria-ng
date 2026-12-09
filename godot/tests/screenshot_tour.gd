@@ -85,6 +85,16 @@ func _tour() -> void:
 	run.last_breakdown.assign([{"label": "Mesa superada", "chips": 4}, {"label": "Tiempo sobrante", "chips": 5}, {"label": "Combos", "chips": 4}, {"label": "Interés", "chips": 2}])
 	var h = await _show("res://scenes/run/hall.tscn")
 	await _shot("03_hall_shop", 0.8)
+	var shop_cards := h.find_children("*", "CardView", true, false)
+	if not shop_cards.is_empty():
+		InfoPopup.show_for(shop_cards[0], InfoPopup.shop_card_info(run.shop_cards[0]))
+		await _shot("03b_hall_popup_card", 0.5)
+		InfoPopup.hide_for(shop_cards[0], true)
+	var shop_jokers := h.find_children("*", "JokerView", true, false)
+	if not shop_jokers.is_empty():
+		InfoPopup.show_for(shop_jokers[0], InfoPopup.joker_info(run.shop_jokers[0]["id"], run.shop_jokers[0].get("edition", ""), run))
+		await _shot("03c_hall_popup_joker", 0.5)
+		InfoPopup.hide_for(shop_jokers[0], true)
 	h._set_tab("deck")
 	await _shot("04_hall_deck", 0.3)
 	h._set_tab("jokers")
@@ -144,8 +154,13 @@ func _tour() -> void:
 	run.board_in_ante = 1
 	run.phase = RoguelikeRun.Phase.PICK_JOKER
 	run._offer_jokers()
-	await _show("res://scenes/run/picker.tscn")
+	var pk = await _show("res://scenes/run/picker.tscn")
 	await _shot("08_picker", 1.0)
+	var pj := (pk as Node).find_children("*", "JokerView", true, false)
+	if pj.size() > 2:
+		InfoPopup.show_for(pj[2], InfoPopup.joker_info(run.offer[2], "", run))
+		await _shot("08a_picker_popup", 0.5)
+		InfoPopup.hide_for(pj[2], true)
 
 	# Evento entre mesas
 	run.phase = RoguelikeRun.Phase.EVENT

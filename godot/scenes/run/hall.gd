@@ -219,6 +219,7 @@ func _build_shop() -> void:
 		var col := _shop_column()
 		var jv := JokerView.make("joker", item["id"]).set_edition(item.get("edition", ""))
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		InfoPopup.attach(jv, InfoPopup.joker_info.bind(item["id"], item.get("edition", ""), run, false))
 		col.add_child(jv)
 		if item.get("edition", "") != "":
 			var ed := UI.text(tr(Catalog.JOKER_EDITIONS[item["edition"]]["name"]).to_upper(), Palette.ORCHID)
@@ -229,9 +230,6 @@ func _build_shop() -> void:
 		var name := UI.text(Catalog.JOKERS[item["id"]]["name"].to_upper(), Palette.RARITY[Catalog.JOKERS[item["id"]]["rarity"]])
 		_wrap(name)
 		col.add_child(name)
-		var desc := UI.text(Catalog.JOKERS[item["id"]]["desc"], Palette.PARCHMENT)
-		_wrap(desc)
-		col.add_child(desc)
 		col.add_child(_shop_button(item, run.price(item["price"]), run.buy_joker.bind(i), run.jokers.size() >= run.slots()))
 		row.add_child(col)
 		i += 1
@@ -247,6 +245,7 @@ func _build_shop() -> void:
 			cv.edition = item["edition"]
 		cv.interactive = false
 		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		InfoPopup.attach(cv, InfoPopup.shop_card_info.bind(item))
 		col.add_child(cv)
 		var info: Dictionary
 		var label: String
@@ -259,9 +258,6 @@ func _build_shop() -> void:
 		var name := UI.text(label, Palette.ORCHID if item["kind"] == "edition" else Palette.CYAN)
 		_wrap(name)
 		col.add_child(name)
-		var desc := UI.text(tr(info["desc"]), Palette.PARCHMENT)
-		_wrap(desc)
-		col.add_child(desc)
 		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
 		row.add_child(col)
 		i += 1
@@ -329,8 +325,7 @@ func _build_deck() -> void:
 	for c: CardData in sorted:
 		var cv := CardView.from_data(c, true)
 		cv.mini = true
-		cv.tooltip_text = c.key() + (" · " + tr(Catalog.SPECIAL_CARDS[c.special]["desc"]) if c.special != "" else "") \
-			+ (" · " + Catalog.EDITIONS[c.edition]["name"] + ": " + tr(Catalog.EDITIONS[c.edition]["desc"]) if c.edition != "" else "")
+		InfoPopup.attach(cv, InfoPopup.deck_card_info.bind(c))
 		if c == _burn_target:
 			cv.highlight = Palette.RED
 		cv.pressed.connect(_on_deck_card.bind(c))
@@ -363,6 +358,7 @@ func _build_jokers() -> void:
 	for id in run.jokers:
 		var col := _shop_column()
 		var jv := JokerView.make("joker", id).set_edition(run.joker_editions.get(id, ""))
+		InfoPopup.attach(jv, InfoPopup.joker_info.bind(id, run.joker_editions.get(id, ""), run, true))
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(jv)
 		var n := UI.text(tr(Catalog.JOKERS[id]["name"]).to_upper(), Palette.RARITY[Catalog.JOKERS[id]["rarity"]])

@@ -154,7 +154,9 @@ func _build_ui() -> void:
 		jokers_grid.add_theme_constant_override("v_separation", 6)
 		left.add_child(jokers_grid)
 		for j in Session.run.jokers:
-			jokers_grid.add_child(JokerView.make("joker", j).set_edition(Session.run.joker_editions.get(j, "")))
+			var jv := JokerView.make("joker", j).set_edition(Session.run.joker_editions.get(j, ""))
+			InfoPopup.attach(jv, InfoPopup.joker_info.bind(j, Session.run.joker_editions.get(j, ""), Session.run, true))
+			jokers_grid.add_child(jv)
 		if Session.run.jokers.is_empty():
 			left.add_child(UI.text("(NINGUNO)", Palette.STONE))
 	else:

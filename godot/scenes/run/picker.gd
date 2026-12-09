@@ -26,6 +26,9 @@ func _ready() -> void:
 	var sub := UI.text(tr("JEFE DERROTADO: LA MEJORA ES PERMANENTE") if buff else tr("GRATIS. O SALTA Y COBRA +2 FICHAS."), Palette.PARCHMENT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
+	var hint := UI.text("PASA EL RATON POR UNA CARTA PARA VER QUE HACE", Palette.STONE)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(hint)
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -42,17 +45,13 @@ func _ready() -> void:
 		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var jv := JokerView.make("buff" if buff else "joker", id)
 		jv.scale = Vector2(2, 2)
+		InfoPopup.attach(jv, InfoPopup.buff_info.bind(id) if buff else InfoPopup.joker_info.bind(id, "", run, false))
 		holder.add_child(jv)
 		col.add_child(holder)
 		var data: Dictionary = Catalog.BUFFS[id] if buff else Catalog.JOKERS[id]
 		var name := UI.text(tr(data["name"]).to_upper(), Palette.GOLD if buff else Palette.RARITY[data["rarity"]])
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(name)
-		var desc := UI.text(tr(data["desc"]), Palette.CREAM)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD
-		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		desc.custom_minimum_size = Vector2(120, 30)
-		col.add_child(desc)
 		if not buff:
 			col.add_child(_tag_label(id))
 		var b := UI.button("ELEGIR", _pick.bind(id, buff))
