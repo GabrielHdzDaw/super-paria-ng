@@ -10,6 +10,8 @@ var _floaters: Array[CardView] = []
 
 func _ready() -> void:
 	Audio.play_music("menu")
+	# el fondo del menú cambia de forma y color cada 5 s
+	($Background as BattleBackground).cycle(5.0)
 	var b := $Center/Panel/Buttons
 	b.get_node("Arcade").pressed.connect(Session.start_arcade)
 	b.get_node("Run").pressed.connect(Session.setup_run)

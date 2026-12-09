@@ -14,7 +14,7 @@ var _tabs: Array[Button] = []
 
 
 func _ready() -> void:
-	add_child(BattleBackground.new("menu"))
+	add_child(BattleBackground.new("options"))
 	Audio.play_music("menu")
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

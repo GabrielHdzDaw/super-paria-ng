@@ -7,14 +7,19 @@ uniform vec4 c0 : source_color;
 uniform vec4 c1 : source_color;
 uniform vec4 c2 : source_color;
 uniform vec4 c3 : source_color;
-uniform int pattern_a = 0;   // 0 rombos, 1 anillos, 2 rayas, 3 tablero, 4 ondas
+// 0 rombos, 1 anillos, 2 rayas, 3 tablero, 4 ondas, 5 espiral, 6 plasma,
+// 7 túnel, 8 rayos, 9 cuadrados concéntricos, 10 zigzag, 11 lunares,
+// 12 panal, 13 remolino, 14 cuadrícula ondulada
+uniform int pattern_a = 0;
 uniform int pattern_b = 1;
 uniform float scale_a = 32.0;
 uniform float scale_b = 48.0;
 uniform float speed = 1.0;
 uniform float amplitude = 6.0;   // píxeles de distorsión por fila
 uniform float frequency = 0.08;
-uniform int distortion = 0;      // 0 horizontal, 1 entrelazada, 2 vertical
+// 0 horizontal, 1 entrelazada, 2 vertical, 3 bamboleo (dos ejes),
+// 4 remolino desde el centro, 5 entrelazada vertical
+uniform int distortion = 0;
 uniform float layer_mix = 0.5;
 uniform float wave = 0.0;        // 0..1 onda de transición (entrada a combate)
 uniform vec2 resolution = vec2(640.0, 360.0);
@@ -26,7 +31,24 @@ float pattern(int kind, vec2 p, float s, float t) {
 	if (kind == 1) return length(p - resolution * 0.5) / s;
 	if (kind == 2) return (p.x + p.y) / s;
 	if (kind == 3) return floor(p.x / s) + floor(p.y / s);
-	return (sin(p.x / s * 6.2831) + sin(p.y / s * 6.2831)) * 0.5;
+	if (kind == 4) return (sin(p.x / s * 6.2831) + sin(p.y / s * 6.2831)) * 0.5;
+	vec2 c = p - resolution * 0.5;
+	float r = length(c);
+	float a = atan(c.y, c.x) / 6.2831;
+	if (kind == 5) return r / s + a * 3.0;
+	if (kind == 6) return (sin(p.x / s * 3.0 + t) + sin(p.y / s * 2.3 - t * 0.7) + sin((p.x + p.y) / s * 1.7 + t * 0.5) + sin(r / s * 2.5)) * 0.6;
+	if (kind == 7) return s * 4.0 / max(r, 1.0) + a * 2.0;
+	if (kind == 8) return a * floor(s / 2.0);
+	if (kind == 9) return max(abs(c.x), abs(c.y)) / s;
+	if (kind == 10) return (p.y + abs(mod(p.x, s * 2.0) - s)) / s;
+	if (kind == 11) return length(cell) / s * 2.0 + floor(p.x / s) * 0.5;
+	if (kind == 12) {
+		vec2 q = vec2(p.x + mod(floor(p.y / s), 2.0) * s * 0.5, p.y);
+		vec2 hc = mod(q, s) - s * 0.5;
+		return max(abs(hc.x) * 0.866 + abs(hc.y) * 0.5, abs(hc.y)) / s * 2.0;
+	}
+	if (kind == 13) return r / s + sin(a * 6.2831 * 3.0 + r / s) * 0.5;
+	return (sin(p.x / s * 6.2831 + sin(p.y / s * 3.0) * 2.0) + sin(p.y / s * 6.2831)) * 0.5;
 }
 
 vec2 distort(vec2 px, float t) {
@@ -38,6 +60,20 @@ vec2 distort(vec2 px, float t) {
 	}
 	if (distortion == 2) {
 		return px + vec2(0.0, shift);
+	}
+	if (distortion == 3) {
+		float s2 = floor((amplitude + wave * 40.0) * cos(px.x * frequency * 0.8 - t * 1.6));
+		return px + vec2(shift, s2);
+	}
+	if (distortion == 4) {
+		vec2 c = px - resolution * 0.5;
+		float ang = (amplitude * 0.012 + wave * 0.6) * sin(length(c) * frequency * 0.5 - t);
+		return resolution * 0.5 + floor(mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * c);
+	}
+	if (distortion == 5) {
+		float s3 = floor((amplitude + wave * 40.0) * sin(px.x * (frequency + wave * 0.2) + t * 2.0));
+		s3 *= mod(px.x, 2.0) < 1.0 ? 1.0 : -1.0;
+		return px + vec2(0.0, s3);
 	}
 	return px + vec2(shift, 0.0);
 }

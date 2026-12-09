@@ -12,7 +12,7 @@ var _bar: ProgressBar
 
 
 func _ready() -> void:
-	add_child(BattleBackground.new("zen"))
+	add_child(BattleBackground.new("collection"))
 	Audio.play_music("menu")
 	_rebuild()
 
