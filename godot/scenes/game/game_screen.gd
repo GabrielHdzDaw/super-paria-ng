@@ -17,6 +17,11 @@ var miss_show := MISS_SHOW
 var bg: BattleBackground
 var board: Control
 var fx_layer: Control
+
+## Orden de dibujado: mesa (0, carta señalada 1) < HUD < efectos y títulos < destello.
+const Z_HUD := 10
+const Z_FX := 100
+const Z_FLASH := 200
 var lbl_left: Label
 var lbl_time: Label
 var lbl_chips: Label
@@ -202,13 +207,19 @@ func _build_ui() -> void:
 	fx_layer = Control.new()
 	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# capa de efectos y títulos: siempre por encima de las cartas (que suben a
+	# z 1 al pasar el ratón) y del HUD
+	fx_layer.z_index = Z_FX
 	add_child(fx_layer)
 
 	flash = ColorRect.new()
 	flash.color = Color(Palette.CREAM, 0.0)
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.z_index = Z_FLASH
 	add_child(flash)
+	for panel in [hud, left, right, score_box, hint]:
+		panel.z_index = Z_HUD
 
 
 func _slot(i: int) -> Vector2:
