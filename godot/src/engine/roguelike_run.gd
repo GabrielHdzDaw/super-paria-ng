@@ -56,7 +56,9 @@ var bosses: Array[String] = []
 var second_chance_used := false
 
 # tienda del hall actual
-var shop_jokers: Array[Dictionary] = []  # {id, price, sold}
+var shop_jokers: Array[Dictionary] = []  # {id, price, sold, edition}
+## Edición de cada comodín que tienes (holo, ghost, gold).
+var joker_editions := {}
 var shop_cards: Array[Dictionary] = []   # {kind: new|upgrade, card, special, price, sold}
 var time_buys := 0
 var rerolls := 0
@@ -243,6 +245,10 @@ func start_board() -> GameEngine:
 		var m := Catalog.joker_modifier(j, self)
 		if m:
 			mods.append(m)
+		if joker_editions.has(j):
+			var em := Catalog.joker_edition_modifier(joker_editions[j])
+			if em:
+				mods.append(em)
 	for b in buffs:
 		var m := Catalog.buff_modifier(b)
 		if m:
@@ -308,6 +314,11 @@ func finish_board() -> Phase:
 		_earn(3 * buffs.count("golden_touch"), "Golden Touch")
 	if has_set("oro"):
 		_earn(3, "Set Oro")
+	var golds := 0
+	for j in jokers:
+		if joker_editions.get(j, "") == "gold":
+			golds += 1
+	_earn(2 * golds, "Comodín dorado")
 	_earn(mini(chips / 5, interest_cap()), "Interés")
 
 	carried_time = e.time_left
@@ -584,7 +595,10 @@ func _roll_shop() -> void:
 			break
 		var j := _weighted_joker(pool)
 		pool.erase(j)
-		shop_jokers.append({"id": j, "price": Catalog.RARITY_PRICE[Catalog.JOKERS[j]["rarity"]], "sold": false})
+		var item := {"id": j, "price": Catalog.RARITY_PRICE[Catalog.JOKERS[j]["rarity"]], "sold": false, "edition": _joker_edition_roll(j)}
+		if item["edition"] != "":
+			item["price"] += Catalog.JOKER_EDITIONS[item["edition"]]["price"]
+		shop_jokers.append(item)
 	shop_cards.clear()
 	var missing := _missing_cards()
 	var normals := []
@@ -613,6 +627,15 @@ func _roll_shop() -> void:
 		var c: CardData = rng.pick(plain)
 		shop_cards.append({"kind": "edition", "card": c, "special": c.special, "edition": ed,
 			"price": Catalog.EDITIONS[ed]["price"], "sold": false})
+
+
+## Edición de un comodín de la tienda. Sale de un hash de la semilla y la
+## mesa (no gasta números del RNG, así las semillas de antes no cambian).
+func _joker_edition_roll(id: String) -> String:
+	var h := hash([seed_value, ante, board_in_ante, endless, id])
+	if posmod(h, 100) >= Catalog.JOKER_EDITION_CHANCE:
+		return ""
+	return Catalog.JOKER_EDITIONS.keys()[posmod(h / 100, Catalog.JOKER_EDITIONS.size())]
 
 
 func _special_pool() -> Array:
@@ -647,6 +670,8 @@ func buy_joker(i: int) -> bool:
 	chips -= cost
 	item["sold"] = true
 	jokers.append(item["id"])
+	if item.get("edition", "") != "":
+		joker_editions[item["id"]] = item["edition"]
 	_log(["buy_joker", i])
 	return true
 
@@ -718,6 +743,7 @@ func sell_joker(id: String) -> bool:
 		return false
 	var gain := sell_price(id)
 	jokers.erase(id)
+	joker_editions.erase(id)
 	chips += gain
 	_log(["sell", id])
 	return true
@@ -736,7 +762,8 @@ func header() -> Dictionary:
 func sell_price(id: String) -> int:
 	var full: int = Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]]
 	# con Pawn Shop (aunque sea el que se vende) se recupera el precio entero
-	return full if jokers.has("pawn_shop") else full / 2
+	var bonus := 3 if joker_editions.get(id, "") == "gold" else 0
+	return (full if jokers.has("pawn_shop") else full / 2) + bonus
 
 
 func accuracy() -> float:

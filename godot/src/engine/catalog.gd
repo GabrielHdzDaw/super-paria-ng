@@ -80,6 +80,15 @@ const EDITIONS := {
 	"marked": {"name": "Marcada", "desc": "Su dorso enseña el valor: siempre sabes dónde está", "price": 5},
 }
 
+## Ediciones de comodín: salen a veces en la tienda (suplemento en el precio).
+const JOKER_EDITIONS := {
+	"holo": {"name": "Holo", "desc": "+1000 puntos por cada combo de 3 o más", "price": 3},
+	"ghost": {"name": "Fantasma", "desc": "+4 s al empezar cada mesa", "price": 3},
+	"gold": {"name": "Dorado", "desc": "+2 fichas por mesa superada y se vende por 3 más", "price": 3},
+}
+## Probabilidad (%) de que un comodín de la tienda salga con edición.
+const JOKER_EDITION_CHANCE := 20
+
 const BUFFS := {
 	"extra_pocket": {"name": "Extra Pocket", "desc": "+1 hueco de comodín"},
 	"second_wind": {"name": "Second Wind", "desc": "Cada mesa empieza con +8 s"},
@@ -426,6 +435,26 @@ class Momentum extends GameModifier:
 	func on_match(e: GameEngine, _a: int, _b: int) -> void:
 		if e.combo >= 3:
 			e.add_time(1.0, id)
+
+
+## Comodín Holo: puntos extra al cerrar un combo largo.
+class HoloJoker extends GameModifier:
+	func on_combo_banked(e: GameEngine, level: int) -> void:
+		if level >= 3:
+			e.add_score(1000, "holo")
+
+
+## Modificador de la edición de un comodín (null si no hace nada en la mesa).
+static func joker_edition_modifier(edition: String) -> GameModifier:
+	var m: GameModifier
+	match edition:
+		"holo":
+			m = HoloJoker.new()
+		"ghost":
+			m = StartTime.new(4.0)
+	if m:
+		m.id = "edition_" + edition
+	return m
 
 
 class StartTime extends GameModifier:

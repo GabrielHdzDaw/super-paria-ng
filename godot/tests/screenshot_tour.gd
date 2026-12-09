@@ -79,6 +79,9 @@ func _tour() -> void:
 	run.deck[5].edition = "marked"
 	run.deck[14].edition = "holo"
 	run.buffs.assign(["sharp_eye"])
+	run.joker_editions = {"royal_court": "holo", "photographic_memory": "gold"}
+	if not run.shop_jokers.is_empty():
+		run.shop_jokers[0]["edition"] = "ghost"
 	run.last_breakdown.assign([{"label": "Mesa superada", "chips": 4}, {"label": "Tiempo sobrante", "chips": 5}, {"label": "Combos", "chips": 4}, {"label": "Interés", "chips": 2}])
 	var h = await _show("res://scenes/run/hall.tscn")
 	await _shot("03_hall_shop", 0.8)

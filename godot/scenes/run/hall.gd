@@ -217,9 +217,15 @@ func _build_shop() -> void:
 	var i := 0
 	for item in run.shop_jokers:
 		var col := _shop_column()
-		var jv := JokerView.make("joker", item["id"])
+		var jv := JokerView.make("joker", item["id"]).set_edition(item.get("edition", ""))
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(jv)
+		if item.get("edition", "") != "":
+			var ed := UI.text(tr(Catalog.JOKER_EDITIONS[item["edition"]]["name"]).to_upper(), Palette.ORCHID)
+			ed.tooltip_text = tr(Catalog.JOKER_EDITIONS[item["edition"]]["desc"])
+			ed.mouse_filter = Control.MOUSE_FILTER_PASS
+			_wrap(ed)
+			col.add_child(ed)
 		var name := UI.text(Catalog.JOKERS[item["id"]]["name"].to_upper(), Palette.RARITY[Catalog.JOKERS[item["id"]]["rarity"]])
 		_wrap(name)
 		col.add_child(name)
@@ -356,7 +362,7 @@ func _build_jokers() -> void:
 	v.add_child(row)
 	for id in run.jokers:
 		var col := _shop_column()
-		var jv := JokerView.make("joker", id)
+		var jv := JokerView.make("joker", id).set_edition(run.joker_editions.get(id, ""))
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(jv)
 		var n := UI.text(tr(Catalog.JOKERS[id]["name"]).to_upper(), Palette.RARITY[Catalog.JOKERS[id]["rarity"]])

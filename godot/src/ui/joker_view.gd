@@ -10,6 +10,8 @@ const ART := "res://assets/art/placeholder/"
 var kind := "joker"  # joker | buff
 var id := ""
 var floating := true
+## Edición del comodín (holo, ghost, gold): la pinta el shader de inclinación.
+var edition := ""
 var _hover := false
 var _t := randf() * TAU
 # las texturas se guardan en el nodo: si solo viven dentro de _draw se liberan
@@ -48,11 +50,25 @@ static func make_locked(p_id: String) -> JokerView:
 	return v
 
 
+const EDITION_CODES := {"holo": 1, "ghost": 2, "gold": 3}
+
+
+## Pone la edición y la añade al tooltip.
+func set_edition(e: String) -> JokerView:
+	edition = e
+	if e != "" and Catalog.JOKER_EDITIONS.has(e):
+		var ed: Dictionary = Catalog.JOKER_EDITIONS[e]
+		tooltip_text += "\n%s: %s" % [(tr("EDICION ") + tr(ed["name"])).to_upper(), tr(ed["desc"])]
+	queue_redraw()
+	return self
+
+
 func _init() -> void:
 	custom_minimum_size = SIZE
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	material = _tilt.material
+	_tilt.material.set_shader_parameter("foil_dark", 1.0)
 
 
 func _ready() -> void:
@@ -77,6 +93,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
+	_tilt.material.set_shader_parameter("edition", EDITION_CODES.get(edition, 0))
 	var off := Vector2(0, round(sin(_t * 2.0) * 1.5)) if floating else Vector2.ZERO
 	if _frame_tex == null:
 		return
@@ -98,4 +115,9 @@ func _make_custom_tooltip(for_text: String) -> Object:
 		v.add_child(d)
 	if lines.size() > 2:
 		v.add_child(UI.text(tr("ETIQUETA: ") + lines[2], Palette.CYAN))
+	if lines.size() > 3:
+		var e := UI.text(lines[3], Palette.ORCHID)
+		e.autowrap_mode = TextServer.AUTOWRAP_WORD
+		e.custom_minimum_size = Vector2(140, 0)
+		v.add_child(e)
 	return p

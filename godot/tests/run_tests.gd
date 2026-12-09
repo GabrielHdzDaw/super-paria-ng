@@ -786,3 +786,41 @@ func test_achievements_catalog() -> void:
 		var a: Dictionary = Catalog.ACHIEVEMENTS[id]
 		check(a.has("name") and a.has("desc") and a.has("goal"), "logro completo: " + id)
 		check(id == id.to_upper(), "id de Steamworks en mayúsculas: " + id)
+
+
+func test_joker_editions() -> void:
+	# la tirada de edición es estable para la misma semilla y mesa
+	var a := RoguelikeRun.new(77)
+	var b := RoguelikeRun.new(77)
+	check(a._joker_edition_roll("hourglass") == b._joker_edition_roll("hourglass"), "edición de tienda determinista")
+	# en muchas mesas sale alguna edición, pero no siempre
+	var seen := {}
+	var none := 0
+	for s in 200:
+		var r := RoguelikeRun.new(s)
+		var e := r._joker_edition_roll("hourglass")
+		if e == "":
+			none += 1
+		else:
+			seen[e] = true
+	check(seen.size() == Catalog.JOKER_EDITIONS.size(), "salen las tres ediciones de comodín")
+	check(none > 120 and none < 190, "la mayoría de comodines sale sin edición (%d/200)" % none)
+	# dorado: se vende por 3 más
+	var run := RoguelikeRun.new(5)
+	run.jokers.append("hourglass")
+	var base := run.sell_price("hourglass")
+	run.joker_editions["hourglass"] = "gold"
+	check(run.sell_price("hourglass") == base + 3, "comodín dorado se vende por 3 más")
+	# holo: +1000 al cerrar un combo de 3 o más; fantasma: +4 s al empezar
+	var holo := Catalog.joker_edition_modifier("holo")
+	var e := GameEngine.new({"seed": 1, "modifiers": [holo]})
+	var before := e.bonus_score
+	holo.on_combo_banked(e, 2)
+	check(e.bonus_score == before, "holo no da puntos con combo x2")
+	holo.on_combo_banked(e, 3)
+	check(e.bonus_score == before + 1000, "holo da +1000 con combo x3")
+	check(Catalog.joker_edition_modifier("ghost") is Catalog.StartTime, "fantasma añade tiempo al empezar")
+	check(Catalog.joker_edition_modifier("gold") == null, "dorado no cambia la mesa")
+	# vender borra la edición
+	run.sell_joker("hourglass")
+	check(not run.joker_editions.has("hourglass"), "vender un comodín borra su edición")

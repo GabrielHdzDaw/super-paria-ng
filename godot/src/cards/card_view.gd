@@ -48,7 +48,6 @@ const PIP_Y := [0, 14, 23, 32, 41, 50]
 @export var edition := "":
 	set(v):
 		edition = v
-		self_modulate.a = 0.82 if v == "ghost" else 1.0
 		queue_redraw()
 ## Marca de "ya vista" en el dorso (comodín Photographic Memory).
 var seen_mark := false:
@@ -164,7 +163,12 @@ func flip(to_face_up: bool, duration := 0.16) -> void:
 	tw.tween_property(self, "scale:x", 1.0, duration / 2)
 
 
+## Código de edición para el shader. Boca abajo no se ve (no delata la carta).
+const EDITION_CODES := {"holo": 1, "ghost": 2, "marked": 3}
+
+
 func _draw() -> void:
+	_tilt.material.set_shader_parameter("edition", EDITION_CODES.get(edition, 0) if face_up and not mini else 0)
 	if mini:
 		_draw_mini()
 		return
@@ -236,19 +240,10 @@ func _draw_shine() -> void:
 func _draw_edition() -> void:
 	match edition:
 		"holo":
-			var cols := [Palette.MAGENTA, Palette.GOLD, Palette.MINT, Palette.CYAN, Palette.ORCHID]
-			for i in range(-4, 9):
-				var x := float(i * 8)
-				var c: Color = cols[posmod(i, cols.size())]
-				var pts := PackedVector2Array([Vector2(x, 63), Vector2(x + 4, 63), Vector2(x + 4 + 40, 1), Vector2(x + 40, 1)])
-				# recorta a la carta: los polígonos se salen y se pintan con alfa bajo
-				var clipped := Geometry2D.intersect_polygons(pts, PackedVector2Array([Vector2(2, 2), Vector2(46, 2), Vector2(46, 62), Vector2(2, 62)]))
-				for poly in clipped:
-					draw_colored_polygon(poly, Color(c, 0.16))
+			# el arcoíris lo pinta el shader (card_tilt.gdshader); aquí solo el marco y la H
 			draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Palette.ORCHID, false, 1.0)
 			draw_string(FONT, Vector2(3, 61), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.MAGENTA)
 		"ghost":
-			draw_rect(Rect2(Vector2(2, 2), SIZE - Vector2(4, 4)), Color(Palette.SKY, 0.22))
 			for i in range(0, 44, 4):
 				draw_rect(Rect2(Vector2(2 + i, 1), Vector2(2, 1)), Palette.MINT)
 				draw_rect(Rect2(Vector2(2 + i, 62), Vector2(2, 1)), Palette.MINT)
