@@ -13,7 +13,7 @@ var result := {}
 ## Estadísticas acumuladas del modo Zen.
 var zen := {}
 
-var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true, "crt": false, "last_deck": "classic"}
+var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
 
@@ -39,12 +39,72 @@ func setup_run() -> void:
 	Scenes.go("res://scenes/run/run_setup.tscn")
 
 
-func start_run(seed_value := -1, deck := "classic") -> void:
+func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
 	mode = Mode.RUN
-	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck)
+	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, ascension)
 	settings["last_deck"] = deck
+	settings["last_ascension"] = ascension
 	save_settings()
 	Scenes.go("res://scenes/run/hall.tscn")
+
+
+## Run diaria: misma semilla, mazo y Ascensión para todo el mundo; un intento al día.
+func start_daily() -> void:
+	var d := daily_setup(today())
+	if Progress.daily_played(d["date"]):
+		return
+	mode = Mode.RUN
+	# todo desbloqueado: la diaria tiene que ser igual para todos
+	run = RoguelikeRun.new(d["seed"], null, d["deck"], d["ascension"])
+	run.daily = d["date"]
+	Progress.set_daily(d["date"], -1)
+	Scenes.go("res://scenes/run/hall.tscn")
+
+
+static func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+## Semilla, mazo y Ascensión de la diaria de una fecha.
+static func daily_setup(date: String) -> Dictionary:
+	var h := 2166136261
+	for c in date.to_utf8_buffer():
+		h = ((h ^ c) * 16777619) & 0xFFFFFFFF
+	var rng := SeededRng.new(h)
+	var decks: Array = Catalog.DECKS.keys()
+	decks.sort()
+	return {"date": date, "seed": h, "deck": rng.pick(decks), "ascension": 2 + rng.next_int(3)}
+
+
+## Cierra una run (ganada, perdida o fin del infinito): progreso, historial,
+## diaria y resumen.
+func finish_run(won: bool) -> void:
+	var r := run
+	if won:
+		Progress.add("runs_won")
+		if r.daily == "":
+			Progress.won_ascension(r.ascension)
+	elif not r.endless:
+		Progress.add("runs_lost")
+	if r.endless:
+		Progress.record_max("endless_best_ante", r.ante)
+	if r.daily != "":
+		Progress.set_daily(r.daily, r.score)
+	var jk: Array = []
+	jk.assign(r.jokers)
+	Progress.record_run({
+		"date": today(), "seed": r.seed_value, "deck": r.deck_id, "ascension": r.ascension,
+		"daily": r.daily != "", "won": won, "endless": r.endless, "ante": r.ante,
+		"boards": r.boards_won, "score": r.score, "jokers": jk, "best_combo": r.stats["best_combo"],
+	})
+	show_summary({
+		"kind": "run", "won": won,
+		"score": r.score, "boards": r.boards_won,
+		"pairs": r.stats["pairs"], "accuracy": r.accuracy(),
+		"best_combo": r.stats["best_combo"], "seed": r.seed_value,
+		"ascension": r.ascension, "daily": r.daily, "endless": r.endless, "ante": r.ante,
+		"can_endless": won and not r.endless,
+	})
 
 
 ## Vuelve a la run guardada (hall o elección pendiente).

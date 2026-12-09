@@ -59,6 +59,20 @@ const DECKS := {
 	"arcane": {"name": "Arcano", "desc": "Empieza con 4 cartas especiales; −10 s iniciales"},
 }
 
+## Niveles de Ascensión: cada uno añade su penalización a las anteriores.
+## Ganar una run en el nivel N desbloquea el N+1.
+const ASCENSION := [
+	"Run normal",
+	"Empiezas con 2 fichas menos",
+	"La tienda es un 20 % más cara",
+	"Los fallos cuestan 1 s más",
+	"El bonus de tiempo de cada ante se reduce a la mitad",
+	"Cada jefe tiene un segundo efecto",
+	"Tope de interés −2",
+	"Las parejas dan 1,5 s en vez de 2",
+	"Empiezas con 40 s",
+]
+
 ## Acabados de carta: se suman a su efecto especial.
 const EDITIONS := {
 	"holo": {"name": "Holo", "desc": "+1000 puntos al emparejarla", "price": 6},

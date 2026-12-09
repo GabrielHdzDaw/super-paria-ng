@@ -42,8 +42,18 @@ func _rebuild() -> void:
 	head.size = Vector2(584, 28)
 	head.add_theme_constant_override("separation", 16)
 	_root.add_child(head)
-	head.add_child(UI.title("ANTE %d/3" % run.ante, 20, Palette.GOLD))
-	head.add_child(UI.title("MESA %d/9" % run.board_number(), 20, Palette.CREAM))
+	if run.endless:
+		head.add_child(UI.title("ANTE %d · INFINITO" % run.ante, 20, Palette.MAGENTA))
+	else:
+		head.add_child(UI.title("ANTE %d/3" % run.ante, 20, Palette.GOLD))
+		head.add_child(UI.title("MESA %d/9" % run.board_number(), 20, Palette.CREAM))
+	if run.daily != "":
+		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))
+	if run.ascension > 0:
+		var a := UI.title("A%d" % run.ascension, 20, Palette.ORCHID)
+		a.tooltip_text = _ascension_text(run.ascension)
+		a.mouse_filter = Control.MOUSE_FILTER_PASS
+		head.add_child(a)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -66,7 +76,15 @@ func _rebuild() -> void:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 0)
 		v.add_child(UI.title("PROXIMA: JEFE " + Catalog.BOSSES[boss]["name"].to_upper(), 20, Palette.RED))
-		v.add_child(UI.text(Catalog.BOSSES[boss]["desc"], Palette.PINK))
+		var desc: String = Catalog.BOSSES[boss]["desc"]
+		var extra := run.current_boss_extra()
+		if extra != "":
+			desc += "  + " + Catalog.BOSSES[extra]["name"].to_upper()
+		var dl := UI.text(desc, Palette.PINK)
+		if extra != "":
+			dl.tooltip_text = "%s: %s" % [Catalog.BOSSES[extra]["name"].to_upper(), Catalog.BOSSES[extra]["desc"]]
+			dl.mouse_filter = Control.MOUSE_FILTER_PASS
+		v.add_child(dl)
 		next.add_child(v)
 	else:
 		next.add_child(UI.title("PROXIMA: MESA %d DEL ANTE %d" % [run.board_in_ante, run.ante], 20, Palette.CREAM))
@@ -147,6 +165,13 @@ func _rebuild() -> void:
 	var play := UI.button("LUCHAR CONTRA EL JEFE" if run.is_boss_next() else "JUGAR MESA %d" % run.board_number(), Session.play_run_board)
 	play.custom_minimum_size = Vector2(170, 0)
 	foot.add_child(play)
+
+
+static func _ascension_text(level: int) -> String:
+	var lines := []
+	for i in range(1, level + 1):
+		lines.append("A%d: %s" % [i, Catalog.ASCENSION[i]])
+	return "\n".join(lines)
 
 
 func _set_tab(t: String) -> void:

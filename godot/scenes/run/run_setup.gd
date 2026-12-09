@@ -1,7 +1,8 @@
 extends Control
-## Preparación de la run: elegir mazo inicial.
+## Preparación de la run: mazo inicial, nivel de Ascensión y run diaria.
 
 var deck := "classic"
+var ascension := 0
 var _root: Control
 
 
@@ -11,6 +12,7 @@ func _ready() -> void:
 	deck = Session.settings.get("last_deck", "classic")
 	if not Catalog.DECKS.has(deck) or not Progress.is_unlocked(deck):
 		deck = "classic"
+	ascension = clampi(Session.settings.get("last_ascension", 0), 0, Progress.stats["ascension"])
 	_rebuild()
 
 
@@ -24,7 +26,7 @@ func _rebuild() -> void:
 	var panel := UI.panel()
 	_root.add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 6)
 	v.custom_minimum_size = Vector2(440, 0)
 	panel.add_child(v)
 	var t := UI.title("ELIGE TU MAZO", 40, Palette.GOLD, 6)
@@ -63,12 +65,51 @@ func _rebuild() -> void:
 			col.add_child(mark)
 		row.add_child(col)
 
+	# Ascensión
+	var asc_row := HBoxContainer.new()
+	asc_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	asc_row.add_theme_constant_override("separation", 6)
+	v.add_child(asc_row)
+	var top: int = Progress.stats["ascension"]
+	asc_row.add_child(UI.text("ASCENSION", Palette.PARCHMENT))
+	var minus := UI.button("<", _asc.bind(-1))
+	minus.disabled = ascension <= 0
+	asc_row.add_child(minus)
+	var lvl := UI.title("A%d" % ascension, 20, Palette.ORCHID if ascension > 0 else Palette.CREAM)
+	lvl.custom_minimum_size = Vector2(28, 0)
+	lvl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	asc_row.add_child(lvl)
+	var plus := UI.button(">", _asc.bind(1))
+	plus.disabled = ascension >= top
+	asc_row.add_child(plus)
+	var asc_desc := "MAXIMO DESBLOQUEADO: A%d" % top
+	if ascension > 0:
+		asc_desc = "A%d: %s" % [ascension, Catalog.ASCENSION[ascension]] + ("  (Y LAS ANTERIORES)" if ascension > 1 else "")
+	var ad := UI.text(asc_desc, Palette.ORCHID if ascension > 0 else Palette.STONE)
+	ad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ad.tooltip_text = _all_ascensions()
+	ad.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.add_child(ad)
+
+	# run diaria
+	var d := Session.daily_setup(Session.today())
+	var daily := HBoxContainer.new()
+	daily.alignment = BoxContainer.ALIGNMENT_CENTER
+	daily.add_theme_constant_override("separation", 8)
+	v.add_child(daily)
+	daily.add_child(UI.text("DIARIA %s · MAZO %s · A%d" % [d["date"], Catalog.DECKS[d["deck"]]["name"].to_upper(), d["ascension"]], Palette.CYAN))
+	if Progress.daily_played(d["date"]):
+		var sc: int = Progress.daily[d["date"]]
+		daily.add_child(UI.text("HOY: %s" % (str(sc) + " PTS" if sc >= 0 else "SIN TERMINAR"), Palette.GOLD))
+	else:
+		daily.add_child(UI.button("JUGAR DIARIA", Session.start_daily))
+
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 10)
 	v.add_child(foot)
 	foot.add_child(UI.button("VOLVER", Session.to_menu))
-	var go := UI.button("EMPEZAR RUN", func(): Session.start_run(-1, deck))
+	var go := UI.button("EMPEZAR RUN", func(): Session.start_run(-1, deck, ascension))
 	go.custom_minimum_size = Vector2(140, 0)
 	foot.add_child(go)
 
@@ -76,6 +117,19 @@ func _rebuild() -> void:
 func _unlock_text(id: String) -> String:
 	var u: Dictionary = Catalog.UNLOCKS[id]
 	return "%s (%d/%d)" % [u["text"], mini(Progress.stats.get(u["stat"], 0), u["goal"]), u["goal"]]
+
+
+func _asc(delta: int) -> void:
+	ascension = clampi(ascension + delta, 0, Progress.stats["ascension"])
+	Audio.play_sfx("deal", -6.0, 1.0 + ascension * 0.05)
+	_rebuild()
+
+
+func _all_ascensions() -> String:
+	var lines := []
+	for i in range(1, Catalog.ASCENSION.size()):
+		lines.append("A%d: %s" % [i, Catalog.ASCENSION[i]])
+	return "\n".join(lines)
 
 
 func _pick(id: String) -> void:

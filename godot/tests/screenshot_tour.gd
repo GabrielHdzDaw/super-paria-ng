@@ -121,8 +121,31 @@ func _tour() -> void:
 	ev._choose(0)
 	await _shot("08c_event_result", 0.8)
 
+	Progress.stats["ascension"] = 3
+	Session.settings["last_ascension"] = 3
 	await _show("res://scenes/run/run_setup.tscn")
 	await _shot("08d_run_setup", 0.8)
+
+	# Hall en modo infinito con Ascensión 5 (jefe con segundo efecto)
+	var inf := RoguelikeRun.new(99, null, "arcane", 5)
+	inf.endless = true
+	inf.ante = 4
+	inf.board_in_ante = 3
+	inf._ensure_boss()
+	Session.run = inf
+	await _show("res://scenes/run/hall.tscn")
+	await _shot("08e_hall_endless", 0.8)
+	Session.run = run
+
+	# Resumen de run ganada: botón de modo infinito
+	var won := RoguelikeRun.new(5)
+	won.phase = RoguelikeRun.Phase.WON
+	Session.run = won
+	Session.result = {"kind": "run", "won": true, "score": 98000, "boards": 9, "pairs": 72, "accuracy": 0.81,
+		"best_combo": 8, "seed": 5, "ascension": 2, "daily": "", "endless": false, "ante": 3, "can_endless": true}
+	await _show("res://scenes/summary/summary.tscn")
+	await _shot("08f_summary_run", 3.5)
+	Session.run = run
 
 	# Resumen arcade
 	Session.result = {"kind": "arcade", "won": true, "time": 61,
@@ -157,6 +180,13 @@ func _tour() -> void:
 	current._rebuild()
 	current._show_info("deck", "arcane")
 	await _shot("14b_collection_decks", 0.5)
+	for k in 4:
+		Progress.record_run({"date": "2026-12-0%d" % (k + 5), "seed": 1000 + k, "deck": ["classic", "blind", "miser", "arcane"][k],
+			"ascension": k, "daily": k == 2, "won": k % 2 == 0, "endless": k == 0, "ante": 5 if k == 0 else 2,
+			"boards": 9 - k * 2, "score": 120000 - k * 30000, "jokers": ["greed", "infinity"], "best_combo": 6})
+	current.tab = "history"
+	current._rebuild()
+	await _shot("14c_collection_history", 0.5)
 
 	await _show("res://scenes/dev/art_gallery.tscn")
 	await _shot("15_gallery", 0.6)

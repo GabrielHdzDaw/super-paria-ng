@@ -51,7 +51,7 @@ func _rebuild() -> void:
 	tabs.position = Vector2(28, 58)
 	tabs.add_theme_constant_override("separation", 4)
 	_root.add_child(tabs)
-	for pair in [["jokers", "COMODINES"], ["cards", "CARTAS"], ["decks", "MAZOS"], ["buffs", "MEJORAS"], ["bosses", "JEFES"]]:
+	for pair in [["jokers", "COMODINES"], ["cards", "CARTAS"], ["decks", "MAZOS"], ["buffs", "MEJORAS"], ["bosses", "JEFES"], ["history", "HISTORIAL"]]:
 		var b := UI.button(pair[1], func(): tab = pair[0]; _rebuild())
 		b.toggle_mode = true
 		b.button_pressed = tab == pair[0]
@@ -82,6 +82,9 @@ func _rebuild() -> void:
 					node = JokerView.make_locked(id)
 				node.mouse_entered.connect(_show_info.bind("special", id))
 				grid.add_child(node)
+		"history":
+			grid.columns = 1
+			_build_history(grid)
 		"decks":
 			grid.columns = 4
 			for id in Catalog.DECKS:
@@ -156,6 +159,41 @@ func _rebuild() -> void:
 	var back := UI.button("VOLVER", Session.to_menu)
 	back.position = Vector2(540, 318)
 	_root.add_child(back)
+
+
+func _build_history(grid: GridContainer) -> void:
+	if Progress.history.is_empty():
+		grid.add_child(UI.text("TODAVIA NO HAS TERMINADO NINGUNA RUN.", Palette.STONE))
+		return
+	var st := Progress.stats
+	grid.add_child(UI.text("ASCENSION MAXIMA A%d   ·   MEJOR ANTE INFINITO %d" % [st["ascension"], st["endless_best_ante"]], Palette.ORCHID))
+	for h in Progress.history.slice(0, 10):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var res := "GANADA" if h["won"] else "PERDIDA"
+		if h.get("endless", false):
+			res = "INFINITO A%d" % h["ante"]
+		var col := Palette.MINT if h["won"] or h.get("endless", false) else Palette.PINK
+		var cells := [
+			[h["date"], 70, Palette.STONE],
+			[("DIARIA " if h.get("daily", false) else "") + Catalog.DECKS.get(h["deck"], {"name": "?"})["name"].to_upper() + " A%d" % h["ascension"], 110, Palette.PARCHMENT],
+			[res, 80, col],
+			["%d PTS" % h["score"], 70, Palette.GOLD],
+			["%d MESAS" % h["boards"], 56, Palette.CREAM],
+		]
+		for c in cells:
+			var l := UI.text(c[0], c[2])
+			l.custom_minimum_size = Vector2(c[1], 0)
+			l.clip_text = true
+			row.add_child(l)
+		var names := []
+		for j in h.get("jokers", []):
+			if Catalog.JOKERS.has(j):
+				names.append(Catalog.JOKERS[j]["name"])
+		var again := UI.button("REPETIR", Session.start_run.bind(h["seed"], h["deck"], mini(h["ascension"], st["ascension"])))
+		again.tooltip_text = "Semilla %d\nComodines: %s" % [h["seed"], ", ".join(names) if not names.is_empty() else "ninguno"]
+		row.add_child(again)
+		grid.add_child(row)
 
 
 func _show_info(kind: String, id: String) -> void:

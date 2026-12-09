@@ -628,3 +628,84 @@ func test_edition_shop_buy() -> void:
 	eq(item["kind"], "edition", "edición en la tienda")
 	check(run.buy_card(idx), "comprar edición")
 	eq((item["card"] as CardData).edition, item["edition"], "la carta la recibe")
+
+
+# --- v0.4: Fase 2 --------------------------------------------------------------
+
+func test_ascension_penalties() -> void:
+	var a0 := RoguelikeRun.new(21)
+	var a8 := RoguelikeRun.new(21, null, "classic", 8)
+	eq(a8.chips, a0.chips - 2, "A1: −2 fichas")
+	eq(a8.price(10), 12, "A2: +20 %")
+	eq(a8.miss_cost(), 2.0, "A3: fallo +1 s en el ante 1")
+	eq(a8.ante_bonus(1), 5.0, "A4: bonus a la mitad")
+	for x in a8.boss_extras:
+		check(x != "", "A5: segundo efecto")
+	for i in a8.bosses.size():
+		check(a8.boss_extras[i] != a8.bosses[i], "el segundo efecto no repite jefe")
+	eq(a8.interest_cap(), 3, "A6: tope −2")
+	eq(a8.time_per_pair(), 1.5, "A7: 1,5 s por pareja")
+	eq(a8.carried_time, 40.0, "A8: 40 s")
+	for x in a0.boss_extras:
+		eq(x, "", "sin Ascensión no hay segundo efecto")
+	var a3 := RoguelikeRun.new(21, null, "classic", 3)
+	eq(a3.time_per_pair(), 2.0, "A3 no incluye A7")
+
+
+func test_boss_extra_applies() -> void:
+	var run := RoguelikeRun.new(22, null, "classic", 5)
+	run.board_in_ante = 3
+	var e := run.start_board()
+	var ids := []
+	for m in e.modifiers:
+		ids.append(m.id)
+	check(ids.has(run.current_boss_extra()), "el motor recibe el segundo efecto")
+
+
+func test_endless() -> void:
+	var run := RoguelikeRun.new(77)
+	var guard := 0
+	while run.phase != RoguelikeRun.Phase.WON and guard < 40:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+	eq(run.phase, RoguelikeRun.Phase.WON, "gana la run")
+	check(run.go_endless(), "sigue en infinito")
+	eq(run.ante, 4, "ante 4")
+	eq(run.phase, RoguelikeRun.Phase.PICK_BUFF, "elige mejora del jefe")
+	eq(run.bosses.size(), 4, "jefe nuevo")
+	eq(run.miss_cost(), 4.0, "fallos más caros")
+	check(not run.go_endless(), "solo una vez")
+	run.pick_buff(run.offer[0])
+	for i in 6:
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+	check(run.phase != RoguelikeRun.Phase.WON, "en infinito no se vuelve a ganar")
+	check(run.ante >= 4, "avanza")
+
+
+func test_daily_setup_stable() -> void:
+	var s := load("res://src/autoload/session.gd")
+	var a: Dictionary = s.daily_setup("2026-12-09")
+	var b: Dictionary = s.daily_setup("2026-12-09")
+	var c: Dictionary = s.daily_setup("2026-12-10")
+	eq(a, b, "misma fecha, misma diaria")
+	check(a["seed"] != c["seed"], "otra fecha, otra semilla")
+	check(Catalog.DECKS.has(a["deck"]), "mazo válido")
+	check(a["ascension"] >= 2 and a["ascension"] <= 4, "Ascensión 2..4")

@@ -4,12 +4,16 @@ extends Control
 
 var r: Dictionary
 var _fast := false
+## La run se suelta de Session al empezar el recuento; se guarda aquí por si
+## el jugador elige seguir en modo infinito.
+var _run: RoguelikeRun
 var _total: Label
 var _rows: VBoxContainer
 
 
 func _ready() -> void:
 	r = Session.result
+	_run = Session.run
 	var won: bool = r.get("won", true)
 	add_child(BattleBackground.new("win" if won else "lose"))
 	Audio.stop_music()
@@ -31,7 +35,9 @@ func _ready() -> void:
 		"arcade":
 			title = "PUNTUACION" if won else "TIME UP!"
 		"run":
-			title = "RUN GANADA!" if won else "RUN PERDIDA"
+			title = "RUN GANADA!" if won else ("FIN DEL INFINITO" if r.get("endless", false) else "RUN PERDIDA")
+			if r.get("daily", "") != "":
+				title = "DIARIA " + title
 		"zen":
 			title = "SESION ZEN"
 	var t := UI.title(title, 40, Palette.GOLD if won else Palette.RED, 6)
@@ -52,6 +58,10 @@ func _ready() -> void:
 		"arcade":
 			buttons.add_child(UI.button("REINTENTAR", Session.start_arcade))
 		"run":
+			if r.get("can_endless", false) and _run:
+				var inf := UI.button("MODO INFINITO", _go_endless)
+				inf.tooltip_text = "Sigue jugando antes cada vez más duros hasta perder"
+				buttons.add_child(inf)
 			buttons.add_child(UI.button("NUEVA RUN", Session.setup_run))
 		"zen":
 			buttons.add_child(UI.button("OTRA SESION", Session.start_zen))
@@ -88,7 +98,15 @@ func _count() -> void:
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
 		_total.text = "%d" % r["score"]
 	elif kind == "run":
-		_row("MESAS", "%d / 9" % r["boards"])
+		if r.get("endless", false):
+			_row("ANTE ALCANZADO", str(r["ante"]), Palette.GOLD)
+			_row("MESAS", str(r["boards"]))
+		else:
+			_row("MESAS", "%d / 9" % r["boards"])
+		if r.get("ascension", 0) > 0:
+			_row("ASCENSION", str(r["ascension"]), Palette.ORCHID)
+		if r.get("won", false) and r.get("daily", "") == "" and not r.get("endless", false) and r.get("ascension", 0) < RoguelikeRun.MAX_ASCENSION:
+			_row("DESBLOQUEADA", "ASCENSION %d" % (r["ascension"] + 1), Palette.MINT)
 		_row("PAREJAS", str(r["pairs"]))
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
 		_row("MEJOR COMBO", "x%d" % r["best_combo"], Palette.GOLD)
@@ -121,6 +139,15 @@ func _input(event: InputEvent) -> void:
 		Session.to_menu()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_fast = true
+
+
+func _go_endless() -> void:
+	if not _run.go_endless():
+		return
+	Session.run = _run
+	Session.mode = Session.Mode.RUN
+	Audio.play_sfx("wow", -2.0)
+	Scenes.go("res://scenes/run/picker.tscn")
 
 
 func _count_to(from: int, to: int) -> void:

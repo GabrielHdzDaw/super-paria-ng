@@ -255,6 +255,11 @@ func _boss_intro() -> void:
 	var d := UI.text(data["desc"], Palette.CREAM)
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(d)
+	var extra := Session.run.current_boss_extra()
+	if extra != "":
+		var x := UI.text("Y ADEMAS: " + Catalog.BOSSES[extra]["desc"], Palette.PINK)
+		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(x)
 	Audio.play_sfx("woosh")
 	await get_tree().process_frame
 	UI.pop_in(t)
@@ -550,20 +555,11 @@ func _after_board(won: bool) -> void:
 				if boss_fight:
 					Progress.add("bosses_beaten")
 					Progress.add("boss_" + boss)
-			if phase == RoguelikeRun.Phase.WON:
-				Progress.add("runs_won")
-			elif phase == RoguelikeRun.Phase.LOST:
-				Progress.add("runs_lost")
 			match phase:
 				RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
 					Scenes.go("res://scenes/run/picker.tscn")
 				_:
-					Session.show_summary({
-						"kind": "run", "won": phase == RoguelikeRun.Phase.WON,
-						"score": run.score, "boards": run.boards_won,
-						"pairs": run.stats["pairs"], "accuracy": run.accuracy(),
-						"best_combo": run.stats["best_combo"], "seed": run.seed_value,
-					})
+					Session.finish_run(phase == RoguelikeRun.Phase.WON)
 
 
 func _accumulate_zen() -> void:

@@ -19,11 +19,22 @@ const BASE_SLOTS := 5
 const BASE_INTEREST_CAP := 5
 const MIN_DECK := 12
 const MAX_DISCOUNT := 0.5
+const MAX_ASCENSION := 8
+## Jefes con modificador propio: los únicos que sirven de "segundo efecto".
+const EXTRA_BOSSES := ["broken_clock", "mirror", "poltergeist", "shuffler", "taxman"]
 
 enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, EVENT, WON, LOST }
 
 var seed_value: int
 var deck_id := "classic"
+## Nivel de Ascensión 0..8: cada nivel suma una penalización (Catalog.ASCENSION).
+var ascension := 0
+## Fecha de la run diaria ("" si no lo es).
+var daily := ""
+## Modo infinito: tras ganar, los antes siguen hasta perder.
+var endless := false
+## Segundo efecto de cada jefe (Ascensión 5 y antes infinitos desde el 5), o "".
+var boss_extras: Array[String] = []
 var rng: SeededRng
 var phase := Phase.HALL
 
@@ -69,8 +80,9 @@ var stats := {"pairs": 0, "attempts": 0, "misses": 0, "best_combo": 0, "boards":
 var unlocked: Array = []
 
 
-func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic") -> void:
+func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_ascension := 0) -> void:
 	seed_value = p_seed if p_seed >= 0 else randi()
+	ascension = clampi(p_ascension, 0, MAX_ASCENSION)
 	unlocked = Catalog.UNLOCKS.keys() if p_unlocked == null else p_unlocked
 	deck_id = p_deck if Catalog.DECKS.has(p_deck) and is_available(p_deck) else "classic"
 	rng = SeededRng.new(seed_value)
@@ -79,6 +91,12 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic") ->
 	all_bosses.sort()
 	for b in rng.shuffled(all_bosses).slice(0, ANTES):
 		bosses.append(b)
+	for b in bosses:
+		boss_extras.append(_roll_extra(b) if asc(5) else "")
+	if asc(1):
+		chips -= 2
+	if asc(8):
+		carried_time = 40.0
 	match deck_id:
 		"miser":
 			chips += 10
@@ -100,6 +118,29 @@ func current_boss() -> String:
 	return bosses[ante - 1]
 
 
+func current_boss_extra() -> String:
+	return boss_extras[ante - 1]
+
+
+## ¿Está activa la penalización de Ascensión n?
+func asc(n: int) -> bool:
+	return ascension >= n
+
+
+func _roll_extra(boss: String) -> String:
+	var pool := EXTRA_BOSSES.filter(func(b): return b != boss)
+	return rng.pick(pool)
+
+
+func ante_bonus(a: int) -> float:
+	var b: float = ANTE_BONUS[a - 1] if a <= ANTES else 0.0
+	return b / 2.0 if asc(4) else b
+
+
+func time_per_pair() -> float:
+	return 1.5 if asc(7) else TIME_PER_PAIR
+
+
 func board_number() -> int:
 	return (ante - 1) * BOARDS_PER_ANTE + board_in_ante
 
@@ -109,7 +150,7 @@ func slots() -> int:
 
 
 func interest_cap() -> int:
-	return BASE_INTEREST_CAP + (5 if jokers.has("piggy_bank") else 0) + 3 * buffs.count("compound_interest")
+	return BASE_INTEREST_CAP + (5 if jokers.has("piggy_bank") else 0) + 3 * buffs.count("compound_interest") - (2 if asc(6) else 0)
 
 
 func discount() -> float:
@@ -121,7 +162,8 @@ func discount() -> float:
 
 
 func price(base: int) -> int:
-	return maxi(1, int(round(base * (1.0 - discount()))))
+	var mult := 1.2 if asc(2) else 1.0
+	return maxi(1, int(round(base * mult * (1.0 - discount()))))
 
 
 func preview_time() -> float:
@@ -158,7 +200,8 @@ func miss_cost() -> float:
 	if jokers.has("calm_mind"):
 		return 0.0
 	var guard := 1.0 if has_set("guardia") else 0.0
-	return maxf(0.0, MISS_COST[ante - 1] - buffs.count("thick_skin") - guard)
+	var base: float = MISS_COST[mini(ante, ANTES) - 1] + maxi(0, ante - ANTES) + (1.0 if asc(3) else 0.0)
+	return maxf(0.0, base - buffs.count("thick_skin") - guard)
 
 
 func time_price() -> int:
@@ -204,7 +247,7 @@ func start_board() -> GameEngine:
 		"seed": rng.next_seed(),
 		"deck": deck,
 		"time": carried_time + bought_time,
-		"time_per_pair": TIME_PER_PAIR,
+		"time_per_pair": time_per_pair(),
 		"miss_cost": miss_cost(),
 	}
 	if is_boss_next():
@@ -212,6 +255,9 @@ func start_board() -> GameEngine:
 		var bm := Catalog.boss_modifier(boss)
 		if bm:
 			mods.append(bm)
+		var extra := current_boss_extra()
+		if extra != "":
+			mods.append(Catalog.boss_modifier(extra))
 		options.merge(Catalog.boss_rules(boss), true)
 	options["modifiers"] = mods
 	bought_time = 0.0
@@ -266,13 +312,14 @@ func finish_board() -> Phase:
 	else:
 		board_in_ante = 1
 		ante += 1
-	if ante > ANTES:
+	if ante > ANTES and not endless:
 		score += int(floor(e.time_left)) * 1000
 		ante = ANTES
 		board_in_ante = BOARDS_PER_ANTE
 		phase = Phase.WON
 		return phase
-	carried_time += ANTE_BONUS[ante - 1]
+	_ensure_boss()
+	carried_time += ante_bonus(ante)
 	time_buys = 0
 	rerolls = 0
 	_roll_shop()
@@ -283,6 +330,32 @@ func finish_board() -> Phase:
 		_offer_jokers()
 		phase = Phase.PICK_JOKER
 	return phase
+
+
+## Tras ganar: sigue jugando antes infinitos. Empieza eligiendo la mejora del jefe.
+func go_endless() -> bool:
+	if phase != Phase.WON or endless:
+		return false
+	endless = true
+	ante = ANTES + 1
+	board_in_ante = 1
+	_ensure_boss()
+	time_buys = 0
+	rerolls = 0
+	_roll_shop()
+	_offer_buffs()
+	phase = Phase.PICK_BUFF
+	return true
+
+
+## En el modo infinito cada ante nuevo sortea jefe (y segundo efecto desde el 5).
+func _ensure_boss() -> void:
+	while bosses.size() < ante:
+		var keys: Array = Catalog.BOSSES.keys()
+		keys.sort()
+		var b: String = rng.pick(keys)
+		bosses.append(b)
+		boss_extras.append(_roll_extra(b) if asc(5) or bosses.size() >= 5 else "")
 
 
 func _earn(n: int, label: String) -> void:
