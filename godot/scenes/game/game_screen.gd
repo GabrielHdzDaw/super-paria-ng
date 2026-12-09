@@ -68,7 +68,7 @@ func _ready() -> void:
 		Session.Mode.RUN:
 			var run := Session.run
 			bg.set_preset("boss" if run.is_boss_next() else "ante%d" % run.ante, false)
-			Audio.play_music("game")
+			Audio.play_music("boss" if run.is_boss_next() else "run")
 			preview_time = run.preview_time()
 			miss_show = run.miss_show_time()
 	_tutorial = Session.mode == Session.Mode.RUN and Progress.stats.get("tutorial_done", 0) == 0 \

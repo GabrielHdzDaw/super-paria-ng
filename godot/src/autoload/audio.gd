@@ -3,19 +3,23 @@ extends Node
 ## Buses: Music, SFX y Voice (ver default_bus_layout.tres).
 
 ## Qué música suena en cada pantalla (una sola a la vez):
-##   menu  -> menú principal, opciones y galería (sigue sonando entre ellas)
-##   hall  -> hall del modo Run y elección de comodín o mejora
-##   game  -> partida de Arcade y mesas del modo Run
-##   zen   -> partida de Zen
+##   menu   -> menú principal, opciones, colección y preparación de la run
+##   hall   -> tienda de la run, elección de comodín, eventos y mesa superada
+##   game   -> partida de Arcade
+##   run    -> mesas normales del modo Run
+##   boss   -> mesas de jefe
+##   zen    -> partida de Zen
 ##   record -> pantalla de resumen con nuevo récord
 ##   (silencio) -> TIME UP! y resumen sin récord
-## highscore.mp3 y options.mp3 duran 80 s: son música, nunca efectos.
+## Para cambiar qué pista suena dónde, basta con tocar esta tabla.
 const MUSIC := {
-	"menu": "res://assets/audio/music/menu_music.ogg",
-	"hall": "res://assets/audio/music/menu_music2.ogg",
-	"game": "res://assets/audio/music/gameMusic.ogg",
-	"zen": "res://assets/audio/music/gameplay_music.ogg",
-	"record": "res://assets/audio/music/highscore.mp3",
+	"menu": "res://assets/audio/music/pixel_dreams.mp3",
+	"hall": "res://assets/audio/music/dusty_breaks_bloom.mp3",
+	"game": "res://assets/audio/music/pixelated_dreams.mp3",
+	"run": "res://assets/audio/music/pixelated_dreams_2.mp3",
+	"boss": "res://assets/audio/music/smooth_jungle_flow.mp3",
+	"zen": "res://assets/audio/music/8bit_liquid_dreams.mp3",
+	"record": "res://assets/audio/music/smooth_jungle_flow.mp3",
 }
 
 const SFX := {
