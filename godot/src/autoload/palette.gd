@@ -1,0 +1,34 @@
+extends Node
+## Paleta "SuperParia 20". Es la única fuente de color del juego:
+## si un color no está aquí, no se usa. Coincide con tools/gen_placeholders.py.
+
+const INK := Color("#140b1f")
+const NIGHT := Color("#261236")
+const PLUM := Color("#43185a")
+const VIOLET := Color("#6e2f8a")
+const ORCHID := Color("#a74fb0")
+const MAGENTA := Color("#e0468f")
+const PINK := Color("#ff86b0")
+const RED := Color("#d9363e")
+const ORANGE := Color("#f2853a")
+const GOLD := Color("#ffcc4d")
+const CREAM := Color("#fff3d9")
+const PARCHMENT := Color("#e8d3a8")
+const STONE := Color("#8b8579")
+const SKIN := Color("#f0b089")
+const BROWN := Color("#7a4632")
+const TEAL := Color("#22b5a5")
+const MINT := Color("#8af0c8")
+const CYAN := Color("#6fd6ff")
+const BLUE := Color("#3d5ad6")
+const NAVY := Color("#1c2466")
+
+## Colores de los nombres de combo, de GREAT a GODLIKE.
+const COMBO_COLORS := [CYAN, MINT, GOLD, ORANGE, MAGENTA, ORCHID, CREAM]
+
+## Color de rareza de comodín.
+const RARITY := {"common": TEAL, "uncommon": BLUE, "rare": MAGENTA}
+
+
+func suit_color(suit: String) -> Color:
+	return RED if suit == "H" or suit == "D" else INK
