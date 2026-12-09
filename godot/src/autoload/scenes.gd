@@ -27,6 +27,35 @@ func _ready() -> void:
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_curtain.visible = false
 	add_child(_curtain)
+	get_tree().scene_changed.connect(fit_scene)
+	get_viewport().size_changed.connect(fit_scene)
+	fit_scene.call_deferred()
+
+
+## Pantallas que no son 16:9 (móviles 20:9, tablets 4:3). En móvil la ventana
+## usa aspecto "expand": se ve más mundo en vez de franjas negras. Las escenas
+## están maquetadas a 640x360, así que se centran, y su fondo se estira para
+## cubrir todo lo visible. En 16:9 no cambia nada.
+func fit_scene() -> void:
+	var scene := get_tree().current_scene as Control
+	var vis := get_viewport().get_visible_rect().size
+	_mat.set_shader_parameter("size", vis)
+	if scene == null:
+		return
+	var off := ((vis - SIZE) / 2).round()
+	if off == Vector2.ZERO and scene.position == Vector2.ZERO:
+		return
+	scene.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	scene.position = off
+	scene.size = SIZE
+	for c in scene.get_children():
+		if c is BattleBackground or (c.get_index() == 0 and (c is ColorRect or c is TextureRect)):
+			var bg := c as Control
+			bg.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			bg.position = -off
+			bg.size = vis
+			if bg.material is ShaderMaterial and bg is BattleBackground:
+				(bg.material as ShaderMaterial).set_shader_parameter("resolution", vis)
 
 
 func _pick() -> int:

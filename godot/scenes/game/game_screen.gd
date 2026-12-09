@@ -200,8 +200,15 @@ func _build_ui() -> void:
 		fin.position = Vector2(540, 326)
 		add_child(fin)
 
-	var hint := UI.text("CLIC DERECHO: PAUSA", Palette.STONE)
-	hint.position = Vector2(20, 340)
+	var hint: Control
+	if Session.mobile:
+		# en táctil no hay clic derecho: botón de pausa en la esquina
+		var pb := UI.button("II  PAUSA", func(): if not _ending: _toggle_pause())
+		pb.position = Vector2(14, 322)
+		hint = pb
+	else:
+		hint = UI.text("CLIC DERECHO: PAUSA", Palette.STONE)
+		hint.position = Vector2(20, 340)
 	add_child(hint)
 
 	fx_layer = Control.new()
@@ -369,6 +376,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			_on_match(d)
 		"miss":
 			_tut("miss")
+			Platform.buzz(40 if d["broken"] >= 4 else 20)
 			if d["broken"] >= 4:
 				# romper una racha larga duele: sacudida fuerte y destello rojo
 				UI.shake(board, 7.0, 0.4)
@@ -434,6 +442,7 @@ func _on_match(d: Dictionary) -> void:
 		Progress.add("gold_matched")
 	# el tono sube con el combo
 	Audio.play_sfx("match", -2.0, 1.0 + 0.07 * mini(combo, 10))
+	Platform.buzz(12)
 	# destello blanco de 50 ms + rumble + partículas
 	_flash(Palette.CREAM, 0.55)
 	UI.shake(board, 3.0 + combo, 0.25)
@@ -674,6 +683,7 @@ func _end(won: bool) -> void:
 		_ending = true
 		Audio.stop_music()
 		Audio.play_sfx("gameover")
+		Platform.buzz(120)
 		var t := UI.title("TIME UP!", 80, Palette.RED, 8)
 		_center_banner(t)
 		t.scale = Vector2(3, 3)

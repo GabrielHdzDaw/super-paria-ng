@@ -135,7 +135,7 @@ func _rebuild() -> void:
 	info.custom_minimum_size = Vector2(470, 0)
 	info.add_theme_constant_override("separation", -1)
 	_root.add_child(info)
-	_info_title = UI.title("PASA EL RATON POR ENCIMA", 20, Palette.GOLD)
+	_info_title = UI.title("TOCA UNA CARTA" if Session.mobile else "PASA EL RATON POR ENCIMA", 20, Palette.GOLD)
 	info.add_child(_info_title)
 	_info_desc = UI.text("DE UNA CARTA PARA VER SUS DETALLES", Palette.CREAM)
 	_info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD

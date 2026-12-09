@@ -21,11 +21,14 @@ var board_result := {}
 ## Estadísticas acumuladas del modo Zen.
 var zen := {}
 
+## Móvil o tablet (Android/iOS). SP_MOBILE=1 lo simula en PC para probar.
+static var mobile := OS.has_feature("mobile") or OS.get_environment("SP_MOBILE") == "1"
+
 var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
 	"four_color": false, "parallax": true, "flashes": true,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
-	"big_text": true,
+	"big_text": true, "vibration": true,
 	"locale": "es" if OS.get_locale_language() == "es" else "en"}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
@@ -210,6 +213,8 @@ func load_settings() -> void:
 			settings["display"] = "borderless"
 		for k in records:
 			records[k] = cfg.get_value("records", k, records[k])
+	if mobile and not cfg.has_section_key("settings", "max_fps"):
+		settings["max_fps"] = 60  # ahorra batería
 	apply_settings()
 
 
@@ -241,7 +246,9 @@ func apply_settings() -> void:
 		var sc: String = settings["scaling"]
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if sc == "hd" else Window.CONTENT_SCALE_MODE_VIEWPORT
 		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if sc == "pixel" else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
-	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
+		# móvil y tablet: se aprovecha toda la pantalla (ver Scenes.fit_scene)
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if mobile else Window.CONTENT_SCALE_ASPECT_KEEP
+	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless" and not mobile:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
 		var want: int = {
 			"fullscreen": DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN,

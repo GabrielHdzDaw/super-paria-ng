@@ -26,7 +26,7 @@ func _ready() -> void:
 	var sub := UI.text(tr("JEFE DERROTADO: LA MEJORA ES PERMANENTE") if buff else tr("GRATIS. O SALTA Y COBRA +2 FICHAS."), Palette.PARCHMENT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
-	var hint := UI.text("PASA EL RATON POR UNA CARTA PARA VER QUE HACE", Palette.STONE)
+	var hint := UI.text("TOCA UNA CARTA PARA VER QUE HACE" if Session.mobile else "PASA EL RATON POR UNA CARTA PARA VER QUE HACE", Palette.STONE)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hint)
 

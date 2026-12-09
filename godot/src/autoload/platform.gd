@@ -22,6 +22,28 @@ var _local := {}         # rankings locales: nombre -> [{score, name, date}]
 const LOCAL_PATH := "user://leaderboards.cfg"
 
 
+## Vibración corta del móvil (si el jugador no la ha quitado).
+static func buzz(ms: int) -> void:
+	if Session.mobile and Session.settings.get("vibration", true):
+		Input.vibrate_handheld(ms)
+
+
+## Botón "atrás" de Android: en el menú principal sale del juego; en el resto
+## hace lo mismo que Esc o el clic derecho (pausa, volver, cancelar).
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	var scene := get_tree().current_scene
+	if scene and scene.scene_file_path == "res://scenes/main_menu.tscn":
+		get_tree().quit()
+		return
+	for pressed in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = "ui_cancel"
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_local()

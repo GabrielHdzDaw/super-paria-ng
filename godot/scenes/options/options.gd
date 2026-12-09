@@ -60,6 +60,10 @@ func _show(i: int) -> void:
 			_slider("MUSICA", "music")
 			_slider("EFECTOS", "sfx")
 			_slider("VOCES", "voice")
+		1 when Session.mobile:
+			_fps_cycle()
+			_text_cycle()
+			_check("FILTRO CRT", "crt")
 		1:
 			var mode_i := maxi(0, DISPLAY_MODES.find(Session.settings["display"]))
 			_cycle("MODO", DISPLAY_NAMES, mode_i, func(n):
@@ -74,15 +78,8 @@ func _show(i: int) -> void:
 				Session.settings["scaling"] = SCALING[n])
 			_cycle("VSYNC", ["SI", "NO"], 0 if Session.settings["vsync"] else 1, func(n):
 				Session.settings["vsync"] = n == 0)
-			var fps_names: Array = []
-			for f in FPS:
-				fps_names.append(tr("SIN LIMITE") if f == 0 else str(f))
-			_cycle("LIMITE DE FPS", fps_names, maxi(0, FPS.find(int(Session.settings["max_fps"]))), func(n):
-				Session.settings["max_fps"] = FPS[n])
-			_cycle("TAMAÑO DEL TEXTO", ["GRANDE", "PEQUEÑO (PIXEL)"], 0 if Session.settings["big_text"] else 1, func(n):
-				Session.settings["big_text"] = n == 0
-				Session.save_settings()
-				Scenes.go("res://scenes/options/options.tscn"))
+			_fps_cycle()
+			_text_cycle()
 			_check("FILTRO CRT", "crt")
 		2:
 			var grid := GridContainer.new()
@@ -92,6 +89,8 @@ func _show(i: int) -> void:
 			_body.add_child(grid)
 			_check("VIBRACION DE PANTALLA", "shake", grid)
 			_check("PARALLAX CON EL RATON", "parallax", grid)
+			if Session.mobile:
+				_check("VIBRACION DEL MOVIL", "vibration", grid)
 			_check("DESTELLOS", "flashes", grid)
 			_check("BARAJA DE 4 COLORES", "four_color", grid)
 			var note := UI.text("ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.", Palette.STONE)
@@ -129,6 +128,21 @@ func _slider(label: String, key: String) -> void:
 
 ## Fila con nombre y un botón "< valor >" que pasa al siguiente valor con
 ## clic izquierdo y al anterior con clic derecho.
+func _fps_cycle() -> void:
+	var fps_names: Array = []
+	for f in FPS:
+		fps_names.append(tr("SIN LIMITE") if f == 0 else str(f))
+	_cycle("LIMITE DE FPS", fps_names, maxi(0, FPS.find(int(Session.settings["max_fps"]))), func(n):
+		Session.settings["max_fps"] = FPS[n])
+
+
+func _text_cycle() -> void:
+	_cycle("TAMAÑO DEL TEXTO", ["GRANDE", "PEQUEÑO (PIXEL)"], 0 if Session.settings["big_text"] else 1, func(n):
+		Session.settings["big_text"] = n == 0
+		Session.save_settings()
+		Scenes.go("res://scenes/options/options.tscn"))
+
+
 func _cycle(label: String, names: Array, current: int, on_change: Callable) -> Button:
 	var h := HBoxContainer.new()
 	var l := UI.text(label)

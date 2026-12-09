@@ -306,9 +306,9 @@ func _build_deck() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	_content.add_child(v)
-	var msg := tr("CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.") % [run.burn_price(), RoguelikeRun.MIN_DECK]
+	var msg := tr("TOCA UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS." if Session.mobile else "CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.") % [run.burn_price(), RoguelikeRun.MIN_DECK]
 	if _burn_target:
-		msg = tr("CLIC OTRA VEZ EN %s PARA QUEMARLA") % _burn_target.key()
+		msg = tr("TOCA OTRA VEZ %s PARA QUEMARLA" if Session.mobile else "CLIC OTRA VEZ EN %s PARA QUEMARLA") % _burn_target.key()
 	v.add_child(UI.text(msg, Palette.PARCHMENT))
 	var grid := GridContainer.new()
 	grid.columns = 13

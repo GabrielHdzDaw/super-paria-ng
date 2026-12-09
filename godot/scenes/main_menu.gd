@@ -32,6 +32,8 @@ func _ready() -> void:
 	b.get_node("Gallery").visible = OS.has_feature("editor")
 	b.get_node("Gallery").pressed.connect(func(): Scenes.go("res://scenes/dev/art_gallery.tscn"))
 	b.get_node("Quit").pressed.connect(get_tree().quit)
+	# en Android se sale con el botón atrás
+	b.get_node("Quit").visible = not Session.mobile
 	for btn: Button in b.get_children():
 		btn.mouse_entered.connect(Audio.play_sfx.bind("click", -8.0))
 	_spawn_floaters()
