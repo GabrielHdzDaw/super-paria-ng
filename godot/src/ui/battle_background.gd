@@ -57,6 +57,9 @@ var parallax_depth := -6.0
 
 
 var family := "menu"
+var _time := 0.0
+## Movimiento según el ajuste "fondos": velocidad y amplitud.
+const MOTION := {"full": [1.0, 1.0], "soft": [0.3, 0.4], "still": [0.0, 0.0]}
 var _last := {}
 var _cycle_timer: Timer
 
@@ -67,6 +70,7 @@ func _init(p_family := "menu") -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	family = p_family
+	_time = randf() * 100.0
 	_apply(family)
 
 
@@ -97,6 +101,13 @@ func random_preset(fam: String) -> Dictionary:
 func cycle(seconds := 5.0) -> void:
 	if _cycle_timer:
 		_cycle_timer.queue_free()
+		_cycle_timer = null
+	# fondos tranquilos: cambia la mitad de veces; quietos: no cambia
+	match Session.settings.get("bg_motion", "full"):
+		"soft":
+			seconds *= 2.0
+		"still":
+			return
 	_cycle_timer = Timer.new()
 	_cycle_timer.wait_time = seconds
 	_cycle_timer.autostart = true
@@ -104,8 +115,12 @@ func cycle(seconds := 5.0) -> void:
 	add_child(_cycle_timer)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_mat.set_shader_parameter("parallax", Parallax.offset(parallax_depth))
+	var m: Array = MOTION.get(Session.settings.get("bg_motion", "full"), MOTION["full"])
+	_time = fmod(_time + delta * float(_mat.get_shader_parameter("speed")) * m[0], 900.0)
+	_mat.set_shader_parameter("t_now", _time)
+	_mat.set_shader_parameter("amp_scale", m[1])
 
 
 func _apply(fam: String) -> void:
@@ -120,13 +135,14 @@ func _apply(fam: String) -> void:
 	_mat.set_shader_parameter("amplitude", p["amp"])
 	_mat.set_shader_parameter("layer_mix", p["mix"])
 	_mat.set_shader_parameter("speed", p["speed"])
+	_mat.set_shader_parameter("dim_color", Palette.INK)
 
 
 ## Cambia a otro fondo de la familia con la onda de transición
 ## (por defecto 1,4 s, como al entrar en combate).
 func set_preset(fam: String, animate := true, half := 0.7) -> void:
 	family = fam
-	if not animate:
+	if not animate or Session.settings.get("bg_motion", "full") == "still":
 		_apply(fam)
 		return
 	var tw := create_tween()

@@ -28,7 +28,7 @@ var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": f
 	"four_color": false, "parallax": true, "flashes": true,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
-	"big_text": true, "vibration": true,
+	"big_text": true, "vibration": true, "bg_motion": "full",
 	"locale": "es" if OS.get_locale_language() == "es" else "en"}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
@@ -215,6 +215,8 @@ func load_settings() -> void:
 			records[k] = cfg.get_value("records", k, records[k])
 	if mobile and not cfg.has_section_key("settings", "max_fps"):
 		settings["max_fps"] = 60  # ahorra batería
+	if mobile and not cfg.has_section_key("settings", "parallax"):
+		settings["parallax"] = false  # el dedo salta de un sitio a otro
 	apply_settings()
 
 

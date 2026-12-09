@@ -72,7 +72,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	mouse_entered.connect(func(): _hover = true; queue_redraw())
+	mouse_entered.connect(func():
+		_hover = true
+		if not Session.mobile:
+			Audio.play_sfx("ui_hover", -14.0, randf_range(0.85, 0.95))
+		queue_redraw())
 	mouse_exited.connect(func(): _hover = false; _tilt.leave(); queue_redraw())
 
 

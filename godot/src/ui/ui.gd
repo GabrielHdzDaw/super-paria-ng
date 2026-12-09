@@ -69,8 +69,7 @@ static func text(t: String, color := Palette.CREAM, size := 8) -> Label:
 static func button(t: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = t
-	b.pressed.connect(func(): Audio.play_sfx("click", -4.0); cb.call())
-	b.mouse_entered.connect(func(): if not b.disabled: Audio.play_sfx("click", -14.0, 1.4))
+	b.pressed.connect(cb)  # el sonido lo pone Audio a todos los botones
 	return b
 
 

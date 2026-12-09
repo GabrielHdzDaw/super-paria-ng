@@ -341,7 +341,7 @@ func _on_deck_card(c: CardData) -> void:
 		Audio.play_sfx("scratch", -8.0)
 		return
 	_burn_target = c
-	Audio.play_sfx("click")
+	Audio.ui("select")
 	_rebuild()
 
 
@@ -406,7 +406,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if _burn_target:
 		_burn_target = null
-		Audio.play_sfx("click", -6.0)
+		Audio.ui("back")
 		_rebuild()
 	else:
 		Session.to_menu()

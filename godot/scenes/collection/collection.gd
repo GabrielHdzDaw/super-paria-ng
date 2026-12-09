@@ -325,7 +325,7 @@ func _show_info(kind: String, id: String) -> void:
 		_info_unlock.text = tr("DISPONIBLE DESDE EL PRINCIPIO") if kind in ["joker", "special", "deck"] else ""
 		_info_unlock.add_theme_color_override("font_color", Palette.STONE)
 		_bar.visible = false
-	Audio.play_sfx("click", -14.0, 1.3)
+	Audio.ui("hover")
 
 
 func _input(event: InputEvent) -> void:

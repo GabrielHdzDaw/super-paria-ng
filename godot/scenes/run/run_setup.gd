@@ -47,7 +47,6 @@ func _rebuild() -> void:
 		back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		back.disabled = not open
 		back.pressed.connect(_pick.bind(id))
-		back.mouse_entered.connect(func(): if open: Audio.play_sfx("click", -14.0, 1.4))
 		col.add_child(back)
 		if id == deck:
 			UI.pop_in(back)

@@ -31,7 +31,21 @@ const SFX := {
 	"woah": "res://assets/audio/sfx/woah.mp3",
 	"wow": "res://assets/audio/sfx/wow.mp3",
 	"blip": "res://assets/audio/sfx/menu_blip.ogg",
+	# interfaz (sintetizados con tools/gen_ui_sfx.py)
+	"ui_hover": "res://assets/audio/sfx/ui_hover.wav",
+	"ui_select": "res://assets/audio/sfx/ui_select.wav",
+	"ui_back": "res://assets/audio/sfx/ui_back.wav",
+	"ui_toggle_on": "res://assets/audio/sfx/ui_toggle_on.wav",
+	"ui_toggle_off": "res://assets/audio/sfx/ui_toggle_off.wav",
+	"ui_tab": "res://assets/audio/sfx/ui_tab.wav",
+	"ui_deny": "res://assets/audio/sfx/ui_deny.wav",
 }
+
+## Volumen de cada sonido de interfaz (el hover, muy bajito).
+const UI_DB := {"hover": -12.0, "select": -4.0, "back": -4.0, "toggle_on": -5.0,
+	"toggle_off": -5.0, "tab": -5.0, "deny": -6.0}
+## Botones que suenan a "volver".
+const BACK_TEXTS := ["VOLVER", "MENU", "MENU PRINCIPAL", "ATRAS", "CANCELAR", "SALIR"]
 
 ## Voces de combo por nivel de racha (2..8).
 const COMBO_VOICE := {
@@ -58,6 +72,7 @@ const SILENT_DB := -40.0
 
 
 func _ready() -> void:
+	get_tree().node_added.connect(_hook_ui)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
@@ -73,6 +88,38 @@ func _ready() -> void:
 func stop_sfx() -> void:
 	for p in _pool:
 		p.stop()
+
+
+## Sonido de interfaz con una pizca de variación de tono para que no canse.
+func ui(kind: String) -> void:
+	play_sfx("ui_" + kind, UI_DB.get(kind, -5.0), randf_range(0.96, 1.04))
+
+
+## Todos los botones del juego suenan solos: hover, pulsar, interruptores y
+## botón desactivado. Un botón puede pedir otro sonido con set_meta("sfx", "tab").
+func _hook_ui(n: Node) -> void:
+	if not n is BaseButton or n.has_meta("_ui_sfx"):
+		return
+	var b := n as BaseButton
+	b.set_meta("_ui_sfx", true)
+	b.mouse_entered.connect(func():
+		if not b.disabled and not Session.mobile:
+			ui("hover"))
+	if b.toggle_mode:
+		b.toggled.connect(func(on: bool): ui("toggle_on" if on else "toggle_off"))
+	else:
+		b.pressed.connect(func(): ui(_kind(b)))
+	b.gui_input.connect(func(e: InputEvent):
+		if b.disabled and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			ui("deny"))
+
+
+func _kind(b: BaseButton) -> String:
+	if b.has_meta("sfx"):
+		return b.get_meta("sfx")
+	if b is Button and (b as Button).text.strip_edges() in BACK_TEXTS:
+		return "back"
+	return "select"
 
 
 func play_sfx(key: String, volume_db := 0.0, pitch := 1.0) -> void:

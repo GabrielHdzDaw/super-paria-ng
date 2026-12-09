@@ -88,7 +88,7 @@ func show_for(c: Control, lines: Array) -> void:
 		l.modulate.a = 0.0
 		_tw.tween_property(l, "modulate:a", 1.0, 0.14).set_delay(0.05 + 0.04 * i)
 		i += 1
-	Audio.play_sfx("click", -18.0, 1.6)
+	Audio.play_sfx("ui_hover", -14.0, 1.25)
 
 
 func hide_for(c: Control, now := false) -> void:

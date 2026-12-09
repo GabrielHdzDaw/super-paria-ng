@@ -6,6 +6,8 @@ const DISPLAY_MODES := ["windowed", "borderless", "fullscreen"]
 const DISPLAY_NAMES := ["VENTANA", "PANTALLA COMPLETA", "COMPLETA EXCLUSIVA"]
 const SCALING := ["hd", "fill", "pixel"]
 const SCALING_NAMES := ["ALTA RESOLUCION", "RELLENAR", "PIXEL PERFECTO"]
+const BG_MOTION := ["full", "soft", "still"]
+const BG_NAMES := ["DINAMICOS", "SUAVES", "QUIETOS"]
 const FPS := [0, 30, 60, 120, 144]
 
 ## Pestaña abierta (se conserva al recargar la escena, p. ej. al cambiar el idioma).
@@ -38,6 +40,7 @@ func _ready() -> void:
 	v.add_child(row)
 	for i in TABS.size():
 		var b := UI.button(TABS[i], _show.bind(i))
+		b.set_meta("sfx", "tab")
 		b.custom_minimum_size = Vector2(110, 0)
 		row.add_child(b)
 		_tabs.append(b)
@@ -61,8 +64,8 @@ func _show(i: int) -> void:
 			_slider("EFECTOS", "sfx")
 			_slider("VOCES", "voice")
 		1 when Session.mobile:
+			_bg_cycle()
 			_fps_cycle()
-			_text_cycle()
 			_check("FILTRO CRT", "crt")
 		1:
 			var mode_i := maxi(0, DISPLAY_MODES.find(Session.settings["display"]))
@@ -76,11 +79,14 @@ func _show(i: int) -> void:
 			sc.disabled = Session.settings["display"] != "windowed"
 			_cycle("ESCALADO", SCALING_NAMES, maxi(0, SCALING.find(Session.settings["scaling"])), func(n):
 				Session.settings["scaling"] = SCALING[n])
-			_cycle("VSYNC", ["SI", "NO"], 0 if Session.settings["vsync"] else 1, func(n):
-				Session.settings["vsync"] = n == 0)
+			_bg_cycle()
 			_fps_cycle()
-			_text_cycle()
-			_check("FILTRO CRT", "crt")
+			var checks := GridContainer.new()
+			checks.columns = 2
+			checks.add_theme_constant_override("h_separation", 6)
+			_body.add_child(checks)
+			_check("VSYNC", "vsync", checks)
+			_check("FILTRO CRT", "crt", checks)
 		2:
 			var grid := GridContainer.new()
 			grid.columns = 2
@@ -96,6 +102,7 @@ func _show(i: int) -> void:
 			var note := UI.text("ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.", Palette.STONE)
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD
 			_body.add_child(note)
+			_text_cycle()
 			_cycle("IDIOMA", ["ESPAÑOL", "ENGLISH"], 0 if Session.settings["locale"] == "es" else 1, func(n):
 				Session.settings["locale"] = "es" if n == 0 else "en"
 				Session.save_settings()
@@ -121,13 +128,18 @@ func _slider(label: String, key: String) -> void:
 	s.value_changed.connect(func(x):
 		Session.settings[key] = x
 		Session.apply_settings()
-		Audio.play_sfx("click", -6.0))
+		Audio.play_sfx("ui_tab", -12.0, 0.8 + x * 0.5))
 	h.add_child(s)
 	_body.add_child(h)
 
 
 ## Fila con nombre y un botón "< valor >" que pasa al siguiente valor con
 ## clic izquierdo y al anterior con clic derecho.
+func _bg_cycle() -> void:
+	_cycle("FONDOS", BG_NAMES, maxi(0, BG_MOTION.find(Session.settings["bg_motion"])), func(n):
+		Session.settings["bg_motion"] = BG_MOTION[n])
+
+
 func _fps_cycle() -> void:
 	var fps_names: Array = []
 	for f in FPS:
@@ -150,13 +162,15 @@ func _cycle(label: String, names: Array, current: int, on_change: Callable) -> B
 	h.add_child(l)
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(200, 0)
+	b.set_meta("sfx", "tab")
 	var state := {"i": current}
 	var refresh := func(): b.text = "<  %s  >" % tr(names[state["i"]])
 	refresh.call()
 	var step := func(d: int):
 		state["i"] = posmod(state["i"] + d, names.size())
 		refresh.call()
-		Audio.play_sfx("click", -4.0)
+		if d < 0:
+			Audio.ui("tab")  # el clic izquierdo ya suena por ser botón
 		on_change.call(state["i"])
 		Session.apply_settings()
 	b.pressed.connect(step.bind(1))

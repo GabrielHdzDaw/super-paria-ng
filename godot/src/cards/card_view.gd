@@ -126,7 +126,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	mouse_entered.connect(func(): _hover = true; queue_redraw())
+	mouse_entered.connect(func():
+		_hover = true
+		if tilt_enabled and not mini and not Session.mobile:
+			Audio.play_sfx("ui_hover", -16.0, randf_range(0.9, 1.1))
+		queue_redraw())
 	mouse_exited.connect(func():
 		_hover = false
 		_tilt.leave()
