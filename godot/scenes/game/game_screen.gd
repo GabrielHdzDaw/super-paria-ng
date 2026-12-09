@@ -625,8 +625,12 @@ func _add_banked(d: Dictionary) -> void:
 	var row := UI.text("%s  +%d" % [d["name"], d["score"]], Palette.COMBO_COLORS[mini(d["level"], 8) - 2])
 	combo_list.add_child(row)
 	combo_list.move_child(row, 0)
+	# queue_free no quita el nodo hasta el final del fotograma: hay que sacarlo
+	# del contenedor ya, o el bucle no termina nunca (cuelgue en Zen al 7.º combo)
 	while combo_list.get_child_count() > 6:
-		combo_list.get_child(combo_list.get_child_count() - 1).queue_free()
+		var old := combo_list.get_child(combo_list.get_child_count() - 1)
+		combo_list.remove_child(old)
+		old.queue_free()
 	UI.pop_in(row)
 	Audio.play_sfx("score", -8.0)
 
