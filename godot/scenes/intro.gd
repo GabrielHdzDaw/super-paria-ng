@@ -1,90 +1,89 @@
 extends Control
-## Intro del estudio: la tele de Chafatronics cae, se enciende como un CRT
-## (línea que se abre), guiña y aparece el rótulo letra a letra. Un clic la
-## salta.
+## Intro del estudio: sobre fondo blanco, las letras del logo de Chafatronics
+## (dibujadas a mano) aparecen una detrás de otra y no dejan de temblar,
+## como un dibujo animado a pocos fotogramas. Un clic la salta.
 
-const ART := "res://assets/art/placeholder/studio/"
+const ART := "res://assets/art/studio/"
 const NEXT := "res://scenes/main_menu.tscn"
-const SCALE := 3
+## Posición de cada letra (C H A F A T R O N I C S) dentro del logo.
+const LETTERS := [
+	Vector2(0, 4), Vector2(49, 4), Vector2(92, 8), Vector2(132, 3),
+	Vector2(163, 8), Vector2(194, 0), Vector2(239, 11), Vector2(278, 12),
+	Vector2(321, 0), Vector2(367, 7), Vector2(382, 5), Vector2(422, 2),
+]
+const LOGO_SIZE := Vector2(460, 94)
+const STEP := 0.11        # segundos entre letra y letra
+const JITTER_FPS := 12.0  # el temblor va a "fotogramas de dibujo animado"
 
-var _tv: TextureRect
-var _screen_glow: ColorRect
+var _letters: Array[TextureRect] = []
+var _homes: Array[Vector2] = []
+var _shown := 0
+var _jitter_t := 0.0
 var _done := false
 
 
 func _ready() -> void:
 	var bg := ColorRect.new()
-	bg.color = Palette.INK
+	bg.color = Color.WHITE
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	_tv = TextureRect.new()
-	_tv.texture = load(ART + "tv_off.png")
-	_tv.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_tv.scale = Vector2(SCALE, SCALE)
-	_tv.size = _tv.texture.get_size()
-	_tv.pivot_offset = Vector2(_tv.size.x / 2, _tv.size.y)
-	# el pivote está abajo en el centro: la escala crece hacia arriba desde ahí
-	var tv_pos := Vector2(320 - _tv.size.x / 2.0, 208 - _tv.size.y)
-	_tv.position = tv_pos - Vector2(0, 200)
-	add_child(_tv)
+	var origin := (Vector2(320, 166) - LOGO_SIZE / 2).round()
+	for i in LETTERS.size():
+		var l := TextureRect.new()
+		l.texture = load(ART + "logo_%02d.png" % i)
+		l.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		l.size = l.texture.get_size()
+		l.pivot_offset = (l.size / 2).round()
+		l.position = origin + LETTERS[i]
+		l.visible = false
+		add_child(l)
+		_letters.append(l)
+		_homes.append(l.position)
 
-	# línea de encendido sobre la pantalla (coordenadas de la textura)
-	_screen_glow = ColorRect.new()
-	_screen_glow.color = Palette.SKY
-	_screen_glow.position = Vector2(9, 24)
-	_screen_glow.size = Vector2(23, 1)
-	_screen_glow.scale = Vector2(0, 1)
-	_screen_glow.pivot_offset = Vector2(11.5, 0.5)
-	_tv.add_child(_screen_glow)
-
-	var word := TextureRect.new()
-	word.texture = load(ART + "wordmark.png")
-	word.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	word.scale = Vector2(2, 2)
-	word.size = word.texture.get_size()
-	word.position = Vector2(320 - word.size.x, 228).round()
-	add_child(word)
-	# el rótulo se destapa de izquierda a derecha con una cortina
-	var cover := ColorRect.new()
-	cover.color = Palette.INK
-	cover.position = word.position - Vector2(2, 2)
-	cover.size = word.size * 2 + Vector2(4, 4)
-	add_child(cover)
-
-	var sub := UI.text("PRESENTA", Palette.STONE)
+	var sub := UI.text("PRESENTA", Palette.INK)
+	# sobre blanco, sin la sombra ni el contorno del tema
+	sub.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	sub.add_theme_constant_override("outline_size", 0)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 278)
+	sub.position = Vector2(0, origin.y + LOGO_SIZE.y + 18)
 	sub.size = Vector2(640, 20)
 	sub.modulate.a = 0.0
 	add_child(sub)
 
 	var tw := create_tween()
-	tw.tween_interval(0.25)
-	# cae y rebota aplastándose
-	tw.tween_property(_tv, "position", tv_pos, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func(): Audio.play_sfx("deal", -2.0, 0.7))
-	tw.tween_property(_tv, "scale", Vector2(SCALE * 1.15, SCALE * 0.8), 0.06)
-	tw.tween_property(_tv, "scale", Vector2(SCALE, SCALE), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# encendido CRT: línea que se abre y luego la cara
-	tw.tween_interval(0.15)
-	tw.tween_callback(func(): Audio.play_sfx("woosh", -6.0, 1.4))
-	tw.tween_property(_screen_glow, "scale", Vector2(1, 1), 0.12)
-	tw.tween_property(_screen_glow, "scale", Vector2(1, 19), 0.08)
-	tw.tween_callback(func():
-		_tv.texture = load(ART + "tv_on.png")
-		_screen_glow.visible = false)
-	# rótulo
-	tw.tween_property(cover, "position:x", cover.position.x + cover.size.x, 0.45).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_callback(func(): Audio.play_sfx("wow", -6.0)).set_delay(0.05)
-	tw.tween_property(sub, "modulate:a", 1.0, 0.3)
-	# un guiño: la tele parpadea un instante
+	tw.tween_interval(0.4)
+	for i in _letters.size():
+		tw.tween_callback(_pop.bind(i))
+		tw.tween_interval(STEP)
 	tw.tween_interval(0.35)
-	tw.tween_callback(func(): _tv.texture = load(ART + "tv_off.png"))
-	tw.tween_interval(0.07)
-	tw.tween_callback(func(): _tv.texture = load(ART + "tv_on.png"))
-	tw.tween_interval(1.1)
+	tw.tween_property(sub, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(1.4)
 	tw.tween_callback(_finish)
+
+
+## Una letra entra de golpe: grande, se encoge con rebote y empieza a temblar.
+func _pop(i: int) -> void:
+	var l := _letters[i]
+	l.visible = true
+	l.scale = Vector2(1.7, 1.7)
+	l.rotation = randf_range(-0.25, 0.25)
+	var tw := l.create_tween().set_parallel()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "rotation", 0.0, 0.18)
+	tw.chain().tween_callback(func(): _shown = maxi(_shown, i + 1))
+	Audio.play_sfx("deal", -8.0, 0.9 + i * 0.05)
+
+
+func _process(delta: float) -> void:
+	_jitter_t += delta
+	if _jitter_t < 1.0 / JITTER_FPS:
+		return
+	_jitter_t = 0.0
+	for i in _shown:
+		var l := _letters[i]
+		l.position = _homes[i] + Vector2(randi_range(-1, 1), randi_range(-1, 1))
+		l.rotation = randf_range(-0.03, 0.03)
 
 
 func _finish() -> void:
