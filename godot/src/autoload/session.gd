@@ -55,7 +55,20 @@ func start_arcade() -> void:
 	Scenes.go("res://scenes/game/game_screen.tscn")
 
 
+## Galería dev: partida Zen que se juega sola (todas las parejas seguidas,
+## combo máximo) y vuelve a empezar. Clic derecho vuelve a la galería.
+var autoplay := false
+
+
+func start_autoplay() -> void:
+	autoplay = true
+	mode = Mode.ZEN
+	zen = {"boards": 0, "pairs": 0, "attempts": 0, "best_combo": 0, "seed": randi()}
+	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
 func start_zen() -> void:
+	autoplay = false
 	mode = Mode.ZEN
 	zen = {"boards": 0, "pairs": 0, "attempts": 0, "best_combo": 0, "seed": randi()}
 	Scenes.go("res://scenes/game/game_screen.tscn")
@@ -164,6 +177,11 @@ func play_run_board() -> void:
 
 
 func show_summary(data: Dictionary) -> void:
+	if autoplay:
+		# terminar la partida automática vuelve a la galería sin resumen
+		autoplay = false
+		Scenes.go("res://scenes/dev/art_gallery.tscn")
+		return
 	result = data
 	var kind: String = data.get("kind", "")
 	if kind in ["arcade", "run"] and data.get("score", 0) > records[kind]:
@@ -176,6 +194,7 @@ func show_summary(data: Dictionary) -> void:
 
 
 func to_menu() -> void:
+	autoplay = false
 	Scenes.go("res://scenes/main_menu.tscn")
 
 

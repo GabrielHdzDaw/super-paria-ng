@@ -268,6 +268,8 @@ func _deal() -> void:
 	tick_timer.start()
 	_refresh_hud()
 	_tut("start")
+	if Session.autoplay:
+		_autoplay()
 
 
 func _boss_intro() -> void:
@@ -306,7 +308,37 @@ func _boss_intro() -> void:
 
 
 func _on_card_pressed(i: int) -> void:
+	if Session.autoplay:
+		return
 	engine.flip(i)
+
+
+## Galería dev: encuentra todas las parejas seguidas (combo máximo). Al
+## limpiar la mesa, Zen reparte otra y esto vuelve a empezar.
+func _autoplay() -> void:
+	var e := engine
+	while is_inside_tree() and e == engine and e.status == GameEngine.Status.PLAYING:
+		var hidden := e.hidden_indices()
+		if hidden.size() < 2:
+			break
+		var a: int = hidden[0]
+		var b := -1
+		for x in hidden:
+			if x != a and e.is_pair(e.cards[a], e.cards[x]):
+				b = x
+				break
+		if b < 0:
+			break
+		await get_tree().create_timer(0.35, false).timeout
+		if e != engine:
+			return
+		e.flip(a)
+		await get_tree().create_timer(0.3, false).timeout
+		if e != engine:
+			return
+		e.flip(b)
+		# deja respirar a los textos de combo grandes
+		await get_tree().create_timer(0.35 + 0.12 * e.combo, false).timeout
 
 
 func _on_tick() -> void:
@@ -721,6 +753,11 @@ func _finish_zen() -> void:
 
 ## Clic derecho (o Esc): pausa / continuar.
 func _input(event: InputEvent) -> void:
+	if Session.autoplay and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		Session.autoplay = false
+		Scenes.go("res://scenes/dev/art_gallery.tscn")
+		return
 	if event.is_action_pressed("ui_cancel") and not _ending:
 		get_viewport().set_input_as_handled()
 		_toggle_pause()

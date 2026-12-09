@@ -245,6 +245,10 @@ func _tour() -> void:
 
 	await _show("res://scenes/dev/art_gallery.tscn")
 	await _shot("15_gallery", 0.6)
+	load("res://scenes/dev/art_gallery.gd").page = 1
+	await _show("res://scenes/dev/art_gallery.tscn")
+	await _shot("15b_gallery_editions", 1.0)
+	load("res://scenes/dev/art_gallery.gd").page = 0
 
 	Session.settings["crt"] = true
 	Session.apply_settings()

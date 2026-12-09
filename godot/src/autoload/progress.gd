@@ -37,11 +37,16 @@ func is_unlocked(id: String) -> bool:
 
 
 func add(stat: String, n := 1) -> void:
+	# la partida automática de la galería dev no cuenta para el progreso
+	if Session.autoplay:
+		return
 	stats[stat] = stats.get(stat, 0) + n
 	_check()
 
 
 func record_max(stat: String, value: int) -> void:
+	if Session.autoplay:
+		return
 	if value > stats.get(stat, 0):
 		stats[stat] = value
 		_check()
