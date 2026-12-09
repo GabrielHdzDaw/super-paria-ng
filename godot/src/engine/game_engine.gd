@@ -61,6 +61,9 @@ var chip_log: Array[Dictionary] = []
 var broken_cards: Array[CardData] = []
 
 var pair_mode := "same"
+## Entradas del host en orden ("s" start, "f" flip, "t" tick, "h" hide_miss):
+## con la misma semilla reproducen la mesa exacta (ver Replay).
+var inputs: Array = []
 var modifiers: Array[GameModifier] = []
 var rng: SeededRng
 
@@ -120,6 +123,7 @@ func is_pair(a: CardData, b: CardData) -> bool:
 
 
 func start() -> void:
+	inputs.append("s")
 	status = Status.PLAYING
 	locked = false
 	_emit("start", {})
@@ -136,6 +140,7 @@ func can_flip(i: int) -> bool:
 func flip(i: int) -> bool:
 	if not can_flip(i):
 		return false
+	inputs.append(i)
 	face_up[i] = true
 	seen[i] = true
 	_emit("flip", {"index": i})
@@ -206,6 +211,7 @@ func _on_miss() -> void:
 func hide_miss() -> void:
 	if first == -1 or second == -1:
 		return
+	inputs.append("h")
 	face_up[first] = false
 	face_up[second] = false
 	var a := first
@@ -225,6 +231,7 @@ func hide_miss() -> void:
 func tick(seconds := 1.0) -> void:
 	if status != Status.PLAYING:
 		return
+	inputs.append("t")
 	ticks += 1
 	for m in modifiers:
 		m.on_tick(self)

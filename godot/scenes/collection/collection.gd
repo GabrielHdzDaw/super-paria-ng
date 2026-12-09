@@ -3,6 +3,7 @@ extends Control
 ## por desbloquear y cuánto llevas.
 
 var tab := "jokers"
+var board_idx := 0
 var _root: Control
 var _info_title: Label
 var _info_desc: Label
@@ -42,7 +43,7 @@ func _rebuild() -> void:
 	for id in Catalog.UNLOCKS:
 		if Progress.is_unlocked(id):
 			got += 1
-	var c := UI.text("DESBLOQUEADO %d/%d" % [got, total], Palette.MINT)
+	var c := UI.text(tr("DESBLOQUEADO %d/%d") % [got, total], Palette.MINT)
 	c.custom_minimum_size = Vector2(130, 0)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(c)
@@ -51,7 +52,7 @@ func _rebuild() -> void:
 	tabs.position = Vector2(28, 58)
 	tabs.add_theme_constant_override("separation", 4)
 	_root.add_child(tabs)
-	for pair in [["jokers", "COMODINES"], ["cards", "CARTAS"], ["decks", "MAZOS"], ["buffs", "MEJORAS"], ["bosses", "JEFES"], ["history", "HISTORIAL"]]:
+	for pair in [["jokers", "COMODINES"], ["cards", "CARTAS"], ["decks", "MAZOS"], ["buffs", "MEJORAS"], ["bosses", "JEFES"], ["achievements", "LOGROS"], ["ranking", "RANKING"], ["history", "HISTORIAL"]]:
 		var b := UI.button(pair[1], func(): tab = pair[0]; _rebuild())
 		b.toggle_mode = true
 		b.button_pressed = tab == pair[0]
@@ -85,6 +86,12 @@ func _rebuild() -> void:
 		"history":
 			grid.columns = 1
 			_build_history(grid)
+		"achievements":
+			grid.columns = 3
+			_build_achievements(grid)
+		"ranking":
+			grid.columns = 1
+			_build_ranking(grid)
 		"decks":
 			grid.columns = 4
 			for id in Catalog.DECKS:
@@ -153,7 +160,7 @@ func _rebuild() -> void:
 	info.add_child(_bar)
 
 	var st := Progress.stats
-	var foot := UI.text("RUNS GANADAS %d   JEFES %d   MEJOR COMBO x%d   COMBOS %d" % [st["runs_won"], st["bosses_beaten"], st["max_combo"], st["combos_closed"]], Palette.STONE)
+	var foot := UI.text(tr("RUNS GANADAS %d   JEFES %d   MEJOR COMBO x%d   COMBOS %d") % [st["runs_won"], st["bosses_beaten"], st["max_combo"], st["combos_closed"]], Palette.STONE)
 	foot.position = Vector2(300, 30)
 	_root.add_child(foot)
 	var back := UI.button("VOLVER", Session.to_menu)
@@ -161,25 +168,97 @@ func _rebuild() -> void:
 	_root.add_child(back)
 
 
+func _build_achievements(grid: GridContainer) -> void:
+	grid.add_theme_constant_override("h_separation", 10)
+	for id in Catalog.ACHIEVEMENTS:
+		var a: Dictionary = Catalog.ACHIEVEMENTS[id]
+		var got := Progress.achievements.has(id)
+		var box := VBoxContainer.new()
+		box.custom_minimum_size = Vector2(180, 0)
+		box.add_theme_constant_override("separation", 0)
+		box.add_child(UI.text(("★ " if got else "· ") + tr(a["name"]).to_upper(), Palette.GOLD if got else Palette.STONE))
+		var d := UI.text(tr(a["desc"]), Palette.PARCHMENT if got else Palette.DUSK)
+		box.add_child(d)
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(160, 3)
+		bar.show_percentage = false
+		bar.max_value = 1.0
+		bar.value = Progress.achievement_progress(id)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Palette.GOLD if got else Palette.MINT
+		var bgsb := StyleBoxFlat.new()
+		bgsb.bg_color = Palette.INK
+		bar.add_theme_stylebox_override("fill", fill)
+		bar.add_theme_stylebox_override("background", bgsb)
+		box.add_child(bar)
+		grid.add_child(box)
+
+
+func _boards() -> Array:
+	var out := [["daily_" + Session.today(), "DIARIA DE HOY"]]
+	for i in RoguelikeRun.MAX_ASCENSION + 1:
+		out.append(["ascension_%d" % i, tr("ASCENSION %d") % i])
+	out.append(["endless", "MODO INFINITO"])
+	return out
+
+
+func _build_ranking(grid: GridContainer) -> void:
+	var boards := _boards()
+	board_idx = posmod(board_idx, boards.size())
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	grid.add_child(head)
+	head.add_child(UI.button("<", func(): board_idx -= 1; _rebuild()))
+	var t := UI.title(boards[board_idx][1], 20, Palette.GOLD)
+	t.custom_minimum_size = Vector2(160, 0)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(t)
+	head.add_child(UI.button(">", func(): board_idx += 1; _rebuild()))
+	head.add_child(UI.text("  " + ("STEAM" if Platform.backend() == "steam" else tr("LOCAL (SIN STEAM)")), Palette.STONE))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 1)
+	grid.add_child(list)
+	list.add_child(UI.text("CARGANDO...", Palette.STONE))
+	var board: String = boards[board_idx][0]
+	Platform.leaderboard_loaded.connect(func(b: String, entries: Array):
+		if b != board or not is_instance_valid(list):
+			return
+		for c in list.get_children():
+			c.queue_free()
+		if entries.is_empty():
+			list.add_child(UI.text("TODAVIA NO HAY PUNTUACIONES. SOLO CUENTAN LAS RUNS VERIFICADAS.", Palette.STONE))
+		var n := 1
+		for e in entries:
+			var row := HBoxContainer.new()
+			var cells := [["%d." % e.get("rank", n), 30, Palette.STONE], [tr(str(e.get("name", "?"))).to_upper(), 200, Palette.CREAM], [str(e["score"]), 90, Palette.GOLD]]
+			for c in cells:
+				var l := UI.text(c[0], c[2])
+				l.custom_minimum_size = Vector2(c[1], 0)
+				row.add_child(l)
+			list.add_child(row)
+			n += 1, CONNECT_ONE_SHOT)
+	Platform.load_board(board)
+
+
 func _build_history(grid: GridContainer) -> void:
 	if Progress.history.is_empty():
 		grid.add_child(UI.text("TODAVIA NO HAS TERMINADO NINGUNA RUN.", Palette.STONE))
 		return
 	var st := Progress.stats
-	grid.add_child(UI.text("ASCENSION MAXIMA A%d   ·   MEJOR ANTE INFINITO %d" % [st["ascension"], st["endless_best_ante"]], Palette.ORCHID))
+	grid.add_child(UI.text(tr("ASCENSION MAXIMA A%d   ·   MEJOR ANTE INFINITO %d") % [st["ascension"], st["endless_best_ante"]], Palette.ORCHID))
 	for h in Progress.history.slice(0, 10):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
-		var res := "GANADA" if h["won"] else "PERDIDA"
+		var res := tr("GANADA") if h["won"] else tr("PERDIDA")
 		if h.get("endless", false):
-			res = "INFINITO A%d" % h["ante"]
+			res = tr("INFINITO A%d") % h["ante"]
 		var col := Palette.MINT if h["won"] or h.get("endless", false) else Palette.PINK
 		var cells := [
 			[h["date"], 70, Palette.STONE],
-			[("DIARIA " if h.get("daily", false) else "") + Catalog.DECKS.get(h["deck"], {"name": "?"})["name"].to_upper() + " A%d" % h["ascension"], 110, Palette.PARCHMENT],
+			[(tr("DIARIA ") if h.get("daily", false) else "") + tr(Catalog.DECKS.get(h["deck"], {"name": "?"})["name"]).to_upper() + " A%d" % h["ascension"], 110, Palette.PARCHMENT],
 			[res, 80, col],
-			["%d PTS" % h["score"], 70, Palette.GOLD],
-			["%d MESAS" % h["boards"], 56, Palette.CREAM],
+			[tr("%d PTS") % h["score"], 70, Palette.GOLD],
+			[tr("%d MESAS") % h["boards"], 56, Palette.CREAM],
 		]
 		for c in cells:
 			var l := UI.text(c[0], c[2])
@@ -191,7 +270,7 @@ func _build_history(grid: GridContainer) -> void:
 			if Catalog.JOKERS.has(j):
 				names.append(Catalog.JOKERS[j]["name"])
 		var again := UI.button("REPETIR", Session.start_run.bind(h["seed"], h["deck"], mini(h["ascension"], st["ascension"])))
-		again.tooltip_text = "Semilla %d\nComodines: %s" % [h["seed"], ", ".join(names) if not names.is_empty() else "ninguno"]
+		again.tooltip_text = tr("Semilla %d\nComodines: %s") % [h["seed"], ", ".join(names) if not names.is_empty() else tr("ninguno")]
 		row.add_child(again)
 		grid.add_child(row)
 
@@ -209,31 +288,31 @@ func _show_info(kind: String, id: String) -> void:
 			data = Catalog.BOSSES[id]
 		"deck":
 			data = Catalog.DECKS[id]
-	_info_title.text = data["name"].to_upper()
-	_info_desc.text = data["desc"]
+	_info_title.text = tr(data["name"]).to_upper()
+	_info_desc.text = tr(data["desc"])
 	if kind == "joker":
 		_info_title.label_settings.font_color = Palette.RARITY[data["rarity"]]
 		if data["tag"] == "leyenda":
-			_info_desc.text += "  (LEGENDARIO: SOLO UNO POR RUN)"
+			_info_desc.text += tr("  (LEGENDARIO: SOLO UNO POR RUN)")
 		else:
-			_info_desc.text += "  (ETIQUETA %s)" % Catalog.TAGS[data["tag"]]["name"].to_upper()
+			_info_desc.text += tr("  (ETIQUETA %s)") % Catalog.TAGS[data["tag"]]["name"].to_upper()
 	else:
 		_info_title.label_settings.font_color = Palette.GOLD
 	if Catalog.UNLOCKS.has(id):
 		var u: Dictionary = Catalog.UNLOCKS[id]
 		var have: int = mini(Progress.stats.get(u["stat"], 0), u["goal"])
 		if Progress.is_unlocked(id):
-			_info_unlock.text = "DESBLOQUEADO: " + u["text"]
+			_info_unlock.text = tr("DESBLOQUEADO: ") + tr(u["text"])
 			_info_unlock.add_theme_color_override("font_color", Palette.MINT)
 		else:
-			_info_unlock.text = "%s\n%d / %d" % [u["text"], have, u["goal"]]
+			_info_unlock.text = "%s\n%d / %d" % [tr(u["text"]), have, u["goal"]]
 			_info_unlock.add_theme_color_override("font_color", Palette.PINK)
 			_info_desc.text = "???"
 		_bar.visible = true
 		_bar.max_value = u["goal"]
 		_bar.value = have
 	else:
-		_info_unlock.text = "DISPONIBLE DESDE EL PRINCIPIO" if kind in ["joker", "special", "deck"] else ""
+		_info_unlock.text = tr("DISPONIBLE DESDE EL PRINCIPIO") if kind in ["joker", "special", "deck"] else ""
 		_info_unlock.add_theme_color_override("font_color", Palette.STONE)
 		_bar.visible = false
 	Audio.play_sfx("click", -14.0, 1.3)

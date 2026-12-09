@@ -283,15 +283,15 @@ func _boss_intro() -> void:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(icon)
-	var t := UI.title("JEFE: " + data["name"].to_upper(), 40, Palette.RED, 6)
+	var t := UI.title(tr("JEFE: ") + tr(data["name"]).to_upper(), 40, Palette.RED, 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	var d := UI.text(data["desc"], Palette.CREAM)
+	var d := UI.text(tr(data["desc"]), Palette.CREAM)
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(d)
 	var extra := Session.run.current_boss_extra()
 	if extra != "":
-		var x := UI.text("Y ADEMAS: " + Catalog.BOSSES[extra]["desc"], Palette.PINK)
+		var x := UI.text(tr("Y ADEMAS: ") + tr(Catalog.BOSSES[extra]["desc"]), Palette.PINK)
 		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(x)
 	Audio.play_sfx("woosh")
@@ -366,7 +366,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 		"rearrange":
 			_on_rearrange()
 		"freeze":
-			UI.float_text(fx_layer, "CONGELADO %ds" % d["seconds"], Vector2(330, 40), Palette.SKY)
+			UI.float_text(fx_layer, tr("CONGELADO %ds") % d["seconds"], Vector2(330, 40), Palette.SKY)
 			lbl_time.label_settings.font_color = Palette.SKY
 			Audio.play_sfx("woosh", -4.0, 1.5)
 		"combo_boost":
@@ -464,7 +464,7 @@ func _tut(step: String) -> void:
 	_tut_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
 	_tut_bubble.add_child(v)
-	v.add_child(UI.text("TUTORIAL %d/5" % _tut_seen.size(), Palette.CYAN))
+	v.add_child(UI.text(tr("TUTORIAL %d/5") % _tut_seen.size(), Palette.CYAN))
 	var l := UI.text(TUTORIAL[step], Palette.CREAM)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.custom_minimum_size = Vector2(170, 0)
@@ -540,18 +540,18 @@ func _refresh_hud() -> void:
 		Session.Mode.ARCADE:
 			lbl_left.text = "ARCADE"
 			chips_box.visible = false
-			stats_label.text = "PAREJAS  %d/8\nINTENTOS %d\nPRECISION %d%%" % [engine.pairs, engine.attempts, int(engine.accuracy() * 100)]
+			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.attempts, int(engine.accuracy() * 100)]
 		Session.Mode.ZEN:
-			lbl_left.text = "ZEN · MESA %d" % (Session.zen["boards"] + 1)
+			lbl_left.text = tr("ZEN · MESA %d") % (Session.zen["boards"] + 1)
 			chips_box.visible = false
-			stats_label.text = "PAREJAS  %d\nMESAS    %d" % [Session.zen["pairs"] + engine.pairs, Session.zen["boards"]]
+			stats_label.text = tr("PAREJAS  %d\nMESAS    %d") % [Session.zen["pairs"] + engine.pairs, Session.zen["boards"]]
 		Session.Mode.RUN:
 			var run := Session.run
 			if run.is_boss_next():
-				lbl_left.text = "ANTE %d · %s" % [run.ante, Catalog.BOSSES[run.current_boss()]["name"].to_upper()]
+				lbl_left.text = "ANTE %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
 				lbl_left.label_settings.font_color = Palette.RED
 			else:
-				lbl_left.text = "ANTE %d · MESA %d/2" % [run.ante, run.board_in_ante]
+				lbl_left.text = tr("ANTE %d · MESA %d/2") % [run.ante, run.board_in_ante]
 			lbl_chips.text = str(run.chips + engine.chips_earned)
 	if engine.timed:
 		var t := int(ceil(engine.time_left))
@@ -614,7 +614,7 @@ func _end(won: bool) -> void:
 			Progress.add("flawless_boards")
 		Audio.play_sfx("applause", -6.0)
 		UI.burst(fx_layer, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
-		var t := UI.title("¡LIMPIO!" if Session.mode != Session.Mode.ZEN else "MESA %d" % (Session.zen["boards"] + 1), 40, Palette.GOLD, 6)
+		var t := UI.title(tr("¡LIMPIO!") if Session.mode != Session.Mode.ZEN else tr("MESA %d") % (Session.zen["boards"] + 1), 40, Palette.GOLD, 6)
 		_center_banner(t)
 		await get_tree().create_timer(1.3, false).timeout
 		t.queue_free()

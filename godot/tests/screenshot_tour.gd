@@ -10,6 +10,9 @@ func _ready() -> void:
 	if OS.has_environment("SHOTS_DIR"):
 		out_dir = OS.get_environment("SHOTS_DIR")
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	if OS.has_environment("SHOTS_LOCALE"):
+		Session.settings["locale"] = OS.get_environment("SHOTS_LOCALE")
+		Session.apply_settings()
 	await _tour()
 	get_tree().quit()
 
@@ -213,6 +216,16 @@ func _tour() -> void:
 	current.tab = "history"
 	current._rebuild()
 	await _shot("14c_collection_history", 0.5)
+	Progress.add("runs_won")
+	current.tab = "achievements"
+	current._rebuild()
+	await _shot("14d_achievements", 1.0)
+	Platform.submit("ascension_0", 123456)
+	Platform.submit("ascension_0", 98000)
+	current.tab = "ranking"
+	current.board_idx = 1
+	current._rebuild()
+	await _shot("14e_ranking", 0.5)
 
 	await _show("res://scenes/dev/art_gallery.tscn")
 	await _shot("15_gallery", 0.6)

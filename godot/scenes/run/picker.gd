@@ -20,10 +20,10 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 8)
 	v.custom_minimum_size = Vector2(420, 0)
 	panel.add_child(v)
-	var t := UI.title("ELIGE UNA MEJORA" if buff else "ELIGE UN COMODIN", 40, Palette.GOLD, 6)
+	var t := UI.title(tr("ELIGE UNA MEJORA") if buff else tr("ELIGE UN COMODIN"), 40, Palette.GOLD, 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var sub := UI.text("JEFE DERROTADO: LA MEJORA ES PERMANENTE" if buff else "GRATIS. O SALTA Y COBRA +2 FICHAS.", Palette.PARCHMENT)
+	var sub := UI.text(tr("JEFE DERROTADO: LA MEJORA ES PERMANENTE") if buff else tr("GRATIS. O SALTA Y COBRA +2 FICHAS."), Palette.PARCHMENT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 
@@ -45,10 +45,10 @@ func _ready() -> void:
 		holder.add_child(jv)
 		col.add_child(holder)
 		var data: Dictionary = Catalog.BUFFS[id] if buff else Catalog.JOKERS[id]
-		var name := UI.text(data["name"].to_upper(), Palette.GOLD if buff else Palette.RARITY[data["rarity"]])
+		var name := UI.text(tr(data["name"]).to_upper(), Palette.GOLD if buff else Palette.RARITY[data["rarity"]])
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(name)
-		var desc := UI.text(data["desc"], Palette.CREAM)
+		var desc := UI.text(tr(data["desc"]), Palette.CREAM)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD
 		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		desc.custom_minimum_size = Vector2(120, 30)
@@ -89,7 +89,7 @@ func _tag_label(id: String) -> Label:
 		l = UI.text("LEGENDARIO · SOLO UNO", Palette.GOLD)
 	else:
 		var have: int = Catalog.tag_counts(run.jokers).get(tag, 0)
-		l = UI.text("%s %d/%d" % [Catalog.TAGS[tag]["name"].to_upper(), mini(have + 1, Catalog.SET_SIZE), Catalog.SET_SIZE],
+		l = UI.text("%s %d/%d" % [tr(Catalog.TAGS[tag]["name"]).to_upper(), mini(have + 1, Catalog.SET_SIZE), Catalog.SET_SIZE],
 			Palette.MINT if have + 1 >= Catalog.SET_SIZE else Palette.CYAN)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l

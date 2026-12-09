@@ -43,10 +43,10 @@ func _rebuild() -> void:
 	head.add_theme_constant_override("separation", 16)
 	_root.add_child(head)
 	if run.endless:
-		head.add_child(UI.title("ANTE %d · INFINITO" % run.ante, 20, Palette.MAGENTA))
+		head.add_child(UI.title(tr("ANTE %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
 	else:
 		head.add_child(UI.title("ANTE %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
-		head.add_child(UI.title("MESA %d/%d" % [run.board_number(), run.max_antes * RoguelikeRun.BOARDS_PER_ANTE], 20, Palette.CREAM))
+		head.add_child(UI.title(tr("MESA %d/%d") % [run.board_number(), run.max_antes * RoguelikeRun.BOARDS_PER_ANTE], 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))
 	if run.ascension > 0:
@@ -75,21 +75,21 @@ func _rebuild() -> void:
 		next.add_child(_icon(load("res://assets/art/placeholder/bosses/%s.png" % boss), 0))
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 0)
-		v.add_child(UI.title("PROXIMA: JEFE " + Catalog.BOSSES[boss]["name"].to_upper(), 20, Palette.RED))
-		var desc: String = Catalog.BOSSES[boss]["desc"]
+		v.add_child(UI.title(tr("PROXIMA: JEFE ") + tr(Catalog.BOSSES[boss]["name"]).to_upper(), 20, Palette.RED))
+		var desc: String = tr(Catalog.BOSSES[boss]["desc"])
 		var extra := run.current_boss_extra()
 		if extra != "":
-			desc += "  + " + Catalog.BOSSES[extra]["name"].to_upper()
+			desc += "  + " + tr(Catalog.BOSSES[extra]["name"]).to_upper()
 		var dl := UI.text(desc, Palette.PINK)
 		if extra != "":
-			dl.tooltip_text = "%s: %s" % [Catalog.BOSSES[extra]["name"].to_upper(), Catalog.BOSSES[extra]["desc"]]
+			dl.tooltip_text = "%s: %s" % [tr(Catalog.BOSSES[extra]["name"]).to_upper(), tr(Catalog.BOSSES[extra]["desc"])]
 			dl.mouse_filter = Control.MOUSE_FILTER_PASS
 		v.add_child(dl)
 		next.add_child(v)
 	else:
-		next.add_child(UI.title("PROXIMA: MESA %d DEL ANTE %d" % [run.board_in_ante, run.ante], 20, Palette.CREAM))
-		var boss_hint := UI.text("   JEFE DEL ANTE: " + Catalog.BOSSES[run.current_boss()]["name"].to_upper(), Palette.STONE)
-		boss_hint.tooltip_text = Catalog.BOSSES[run.current_boss()]["desc"]
+		next.add_child(UI.title(tr("PROXIMA: MESA %d DEL ANTE %d") % [run.board_in_ante, run.ante], 20, Palette.CREAM))
+		var boss_hint := UI.text(tr("   JEFE DEL ANTE: ") + tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper(), Palette.STONE)
+		boss_hint.tooltip_text = tr(Catalog.BOSSES[run.current_boss()]["desc"])
 		boss_hint.mouse_filter = Control.MOUSE_FILTER_PASS
 		boss_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		next.add_child(boss_hint)
@@ -105,24 +105,24 @@ func _rebuild() -> void:
 		var total := 0
 		for e in run.last_breakdown:
 			var row := HBoxContainer.new()
-			var l := UI.text(e["label"].to_upper())
+			var l := UI.text(tr(e["label"]).to_upper())
 			l.custom_minimum_size = Vector2(104, 0)
 			l.clip_text = true
 			row.add_child(l)
 			row.add_child(UI.text("+%d" % e["chips"], Palette.GOLD))
 			side.add_child(row)
 			total += e["chips"]
-		side.add_child(UI.text("TOTAL      +%d" % total, Palette.GOLD))
+		side.add_child(UI.text(tr("TOTAL      +%d") % total, Palette.GOLD))
 	side.add_child(UI.text(" ", Palette.CREAM))
-	side.add_child(UI.text("MAZO %s: %d" % [Catalog.DECKS[run.deck_id]["name"].to_upper(), run.deck.size()], Palette.PARCHMENT))
-	side.add_child(UI.text("COMODINES: %d/%d" % [run.jokers.size(), run.slots()], Palette.PARCHMENT))
-	side.add_child(UI.text("PUNTOS: %d" % run.score, Palette.PARCHMENT))
+	side.add_child(UI.text(tr("MAZO %s: %d") % [tr(Catalog.DECKS[run.deck_id]["name"]).to_upper(), run.deck.size()], Palette.PARCHMENT))
+	side.add_child(UI.text(tr("COMODINES: %d/%d") % [run.jokers.size(), run.slots()], Palette.PARCHMENT))
+	side.add_child(UI.text(tr("PUNTOS: %d") % run.score, Palette.PARCHMENT))
 	# progreso de sets por etiqueta
 	var counts := Catalog.tag_counts(run.jokers)
 	for tag in counts:
 		var full: bool = counts[tag] >= Catalog.SET_SIZE
-		var l := UI.text("SET %s %d/%d" % [Catalog.TAGS[tag]["name"].to_upper(), mini(counts[tag], Catalog.SET_SIZE), Catalog.SET_SIZE], Palette.MINT if full else Palette.CYAN)
-		l.tooltip_text = Catalog.TAGS[tag]["bonus"]
+		var l := UI.text(tr("SET %s %d/%d") % [tr(Catalog.TAGS[tag]["name"]).to_upper(), mini(counts[tag], Catalog.SET_SIZE), Catalog.SET_SIZE], Palette.MINT if full else Palette.CYAN)
+		l.tooltip_text = tr(Catalog.TAGS[tag]["bonus"])
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		side.add_child(l)
 
@@ -162,15 +162,15 @@ func _rebuild() -> void:
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
-	var play := UI.button("LUCHAR CONTRA EL JEFE" if run.is_boss_next() else "JUGAR MESA %d" % run.board_number(), Session.play_run_board)
+	var play := UI.button(tr("LUCHAR CONTRA EL JEFE") if run.is_boss_next() else tr("JUGAR MESA %d") % run.board_number(), Session.play_run_board)
 	play.custom_minimum_size = Vector2(170, 0)
 	foot.add_child(play)
 
 
-static func _ascension_text(level: int) -> String:
+func _ascension_text(level: int) -> String:
 	var lines := []
 	for i in range(1, level + 1):
-		lines.append("A%d: %s" % [i, Catalog.ASCENSION[i]])
+		lines.append("A%d: %s" % [i, tr(Catalog.ASCENSION[i])])
 	return "\n".join(lines)
 
 
@@ -246,21 +246,21 @@ func _build_shop() -> void:
 		var label: String
 		if item["kind"] == "edition":
 			info = Catalog.EDITIONS[item["edition"]]
-			label = "%s %s" % [info["name"].to_upper(), (item["card"] as CardData).pretty()]
+			label = "%s %s" % [tr(info["name"]).to_upper(), (item["card"] as CardData).pretty()]
 		else:
 			info = Catalog.SPECIAL_CARDS[item["special"]]
-			label = ("NUEVA " if item["kind"] == "new" else "MEJORA ") + info["name"].to_upper()
+			label = (tr("NUEVA ") if item["kind"] == "new" else tr("MEJORA ")) + tr(info["name"]).to_upper()
 		var name := UI.text(label, Palette.ORCHID if item["kind"] == "edition" else Palette.CYAN)
 		_wrap(name)
 		col.add_child(name)
-		var desc := UI.text(info["desc"], Palette.PARCHMENT)
+		var desc := UI.text(tr(info["desc"]), Palette.PARCHMENT)
 		_wrap(desc)
 		col.add_child(desc)
 		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
 		row.add_child(col)
 		i += 1
 	if run.discount() > 0:
-		var d := UI.text("DESCUENTO -%d%%" % int(run.discount() * 100), Palette.MINT)
+		var d := UI.text(tr("DESCUENTO -%d%%") % int(run.discount() * 100), Palette.MINT)
 		d.position = Vector2(0, 186)
 		_content.add_child(d)
 
@@ -288,13 +288,13 @@ func _wrap(l: Label) -> void:
 func _shop_button(item: Dictionary, price: int, buy: Callable, blocked: bool) -> Button:
 	if item["sold"]:
 		var b := Button.new()
-		b.text = "VENDIDO"
+		b.text = tr("VENDIDO")
 		b.disabled = true
 		return b
 	var b := _price_button("", price, func(): _buy(buy.call()))
 	if blocked:
 		b.disabled = true
-		b.tooltip_text = "Sin huecos de comodín"
+		b.tooltip_text = tr("Sin huecos de comodín")
 	return b
 
 
@@ -304,9 +304,9 @@ func _build_deck() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	_content.add_child(v)
-	var msg := "CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS." % [run.burn_price(), RoguelikeRun.MIN_DECK]
+	var msg := tr("CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.") % [run.burn_price(), RoguelikeRun.MIN_DECK]
 	if _burn_target:
-		msg = "CLIC OTRA VEZ EN %s PARA QUEMARLA" % _burn_target.key()
+		msg = tr("CLIC OTRA VEZ EN %s PARA QUEMARLA") % _burn_target.key()
 	v.add_child(UI.text(msg, Palette.PARCHMENT))
 	var grid := GridContainer.new()
 	grid.columns = 13
@@ -323,8 +323,8 @@ func _build_deck() -> void:
 	for c: CardData in sorted:
 		var cv := CardView.from_data(c, true)
 		cv.mini = true
-		cv.tooltip_text = c.key() + (" · " + Catalog.SPECIAL_CARDS[c.special]["desc"] if c.special != "" else "") \
-			+ (" · " + Catalog.EDITIONS[c.edition]["name"] + ": " + Catalog.EDITIONS[c.edition]["desc"] if c.edition != "" else "")
+		cv.tooltip_text = c.key() + (" · " + tr(Catalog.SPECIAL_CARDS[c.special]["desc"]) if c.special != "" else "") \
+			+ (" · " + Catalog.EDITIONS[c.edition]["name"] + ": " + tr(Catalog.EDITIONS[c.edition]["desc"]) if c.edition != "" else "")
 		if c == _burn_target:
 			cv.highlight = Palette.RED
 		cv.pressed.connect(_on_deck_card.bind(c))
@@ -350,7 +350,7 @@ func _build_jokers() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	_content.add_child(v)
-	v.add_child(UI.text("TUS COMODINES (%d/%d)" % [run.jokers.size(), run.slots()], Palette.PARCHMENT))
+	v.add_child(UI.text(tr("TUS COMODINES (%d/%d)") % [run.jokers.size(), run.slots()], Palette.PARCHMENT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	v.add_child(row)
@@ -359,10 +359,10 @@ func _build_jokers() -> void:
 		var jv := JokerView.make("joker", id)
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(jv)
-		var n := UI.text(Catalog.JOKERS[id]["name"].to_upper(), Palette.RARITY[Catalog.JOKERS[id]["rarity"]])
+		var n := UI.text(tr(Catalog.JOKERS[id]["name"]).to_upper(), Palette.RARITY[Catalog.JOKERS[id]["rarity"]])
 		_wrap(n)
 		col.add_child(n)
-		var sell := UI.button("VENDER +%d" % run.sell_price(id), func():
+		var sell := UI.button(tr("VENDER +%d") % run.sell_price(id), func():
 			var ok := run.sell_joker(id)
 			if ok:
 				Progress.add("jokers_sold")
@@ -372,13 +372,13 @@ func _build_jokers() -> void:
 	if run.jokers.is_empty():
 		row.add_child(UI.text("TODAVIA NINGUNO. COMPRALOS EN LA TIENDA.", Palette.STONE))
 	var sets := Catalog.active_sets(run.jokers)
-	var set_txt := "SETS (%d DE LA MISMA ETIQUETA): " % Catalog.SET_SIZE
+	var set_txt := tr("SETS (%d DE LA MISMA ETIQUETA): ") % Catalog.SET_SIZE
 	if sets.is_empty():
-		set_txt += "NINGUNO ACTIVO"
+		set_txt += tr("NINGUNO ACTIVO")
 	else:
 		var parts := []
 		for t in sets:
-			parts.append("%s: %s" % [Catalog.TAGS[t]["name"].to_upper(), Catalog.TAGS[t]["bonus"]])
+			parts.append("%s: %s" % [tr(Catalog.TAGS[t]["name"]).to_upper(), tr(Catalog.TAGS[t]["bonus"])])
 		set_txt += " · ".join(parts)
 	var sl := UI.text(set_txt, Palette.MINT if not sets.is_empty() else Palette.STONE)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -390,7 +390,7 @@ func _build_jokers() -> void:
 	v.add_child(brow)
 	for b in run.buffs:
 		var icon := _icon(load("res://assets/art/placeholder/jokers/icons/%s.png" % b), 0)
-		icon.tooltip_text = "%s: %s" % [Catalog.BUFFS[b]["name"].to_upper(), Catalog.BUFFS[b]["desc"]]
+		icon.tooltip_text = "%s: %s" % [tr(Catalog.BUFFS[b]["name"]).to_upper(), tr(Catalog.BUFFS[b]["desc"])]
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
 		brow.add_child(icon)
 	if run.buffs.is_empty():

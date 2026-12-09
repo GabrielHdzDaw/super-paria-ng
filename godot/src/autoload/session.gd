@@ -20,13 +20,28 @@ var result := {}
 var zen := {}
 
 var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
-	"four_color": false, "parallax": true, "flashes": true}
+	"four_color": false, "parallax": true, "flashes": true,
+	"locale": "es" if OS.get_locale_language() == "es" else "en"}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
 
 
 func _ready() -> void:
+	_migrate_user_dir()
 	load_settings()
+
+
+## v0.6 guarda en una carpeta propia (%APPDATA%/SuperParia) para Steam Cloud.
+## Si es la primera vez, trae los guardados de la carpeta antigua de Godot.
+func _migrate_user_dir() -> void:
+	var old := OS.get_data_dir().path_join("Godot/app_userdata/SuperParia")
+	var now := ProjectSettings.globalize_path("user://")
+	if old.simplify_path() == now.simplify_path().trim_suffix("/") or not DirAccess.dir_exists_absolute(old):
+		return
+	for f in ["settings.cfg", "progress.cfg", "progress_demo.cfg", "leaderboards.cfg"]:
+		var src := old.path_join(f)
+		if FileAccess.file_exists(src) and not FileAccess.file_exists("user://" + f):
+			DirAccess.copy_absolute(src, ProjectSettings.globalize_path("user://" + f))
 
 
 func start_arcade() -> void:
@@ -99,14 +114,19 @@ func finish_run(won: bool) -> void:
 		Progress.add("runs_lost")
 	if r.endless:
 		Progress.record_max("endless_best_ante", r.ante)
+	if won and r.stats["misses"] == 0:
+		Progress.add("perfect_runs")
 	if r.daily != "":
 		Progress.set_daily(r.daily, r.score)
+		Progress.add("dailies_played")
+	Platform.submit_run(r, won)
 	var jk: Array = []
 	jk.assign(r.jokers)
 	Progress.record_run({
 		"date": today(), "seed": r.seed_value, "deck": r.deck_id, "ascension": r.ascension,
 		"daily": r.daily != "", "won": won, "endless": r.endless, "ante": r.ante,
 		"boards": r.boards_won, "score": r.score, "jokers": jk, "best_combo": r.stats["best_combo"],
+		"replay": Replay.pack(r.header(), r.actions),
 	})
 	show_summary({
 		"kind": "run", "won": won,
@@ -177,6 +197,7 @@ func save_settings() -> void:
 
 
 func apply_settings() -> void:
+	TranslationServer.set_locale(settings["locale"])
 	_bus("Music", settings["music"])
 	_bus("SFX", settings["sfx"])
 	_bus("Voice", settings["voice"])

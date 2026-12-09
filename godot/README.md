@@ -43,7 +43,7 @@ python3 godot/tools/gen_placeholders.py   # requiere Pillow
 ## Tests
 
 ```bash
-# 476 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
+# 527 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
 godot --headless --path godot -s res://tests/run_tests.gd
 
 # capturas de todas las pantallas en user://shots (o SHOTS_DIR)
@@ -70,11 +70,20 @@ El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la
 - **Accesibilidad** en Opciones: baraja de 4 colores (♦ azul, ♣ verde), parallax y destellos desactivables.
 - **Demo**: exporta el preset "Windows Demo" (característica `demo`) o arranca con `SUPERPARIA_DEMO=1`. Run de 2 antes, sin diaria ni infinito, Ascensión máxima 1, guardado aparte y botón de lista de deseados al final. Cambia `Session.STEAM_URL` cuando haya app id.
 
+## Lanzamiento en Steam (v0.6)
+
+- **Capa `Platform`**: si está instalado GodotSteam usa logros y rankings de Steam; si no, guarda rankings locales. Ver [docs/STEAM.md](docs/STEAM.md).
+- **15 logros** ligados a las estadísticas de `Progress` (pestaña LOGROS en Colección).
+- **Rankings** de la diaria, del modo infinito y de cada Ascensión. Cada run guarda sus decisiones y solo se envía si al repetirla (`Replay.verify`) sale la misma puntuación.
+- **Steam Cloud**: el guardado está en una carpeta propia (`%APPDATA%/SuperParia`) para Auto-Cloud; los guardados antiguos se copian solos.
+- **Mando / Steam Deck**: el stick o la cruceta mueven el puntero, A = clic, B o Start = clic derecho.
+- **Idiomas**: español e inglés (`i18n/strings.csv`, generado por `tools/i18n_en.py`). Se cambia en Opciones.
+
 ## Diferencias con la versión web
 
 - El reloj de Arcade empieza en 90 y arranca cuando acaba la vista previa (antes corría durante el reparto y empezaba en 93).
 - Los fondos de EarthBound se sustituyen por un shader propio con la misma idea (patrón, distorsión por filas, ciclo de paleta), así que no hay nada de la ROM.
-- Login y ranking online quedan para el final; de momento hay récords locales de Arcade y Run.
+- Sin login propio: los rankings van por Steam (o locales sin Steam). El VS online queda para el final.
 - Sin el chivato de depuración que enseñaba las cartas.
 
 ## Plan

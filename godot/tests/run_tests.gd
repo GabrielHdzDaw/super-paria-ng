@@ -732,3 +732,57 @@ func test_demo_two_antes() -> void:
 	eq(run.phase, RoguelikeRun.Phase.WON, "la demo se gana en el ante 2")
 	eq(run.boards_won, 6, "6 mesas")
 	check(not run.go_endless(), "sin modo infinito en la demo")
+
+
+# --- v0.6: Fase 4 --------------------------------------------------------------
+
+## Juega una run entera con fallos, compras y eventos, como lo haría la escena.
+func _play_full_run(seed_value: int) -> RoguelikeRun:
+	var run := RoguelikeRun.new(seed_value)
+	var guard := 0
+	while run.phase != RoguelikeRun.Phase.WON and run.phase != RoguelikeRun.Phase.LOST and guard < 60:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				run.chips += 0
+				run.buy_card(0)
+				run.buy_joker(0)
+				var e := run.start_board()
+				e.start()
+				e.tick()
+				play_miss(e)
+				e.tick()
+				while e.status == GameEngine.Status.PLAYING:
+					play_pair(e)
+					e.tick()
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.pick_joker(run.offer[0]) if run.jokers.size() < run.slots() else run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(0 if run.event_option_ok(0) else 1)
+	return run
+
+
+func test_replay_reproduces_score() -> void:
+	for sd in [3, 17, 2024]:
+		var run := _play_full_run(sd)
+		check(run.actions.size() > 9, "hay registro")
+		var again := Replay.play(run.header(), run.actions)
+		check(again != null, "la repetición encaja (semilla %d)" % sd)
+		if again:
+			eq(again.score, run.score, "misma puntuación (semilla %d)" % sd)
+			eq(again.phase, run.phase, "mismo final")
+		check(Replay.verify(run.header(), run.actions, run.score), "verifica")
+		check(not Replay.verify(run.header(), run.actions, run.score + 1000), "detecta puntuación falsa")
+		var blob := Replay.pack(run.header(), run.actions)
+		var back := Replay.unpack(blob)
+		check(Replay.verify(back["h"], back["a"], run.score), "sobrevive a JSON comprimido")
+
+
+func test_achievements_catalog() -> void:
+	for id in Catalog.ACHIEVEMENTS:
+		var a: Dictionary = Catalog.ACHIEVEMENTS[id]
+		check(a.has("name") and a.has("desc") and a.has("goal"), "logro completo: " + id)
+		check(id == id.to_upper(), "id de Steamworks en mayúsculas: " + id)

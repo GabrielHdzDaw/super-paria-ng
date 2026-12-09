@@ -37,20 +37,20 @@ func _ready() -> void:
 	row.add_child(_box)
 	var ev: Dictionary = Catalog.EVENTS[run.event_id]
 	_box.add_child(UI.text("EVENTO", Palette.STONE))
-	_box.add_child(UI.title(ev["name"].to_upper(), 40, Palette.GOLD, 6))
-	var txt := UI.text(ev["text"], Palette.CREAM)
+	_box.add_child(UI.title(tr(ev["name"]).to_upper(), 40, Palette.GOLD, 6))
+	var txt := UI.text(tr(ev["text"]), Palette.CREAM)
 	txt.autowrap_mode = TextServer.AUTOWRAP_WORD
 	txt.custom_minimum_size = Vector2(300, 0)
 	_box.add_child(txt)
 	var i := 0
 	for opt in ev["options"]:
-		var b := UI.button("%s  ·  %s" % [opt[0].to_upper(), opt[1]], _choose.bind(i))
+		var b := UI.button("%s  ·  %s" % [tr(opt[0]).to_upper(), tr(opt[1])], _choose.bind(i))
 		b.disabled = not run.event_option_ok(i)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_box.add_child(b)
 		UI.pop_in(b, 0.1 * (i + 1))
 		i += 1
-	var info := UI.text("FICHAS %d   TIEMPO %d s   COMODINES %d/%d" % [run.chips, int(run.carried_time), run.jokers.size(), run.slots()], Palette.PARCHMENT)
+	var info := UI.text(tr("FICHAS %d   TIEMPO %d s   COMODINES %d/%d") % [run.chips, int(run.carried_time), run.jokers.size(), run.slots()], Palette.PARCHMENT)
 	_box.add_child(info)
 	UI.pop_in(panel)
 

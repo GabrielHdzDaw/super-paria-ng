@@ -24,9 +24,9 @@ static func make(p_kind: String, p_id: String) -> JokerView:
 	v.kind = p_kind
 	v.id = p_id
 	var data: Dictionary = Catalog.JOKERS[p_id] if p_kind == "joker" else Catalog.BUFFS[p_id]
-	v.tooltip_text = "%s\n%s" % [data["name"].to_upper(), data["desc"]]
+	v.tooltip_text = "%s\n%s" % [TranslationServer.translate(data["name"]).to_upper(), TranslationServer.translate(data["desc"])]
 	if p_kind == "joker":
-		v.tooltip_text += "\n" + Catalog.TAGS[data["tag"]]["name"].to_upper()
+		v.tooltip_text += "\n" + TranslationServer.translate(Catalog.TAGS[data["tag"]]["name"]).to_upper()
 	if p_kind == "joker":
 		v._frame_tex = load(ART + "jokers/joker_%s.png" % data["rarity"])
 	else:
@@ -43,7 +43,7 @@ static func make_locked(p_id: String) -> JokerView:
 	v.floating = false
 	var u: Dictionary = Catalog.UNLOCKS[p_id]
 	var have: int = Progress.stats.get(u["stat"], 0)
-	v.tooltip_text = "BLOQUEADO\n%s (%d/%d)" % [u["text"], mini(have, u["goal"]), u["goal"]]
+	v.tooltip_text = TranslationServer.translate("BLOQUEADO") + "\n%s (%d/%d)" % [TranslationServer.translate(u["text"]), mini(have, u["goal"]), u["goal"]]
 	v._frame_tex = load(ART + "jokers/locked.png")
 	return v
 
@@ -97,5 +97,5 @@ func _make_custom_tooltip(for_text: String) -> Object:
 		d.custom_minimum_size = Vector2(140, 0)
 		v.add_child(d)
 	if lines.size() > 2:
-		v.add_child(UI.text("ETIQUETA: " + lines[2], Palette.CYAN))
+		v.add_child(UI.text(tr("ETIQUETA: ") + lines[2], Palette.CYAN))
 	return p

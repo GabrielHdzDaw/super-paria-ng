@@ -33,15 +33,15 @@ func _ready() -> void:
 	var title := ""
 	match r.get("kind", "arcade"):
 		"arcade":
-			title = "PUNTUACION" if won else "TIME UP!"
+			title = tr("PUNTUACION") if won else "TIME UP!"
 		"run":
-			title = "RUN GANADA!" if won else ("FIN DEL INFINITO" if r.get("endless", false) else "RUN PERDIDA")
+			title = tr("RUN GANADA!") if won else (tr("FIN DEL INFINITO") if r.get("endless", false) else tr("RUN PERDIDA"))
 			if r.get("daily", "") != "":
-				title = "DIARIA " + title
+				title = tr("DIARIA ") + title
 			if r.get("demo_end", false):
-				title = "FIN DE LA DEMO!"
+				title = tr("FIN DE LA DEMO!")
 		"zen":
-			title = "SESION ZEN"
+			title = tr("SESION ZEN")
 	var t := UI.title(title, 40, Palette.GOLD if won else Palette.RED, 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
@@ -62,11 +62,11 @@ func _ready() -> void:
 		"run":
 			if r.get("demo_end", false):
 				var wl := UI.button("LISTA DE DESEADOS", func(): OS.shell_open(Session.STEAM_URL))
-				wl.tooltip_text = "Gracias por jugar. El juego completo tiene 3 antes, Ascension, diaria y modo infinito."
+				wl.tooltip_text = tr("Gracias por jugar. El juego completo tiene 3 antes, Ascension, diaria y modo infinito.")
 				buttons.add_child(wl)
 			if r.get("can_endless", false) and _run:
 				var inf := UI.button("MODO INFINITO", _go_endless)
-				inf.tooltip_text = "Sigue jugando antes cada vez más duros hasta perder"
+				inf.tooltip_text = tr("Sigue jugando antes cada vez más duros hasta perder")
 				buttons.add_child(inf)
 			buttons.add_child(UI.button("NUEVA RUN", Session.setup_run))
 		"zen":
@@ -91,7 +91,7 @@ func _count() -> void:
 	var steps: Array = []
 	if kind == "arcade":
 		if r["won"]:
-			steps.append(["TIEMPO %d x 1000" % r["time"], r["time"] * 1000, Palette.MINT])
+			steps.append([tr("TIEMPO %d x 1000") % r["time"], r["time"] * 1000, Palette.MINT])
 		for c in r["combos"]:
 			steps.append([c["name"], c["score"], Palette.COMBO_COLORS[c["level"] - 2]])
 	await get_tree().create_timer(0.4).timeout
@@ -112,7 +112,7 @@ func _count() -> void:
 		if r.get("ascension", 0) > 0:
 			_row("ASCENSION", str(r["ascension"]), Palette.ORCHID)
 		if r.get("won", false) and r.get("daily", "") == "" and not r.get("endless", false) and r.get("ascension", 0) < RoguelikeRun.MAX_ASCENSION:
-			_row("DESBLOQUEADA", "ASCENSION %d" % (r["ascension"] + 1), Palette.MINT)
+			_row("DESBLOQUEADA", tr("ASCENSION %d") % (r["ascension"] + 1), Palette.MINT)
 		_row("PAREJAS", str(r["pairs"]))
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
 		_row("MEJOR COMBO", "x%d" % r["best_combo"], Palette.GOLD)

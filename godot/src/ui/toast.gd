@@ -65,6 +65,6 @@ func _fill(v: VBoxContainer, id: String, kind: String) -> void:
 	v.add_child(UI.title("DESBLOQUEADO!", 20, Palette.GOLD))
 	var data: Dictionary = {"joker": Catalog.JOKERS, "deck": Catalog.DECKS}.get(kind, Catalog.SPECIAL_CARDS)[id]
 	var label: String = {"joker": "COMODIN ", "deck": "MAZO "}.get(kind, "CARTA ")
-	v.add_child(UI.text(label + data["name"].to_upper(), Palette.CREAM))
-	var desc := UI.text(data["desc"], Palette.PARCHMENT)
+	v.add_child(UI.text(tr(label) + tr(data["name"]).to_upper(), Palette.CREAM))
+	var desc := UI.text(tr(data["desc"]), Palette.PARCHMENT)
 	v.add_child(desc)

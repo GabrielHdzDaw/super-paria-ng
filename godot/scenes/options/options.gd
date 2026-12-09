@@ -39,6 +39,11 @@ func _ready() -> void:
 		Progress.add("tutorial_done", 0)
 		Toast.say("EL TUTORIAL SALDRA EN TU PROXIMA RUN"))
 	v.add_child(tut)
+	var lang := UI.button("IDIOMA: ESPAÑOL", func():
+		Session.settings["locale"] = "en" if Session.settings["locale"] == "es" else "es"
+		Session.save_settings()
+		Scenes.go("res://scenes/options/options.tscn"))
+	v.add_child(lang)
 	v.add_child(UI.button("VOLVER", func():
 		Session.save_settings()
 		Session.to_menu()))

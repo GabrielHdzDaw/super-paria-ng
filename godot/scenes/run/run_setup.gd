@@ -51,10 +51,10 @@ func _rebuild() -> void:
 		col.add_child(back)
 		if id == deck:
 			UI.pop_in(back)
-		var n := UI.text(Catalog.DECKS[id]["name"].to_upper(), Palette.GOLD if id == deck else (Palette.CREAM if open else Palette.STONE))
+		var n := UI.text(tr(Catalog.DECKS[id]["name"]).to_upper(), Palette.GOLD if id == deck else (Palette.CREAM if open else Palette.STONE))
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(n)
-		var d := UI.text(Catalog.DECKS[id]["desc"] if open else _unlock_text(id), Palette.PARCHMENT if open else Palette.PINK)
+		var d := UI.text(tr(Catalog.DECKS[id]["desc"]) if open else _unlock_text(id), Palette.PARCHMENT if open else Palette.PINK)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD
 		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		d.custom_minimum_size = Vector2(92, 0)
@@ -82,9 +82,9 @@ func _rebuild() -> void:
 	var plus := UI.button(">", _asc.bind(1))
 	plus.disabled = ascension >= top
 	asc_row.add_child(plus)
-	var asc_desc := "MAXIMO DESBLOQUEADO: A%d" % top
+	var asc_desc := tr("MAXIMO DESBLOQUEADO: A%d") % top
 	if ascension > 0:
-		asc_desc = "A%d: %s" % [ascension, Catalog.ASCENSION[ascension]] + ("  (Y LAS ANTERIORES)" if ascension > 1 else "")
+		asc_desc = "A%d: %s" % [ascension, tr(Catalog.ASCENSION[ascension])] + (tr("  (Y LAS ANTERIORES)") if ascension > 1 else "")
 	var ad := UI.text(asc_desc, Palette.ORCHID if ascension > 0 else Palette.STONE)
 	ad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ad.tooltip_text = _all_ascensions()
@@ -97,12 +97,12 @@ func _rebuild() -> void:
 	daily.alignment = BoxContainer.ALIGNMENT_CENTER
 	daily.add_theme_constant_override("separation", 8)
 	v.add_child(daily)
-	daily.add_child(UI.text("DIARIA %s · MAZO %s · A%d" % [d["date"], Catalog.DECKS[d["deck"]]["name"].to_upper(), d["ascension"]], Palette.CYAN))
+	daily.add_child(UI.text(tr("DIARIA %s · MAZO %s · A%d") % [d["date"], tr(Catalog.DECKS[d["deck"]]["name"]).to_upper(), d["ascension"]], Palette.CYAN))
 	if Session.demo:
 		daily.add_child(UI.text("SOLO EN EL JUEGO COMPLETO", Palette.STONE))
 	elif Progress.daily_played(d["date"]):
 		var sc: int = Progress.daily[d["date"]]
-		daily.add_child(UI.text("HOY: %s" % (str(sc) + " PTS" if sc >= 0 else "SIN TERMINAR"), Palette.GOLD))
+		daily.add_child(UI.text(tr("HOY: %s") % (str(sc) + tr(" PTS") if sc >= 0 else tr("SIN TERMINAR")), Palette.GOLD))
 	else:
 		daily.add_child(UI.button("JUGAR DIARIA", Session.start_daily))
 
@@ -118,7 +118,7 @@ func _rebuild() -> void:
 
 func _unlock_text(id: String) -> String:
 	var u: Dictionary = Catalog.UNLOCKS[id]
-	return "%s (%d/%d)" % [u["text"], mini(Progress.stats.get(u["stat"], 0), u["goal"]), u["goal"]]
+	return "%s (%d/%d)" % [tr(u["text"]), mini(Progress.stats.get(u["stat"], 0), u["goal"]), u["goal"]]
 
 
 func _asc(delta: int) -> void:
@@ -130,7 +130,7 @@ func _asc(delta: int) -> void:
 func _all_ascensions() -> String:
 	var lines := []
 	for i in range(1, Catalog.ASCENSION.size()):
-		lines.append("A%d: %s" % [i, Catalog.ASCENSION[i]])
+		lines.append("A%d: %s" % [i, tr(Catalog.ASCENSION[i])])
 	return "\n".join(lines)
 
 

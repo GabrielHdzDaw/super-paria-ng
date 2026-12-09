@@ -16,13 +16,13 @@ func _ready() -> void:
 	b.get_node("Zen").pressed.connect(Session.start_zen)
 	b.get_node("Options").pressed.connect(func(): Scenes.go("res://scenes/options/options.tscn"))
 	var coll := Button.new()
-	coll.text = "COLECCION"
+	coll.text = tr("COLECCION")
 	coll.pressed.connect(func(): Scenes.go("res://scenes/collection/collection.tscn"))
 	b.add_child(coll)
 	b.move_child(coll, b.get_node("Options").get_index())
 	if Session.has_run():
 		var cont := Button.new()
-		cont.text = "CONTINUAR RUN"
+		cont.text = tr("CONTINUAR RUN")
 		cont.pressed.connect(Session.continue_run)
 		b.add_child(cont)
 		b.move_child(cont, 0)
@@ -34,7 +34,7 @@ func _ready() -> void:
 	Parallax.register($Center, 3.0)
 	Parallax.register($Version, 1.0)
 	if Session.records["arcade"] > 0 or Session.records["run"] > 0:
-		$Version.text = "RECORD ARCADE %d  ·  RUN %d" % [Session.records["arcade"], Session.records["run"]]
+		$Version.text = tr("RECORD ARCADE %d  ·  RUN %d") % [Session.records["arcade"], Session.records["run"]]
 	if Session.demo:
 		$Version.text = "DEMO  ·  " + $Version.text
 	# la galería de arte es una herramienta de desarrollo: no va en las builds

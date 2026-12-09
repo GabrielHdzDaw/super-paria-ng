@@ -6,6 +6,8 @@ config_version=5
 [application]
 
 config/name="SuperParia"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="SuperParia"
 config/description="Juego arcade de parejas con modo roguelite. Port de super-paria-ng a Godot."
 config/version="0.1.0"
 run/main_scene="res://scenes/main_menu.tscn"
@@ -21,6 +23,8 @@ Session="*res://src/autoload/session.gd"
 Parallax="*res://src/autoload/parallax.gd"
 Progress="*res://src/autoload/progress.gd"
 Toast="*res://src/ui/toast.gd"
+Platform="*res://src/autoload/platform.gd"
+Gamepad="*res://src/autoload/gamepad.gd"
 PostFx="*res://src/ui/post_fx.gd"
 
 [display]
@@ -56,3 +60,8 @@ renderer/rendering_method.mobile="gl_compatibility"
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true
 environment/defaults/default_clear_color=Color(0.0784, 0.0431, 0.1216, 1)
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/strings.es.translation", "res://i18n/strings.en.translation")
+locale/fallback="es"

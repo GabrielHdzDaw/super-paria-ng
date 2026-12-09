@@ -37,7 +37,7 @@ func _ready() -> void:
 		t.position = Vector2(2 + (6 + i) * 49, y)
 		add_child(t)
 	var hint := Label.new()
-	hint.text = "CLIC: VOLTEAR · DERECHO: MENU"
+	hint.text = tr("CLIC: VOLTEAR · DERECHO: MENU")
 	hint.position = Vector2(10 * 49, y + 24)
 	add_child(hint)
 

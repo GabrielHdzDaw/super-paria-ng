@@ -153,6 +153,26 @@ const UNLOCKS := {
 	"arcane": {"kind": "deck", "stat": "specials_bought", "goal": 15, "text": "Compra 15 cartas en la tienda"},
 }
 
+## Logros (Steam y locales). `stat`/`goal` como en UNLOCKS; "special" para los
+## que se comprueban a mano en Progress. Los ids son los de Steamworks.
+const ACHIEVEMENTS := {
+	"FIRST_WIN": {"name": "Primera victoria", "desc": "Gana una run", "stat": "runs_won", "goal": 1},
+	"ASCENDED": {"name": "Ascendido", "desc": "Gana una run en Ascensión 1", "stat": "ascension_won", "goal": 1},
+	"HALFWAY_UP": {"name": "A medio camino", "desc": "Gana una run en Ascensión 4", "stat": "ascension_won", "goal": 4},
+	"SUMMIT": {"name": "La cumbre", "desc": "Gana una run en Ascensión 8", "stat": "ascension_won", "goal": 8},
+	"GODLIKE": {"name": "GODLIKE", "desc": "Haz un combo de 8 parejas", "stat": "max_combo", "goal": 8},
+	"BEYOND": {"name": "Más allá", "desc": "Haz un combo de 12 parejas", "stat": "max_combo", "goal": 12},
+	"FLAWLESS": {"name": "Sin un rasguño", "desc": "Limpia una mesa sin fallar", "stat": "flawless_boards", "goal": 1},
+	"PERFECT_RUN": {"name": "Memoria perfecta", "desc": "Gana una run sin fallar ni una vez", "stat": "perfect_runs", "goal": 1},
+	"BOSS_SLAYER": {"name": "Cazajefes", "desc": "Derrota a 25 jefes", "stat": "bosses_beaten", "goal": 25},
+	"ALL_BOSSES": {"name": "Galería de villanos", "desc": "Derrota a cada jefe al menos una vez", "stat": "special", "goal": 1},
+	"COLLECTOR": {"name": "Coleccionista", "desc": "Desbloquéalo todo", "stat": "special", "goal": 1},
+	"ENDLESS_6": {"name": "Sin final", "desc": "Llega al ante 6 en el modo infinito", "stat": "endless_best_ante", "goal": 6},
+	"DAILY": {"name": "Rutina", "desc": "Termina 7 runs diarias", "stat": "dailies_played", "goal": 7},
+	"WANDERER": {"name": "Trotamundos", "desc": "Vive 20 eventos", "stat": "events_seen", "goal": 20},
+	"TYCOON": {"name": "Magnate", "desc": "Gana 1000 fichas en total", "stat": "chips_total", "goal": 1000},
+}
+
 const RARITY_PRICE := {"common": 5, "uncommon": 7, "rare": 9, "legendary": 12}
 const RARITY_WEIGHT := {"common": 6, "uncommon": 3, "rare": 1, "legendary": 0.4}
 

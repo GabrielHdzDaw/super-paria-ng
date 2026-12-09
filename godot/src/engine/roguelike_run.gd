@@ -37,6 +37,8 @@ var endless := false
 var max_antes := ANTES
 ## Segundo efecto de cada jefe (Ascensión 5 y antes infinitos desde el 5), o "".
 var boss_extras: Array[String] = []
+## Registro de decisiones para repetir la run y validar la puntuación (Replay).
+var actions: Array = []
 var rng: SeededRng
 var phase := Phase.HALL
 
@@ -270,6 +272,7 @@ func start_board() -> GameEngine:
 ## Cierra la mesa jugada. Devuelve la fase siguiente.
 func finish_board() -> Phase:
 	var e := engine
+	_log(["board", e.inputs.duplicate()])
 	stats["pairs"] += e.pairs
 	stats["attempts"] += e.attempts
 	stats["misses"] += e.misses
@@ -339,6 +342,7 @@ func go_endless() -> bool:
 	if phase != Phase.WON or endless or max_antes < ANTES:
 		return false
 	endless = true
+	_log(["endless"])
 	ante = ANTES + 1
 	board_in_ante = 1
 	_ensure_boss()
@@ -401,6 +405,7 @@ func pick_joker(id: String) -> bool:
 		return false
 	jokers.append(id)
 	offer.clear()
+	_log(["pick_joker", id])
 	_after_pick()
 	return true
 
@@ -410,6 +415,7 @@ func skip_joker() -> void:
 		return
 	chips += 2
 	offer.clear()
+	_log(["skip"])
 	_after_pick()
 
 
@@ -459,54 +465,55 @@ func event_option_ok(i: int) -> bool:
 func resolve_event(i: int) -> bool:
 	if phase != Phase.EVENT or not event_option_ok(i):
 		return false
-	var r := "No pasa nada."
+	_log(["event", i])
+	var r := tr("No pasa nada.")
 	match [event_id, i]:
 		["merchant", 0]:
 			carried_time -= 8.0
 			var j: String = rng.pick(_jokers_of("rare"))
 			jokers.append(j)
-			r = "Te llevas %s." % Catalog.JOKERS[j]["name"]
+			r = tr("Te llevas %s.") % Catalog.JOKERS[j]["name"]
 		["chest", 0]:
 			if rng.next_int(2) == 0:
 				chips += 10
-				r = "¡Fichas! +10."
+				r = tr("¡Fichas! +10.")
 			else:
 				carried_time = maxf(1.0, carried_time - 8.0)
-				r = "¡Era una bomba! −8 s."
+				r = tr("¡Era una bomba! −8 s.")
 		["altar", 0]:
 			chips -= 4
 			r = _give_edition("holo")
 		["altar", 1]:
 			carried_time += 5.0
-			r = "+5 s."
+			r = tr("+5 s.")
 		["fountain", 0]:
 			chips -= 3
 			r = _give_edition("marked")
 		["fountain", 1]:
 			carried_time += 6.0
-			r = "+6 s."
+			r = tr("+6 s.")
 		["thief", 0]:
 			chips -= 5
-			r = "Se va silbando con tus 5 fichas."
+			r = tr("Se va silbando con tus 5 fichas.")
 		["thief", 1]:
 			if jokers.is_empty():
-				r = "No tienes comodines. Se va con las manos vacías."
+				r = tr("No tienes comodines. Se va con las manos vacías.")
 			else:
 				var j: String = rng.pick(jokers)
 				jokers.erase(j)
-				r = "Se lleva %s." % Catalog.JOKERS[j]["name"]
+				r = tr("Se lleva %s.") % Catalog.JOKERS[j]["name"]
 		["spirit", 0]:
 			carried_time = maxf(1.0, carried_time - 4.0)
 			r = _give_edition("ghost")
 		["spirit", 1]:
 			chips += 2
-			r = "+2 fichas."
+			r = tr("+2 fichas.")
 		["gambler", 0]:
 			if rng.next_int(2) == 0:
-				r = "¡Doble! +%d fichas." % chips
+				r = tr("¡Doble! +%d fichas.") % chips
 				chips *= 2
 			else:
-				r = "Pierdes %d fichas." % (chips - chips / 2)
+				r = tr("Pierdes %d fichas.") % (chips - chips / 2)
 				chips /= 2
 	event_result = r
 	phase = Phase.HALL
@@ -516,7 +523,7 @@ func resolve_event(i: int) -> bool:
 func _give_edition(edition: String) -> String:
 	var c: CardData = rng.pick(_cards_without_edition())
 	c.edition = edition
-	return "%s ahora es %s." % [c.pretty(), Catalog.EDITIONS[edition]["name"]]
+	return tr("%s ahora es %s.") % [c.pretty(), Catalog.EDITIONS[edition]["name"]]
 
 
 func _cards_without_edition() -> Array:
@@ -541,6 +548,7 @@ func pick_buff(id: String) -> bool:
 	buffs.append(id)
 	offer.clear()
 	phase = Phase.HALL
+	_log(["pick_buff", id])
 	return true
 
 
@@ -639,6 +647,7 @@ func buy_joker(i: int) -> bool:
 	chips -= cost
 	item["sold"] = true
 	jokers.append(item["id"])
+	_log(["buy_joker", i])
 	return true
 
 
@@ -661,6 +670,7 @@ func buy_card(i: int) -> bool:
 		(item["card"] as CardData).edition = item["edition"]
 	else:
 		(item["card"] as CardData).special = item["special"]
+	_log(["buy_card", i])
 	return true
 
 
@@ -678,6 +688,7 @@ func buy_time() -> bool:
 	chips -= cost
 	time_buys += 1
 	bought_time += 10.0
+	_log(["time"])
 	return true
 
 
@@ -688,12 +699,14 @@ func reroll() -> bool:
 	chips -= cost
 	rerolls += 1
 	_roll_shop()
+	_log(["reroll"])
 	return true
 
 
 func burn(card: CardData) -> bool:
 	if not can_burn() or not deck.has(card):
 		return false
+	_log(["burn", deck.find(card)])
 	chips -= burn_price()
 	burns += 1
 	deck.erase(card)
@@ -706,7 +719,18 @@ func sell_joker(id: String) -> bool:
 	var gain := sell_price(id)
 	jokers.erase(id)
 	chips += gain
+	_log(["sell", id])
 	return true
+
+
+func _log(a: Array) -> void:
+	actions.append(a)
+
+
+## Cabecera para repetir la run: todo lo que fija su estado inicial.
+func header() -> Dictionary:
+	return {"seed": seed_value, "unlocked": unlocked.duplicate(), "deck": deck_id, "ascension": ascension,
+		"max_antes": max_antes, "daily": daily}
 
 
 func sell_price(id: String) -> int:

@@ -3,6 +3,7 @@ extends Node
 ## Se guarda en user://progress.cfg. Los logros están en Catalog.UNLOCKS.
 
 signal unlocked(id: String, kind: String)
+signal achieved(id: String)
 
 const PATH := "user://progress.cfg"
 ## La demo guarda aparte para no mezclar desbloqueos con el juego completo.
@@ -12,8 +13,11 @@ var stats := {
 	"max_combo": 0, "combos_closed": 0, "flawless_boards": 0, "runs_won": 0, "runs_lost": 0,
 	"bosses_beaten": 0, "jokers_sold": 0, "specials_bought": 0, "gold_matched": 0, "chips_total": 0, "events_seen": 0,
 	"ascension": 0, "endless_best_ante": 0, "tutorial_done": 0,
+	"ascension_won": 0, "perfect_runs": 0, "dailies_played": 0,
 }
 var unlocked_ids: Array = []
+## Logros conseguidos (ids de Catalog.ACHIEVEMENTS).
+var achievements: Array = []
 ## Últimas runs, la más reciente primero (ver record_run).
 var history: Array = []
 ## Run diaria: fecha "AAAA-MM-DD" -> puntuación (-1 = empezada sin terminar).
@@ -59,6 +63,7 @@ func record_run(entry: Dictionary) -> void:
 
 ## Ganar en el nivel `level` desbloquea el siguiente.
 func won_ascension(level: int) -> void:
+	record_max("ascension_won", level)
 	record_max("ascension", mini(level + 1, RoguelikeRun.MAX_ASCENSION))
 
 
@@ -81,7 +86,43 @@ func _check() -> void:
 			unlocked_ids.append(id)
 			changed = true
 			unlocked.emit(id, u["kind"])
+	for id in Catalog.ACHIEVEMENTS:
+		if achievements.has(id) or not _achievement_done(id):
+			continue
+		achievements.append(id)
+		achieved.emit(id)
 	_save()
+
+
+func _achievement_done(id: String) -> bool:
+	var a: Dictionary = Catalog.ACHIEVEMENTS[id]
+	if a["stat"] != "special":
+		return stats.get(a["stat"], 0) >= a["goal"]
+	match id:
+		"ALL_BOSSES":
+			for b in Catalog.BOSSES:
+				if stats.get("boss_" + b, 0) < 1:
+					return false
+			return true
+		"COLLECTOR":
+			return unlocked_ids.size() >= Catalog.UNLOCKS.size()
+	return false
+
+
+## Progreso hacia un logro (0..1).
+func achievement_progress(id: String) -> float:
+	if achievements.has(id):
+		return 1.0
+	var a: Dictionary = Catalog.ACHIEVEMENTS[id]
+	match id:
+		"ALL_BOSSES":
+			var n := 0
+			for b in Catalog.BOSSES:
+				n += 1 if stats.get("boss_" + b, 0) > 0 else 0
+			return float(n) / Catalog.BOSSES.size()
+		"COLLECTOR":
+			return float(unlocked_ids.size()) / Catalog.UNLOCKS.size()
+	return clampf(float(stats.get(a["stat"], 0)) / a["goal"], 0.0, 1.0)
 
 
 func _path() -> String:
@@ -96,6 +137,7 @@ func _load() -> void:
 		stats[k] = cfg.get_value("stats", k, stats[k])
 	unlocked_ids = cfg.get_value("unlocks", "ids", [])
 	history = cfg.get_value("runs", "history", [])
+	achievements = cfg.get_value("unlocks", "achievements", [])
 	daily = cfg.get_value("runs", "daily", {})
 
 
@@ -105,6 +147,7 @@ func _save() -> void:
 		cfg.set_value("stats", k, stats[k])
 	cfg.set_value("unlocks", "ids", unlocked_ids)
 	cfg.set_value("runs", "history", history)
+	cfg.set_value("unlocks", "achievements", achievements)
 	cfg.set_value("runs", "daily", daily)
 	cfg.save(_path())
 
@@ -114,6 +157,7 @@ func reset() -> void:
 	for k in stats:
 		stats[k] = 0
 	unlocked_ids.clear()
+	achievements.clear()
 	history.clear()
 	daily.clear()
 	_save()
