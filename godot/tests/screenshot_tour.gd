@@ -1,0 +1,110 @@
+extends Node
+## Recorre las pantallas y guarda capturas en user://shots (o SHOTS_DIR).
+## xvfb-run godot --path godot --rendering-driver opengl3 res://tests/screenshot_tour.tscn
+
+var out_dir := "user://shots"
+var current: Node
+
+
+func _ready() -> void:
+	if OS.has_environment("SHOTS_DIR"):
+		out_dir = OS.get_environment("SHOTS_DIR")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	await _tour()
+	get_tree().quit()
+
+
+func _show(path: String) -> Node:
+	if current:
+		current.queue_free()
+		await get_tree().process_frame
+	current = load(path).instantiate()
+	add_child(current)
+	return current
+
+
+func _shot(name: String, wait := 0.5) -> void:
+	await get_tree().create_timer(wait).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join(name + ".png"))
+	print("shot ", name)
+
+
+func _pair_of(e: GameEngine, i: int) -> int:
+	for j in e.cards.size():
+		if j != i and e.is_pair(e.cards[i], e.cards[j]):
+			return j
+	return -1
+
+
+func _tour() -> void:
+	await _show("res://scenes/main_menu.tscn")
+	await _shot("01_menu", 1.0)
+
+	# Arcade: tres parejas seguidas
+	Session.mode = Session.Mode.ARCADE
+	var g = await _show("res://scenes/game/game_screen.tscn")
+	await get_tree().create_timer(3.4).timeout
+	var e: GameEngine = g.engine
+	for k in 3:
+		var i := -1
+		for x in e.cards.size():
+			if not e.matched[x]:
+				i = x
+				break
+		e.flip(i)
+		e.flip(_pair_of(e, i))
+		await get_tree().create_timer(0.25).timeout
+	await _shot("02_arcade_combo", 0.1)
+
+	# Run: hall con tienda
+	Session.run = RoguelikeRun.new(42)
+	Session.mode = Session.Mode.RUN
+	var run := Session.run
+	run.chips = 23
+	run.jokers.assign(["burning_heart", "greed", "elephant_memory"])
+	run.buffs.assign(["sharp_eye"])
+	run.last_breakdown.assign([{"label": "Mesa superada", "chips": 4}, {"label": "Tiempo sobrante", "chips": 5}, {"label": "Combos", "chips": 4}, {"label": "Interés", "chips": 2}])
+	var h = await _show("res://scenes/run/hall.tscn")
+	await _shot("03_hall_shop", 0.8)
+	h._set_tab("deck")
+	await _shot("04_hall_deck", 0.3)
+	h._set_tab("jokers")
+	await _shot("05_hall_jokers", 0.3)
+
+	# Run: mesa de jefe
+	run.board_in_ante = 3
+	g = await _show("res://scenes/game/game_screen.tscn")
+	await _shot("06_boss_intro", 0.9)
+	await get_tree().create_timer(4.0).timeout
+	e = g.engine
+	var i0 := e.hidden_indices()[0]
+	e.flip(i0)
+	e.flip(_pair_of(e, i0))
+	await _shot("07_boss_board", 0.3)
+
+	# Elegir comodín
+	run.board_in_ante = 1
+	run.phase = RoguelikeRun.Phase.PICK_JOKER
+	run._offer_jokers()
+	await _show("res://scenes/run/picker.tscn")
+	await _shot("08_picker", 1.0)
+
+	# Resumen arcade
+	Session.result = {"kind": "arcade", "won": true, "time": 61,
+		"combos": [{"name": "CRAZY", "level": 4, "score": 5500}, {"name": "GREAT", "level": 2, "score": 2000}, {"name": "MANIAC", "level": 5, "score": 7750}],
+		"score": 76250, "pairs": 8, "accuracy": 0.67}
+	await _show("res://scenes/summary/summary.tscn")
+	await _shot("09_summary", 3.5)
+
+	await _show("res://scenes/options/options.tscn")
+	await _shot("10_options", 0.8)
+
+	# Time up
+	Session.mode = Session.Mode.ARCADE
+	g = await _show("res://scenes/game/game_screen.tscn")
+	await get_tree().create_timer(3.4).timeout
+	g.engine.time_left = 1.0
+	g.engine.tick()
+	await _shot("11_time_up", 0.8)

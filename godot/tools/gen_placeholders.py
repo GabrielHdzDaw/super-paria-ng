@@ -381,8 +381,178 @@ def palette_png():
     return strip, swatch
 
 
+
+# --- Iconos de comodines, mejoras y jefes (30x26) ------------------------------
+IW, IH = 30, 26
+
+
+def _icon():
+    im = Image.new("RGBA", (IW, IH), CLEAR)
+    return im, ImageDraw.Draw(im)
+
+
+def _suit_big(im, suit, x, y, color=None, outline="ink"):
+    blit(im, bitmap(SUITS_11[suit], color or SUIT_COLOR[suit], outline), x, y)
+
+
+def _coin(d, x, y, r=4):
+    d.ellipse([x - r, y - r, x + r, y + r], fill=C["gold"], outline=C["ink"])
+    d.point([(x - 1, y - r + 2)], fill=C["cream"])
+
+
+def _clock(d, x, y, r=7):
+    d.ellipse([x - r, y - r, x + r, y + r], fill=C["cream"], outline=C["ink"])
+    d.line([(x, y - r + 2), (x, y), (x + r - 3, y)], fill=C["red"])
+
+
+def _plus(d, x, y, col="mint"):
+    d.rectangle([x - 1, y - 3, x + 1, y + 3], fill=C[col], outline=None)
+    d.rectangle([x - 3, y - 1, x + 3, y + 1], fill=C[col])
+
+
+def icon(name):
+    im, d = _icon()
+    if name == "burning_heart":
+        for i, col in enumerate(["red", "orange", "gold"]):
+            d.polygon([(8 + i * 5, 14), (10 + i * 5, 2 + i * 2), (13 + i * 5, 14)], fill=C[col])
+        _suit_big(im, "H", 9, 12)
+    elif name == "royal_court":
+        d.polygon([(4, 20), (4, 8), (10, 14), (15, 4), (20, 14), (26, 8), (26, 20)], fill=C["gold"], outline=C["ink"])
+        d.rectangle([4, 20, 26, 23], fill=C["gold"], outline=C["ink"])
+        for x, col in ((9, "red"), (15, "cyan"), (21, "red")):
+            d.point([(x, 21), (x + 1, 21)], fill=C[col])
+    elif name == "small_change":
+        for (x, y) in ((9, 18), (16, 14), (22, 19), (13, 8)):
+            _coin(d, x, y)
+    elif name == "gold_rush":
+        _suit_big(im, "D", 3, 4)
+        _coin(d, 21, 9)
+        _coin(d, 23, 18)
+    elif name == "momentum":
+        for ox in (3, 11, 19):
+            d.polygon([(ox, 5), (ox + 7, 13), (ox, 21), (ox + 3, 13)], fill=C["cyan"], outline=C["ink"])
+    elif name == "hourglass":
+        d.rectangle([8, 2, 22, 4], fill=C["brown"], outline=C["ink"])
+        d.rectangle([8, 21, 22, 23], fill=C["brown"], outline=C["ink"])
+        d.polygon([(10, 5), (20, 5), (15, 13), (20, 20), (10, 20), (15, 13)], fill=C["cream"], outline=C["ink"])
+        d.polygon([(12, 20), (18, 20), (15, 16)], fill=C["gold"])
+        d.polygon([(12, 6), (18, 6), (15, 10)], fill=C["gold"])
+    elif name == "calm_mind":
+        d.ellipse([5, 3, 25, 23], fill=C["mint"], outline=C["ink"])
+        d.line([(9, 12), (13, 12)], fill=C["ink"])
+        d.line([(17, 12), (21, 12)], fill=C["ink"])
+        d.line([(12, 17), (18, 17)], fill=C["ink"])
+    elif name == "pickpocket":
+        d.polygon([(8, 9), (22, 9), (25, 23), (5, 23)], fill=C["brown"], outline=C["ink"])
+        d.rectangle([12, 4, 18, 9], fill=C["brown"], outline=C["ink"])
+        _coin(d, 15, 16, 3)
+    elif name == "elephant_memory":
+        d.ellipse([3, 4, 13, 18], fill=C["stone"], outline=C["ink"])
+        d.ellipse([9, 3, 23, 17], fill=C["stone"], outline=C["ink"])
+        d.rectangle([17, 13, 20, 23], fill=C["stone"], outline=C["ink"])
+        d.point([(18, 8)], fill=C["ink"])
+    elif name == "clairvoyant":
+        d.polygon([(2, 13), (15, 4), (28, 13), (15, 22)], fill=C["cream"], outline=C["ink"])
+        d.ellipse([10, 8, 20, 18], fill=C["orchid"], outline=C["ink"])
+        d.rectangle([14, 12, 16, 14], fill=C["ink"])
+        d.point([(13, 10)], fill=C["cream"])
+    elif name == "greed":
+        for i in range(4):
+            d.ellipse([7, 18 - i * 4, 23, 23 - i * 4], fill=C["gold"], outline=C["ink"])
+        d.text((24, 1), "x", fill=C["magenta"])
+    elif name == "piggy_bank":
+        d.ellipse([4, 6, 24, 21], fill=C["pink"], outline=C["ink"])
+        d.rectangle([7, 20, 9, 23], fill=C["pink"], outline=C["ink"])
+        d.rectangle([18, 20, 20, 23], fill=C["pink"], outline=C["ink"])
+        d.rectangle([23, 11, 26, 15], fill=C["pink"], outline=C["ink"])
+        d.line([(12, 7), (16, 7)], fill=C["ink"])
+        d.point([(20, 11)], fill=C["ink"])
+    elif name == "bargain_hunter":
+        d.polygon([(3, 13), (11, 4), (26, 4), (26, 22), (11, 22)], fill=C["gold"], outline=C["ink"])
+        d.ellipse([7, 11, 10, 14], fill=C["night"])
+        d.text((13, 8), "%", fill=C["ink"])
+    elif name == "second_chance":
+        _suit_big(im, "H", 2, 6, "pink")
+        _plus(d, 22, 13)
+    elif name == "four_leaf_clover":
+        for (x, y) in ((10, 4), (16, 4), (10, 10), (16, 10)):
+            d.ellipse([x - 4, y - 1, x + 4, y + 7], fill=C["teal"], outline=C["ink"])
+        d.line([(15, 16), (19, 24)], fill=C["teal"])
+    # mejoras
+    elif name == "extra_pocket":
+        d.rectangle([5, 6, 25, 22], fill=C["blue"], outline=C["ink"])
+        d.line([(5, 11), (25, 11)], fill=C["ink"])
+        _plus(d, 15, 17, "gold")
+    elif name == "second_wind":
+        for y, w in ((7, 18), (13, 22), (19, 14)):
+            d.line([(4, y), (4 + w, y)], fill=C["cyan"])
+            d.point([(4 + w + 1, y - 1)], fill=C["cyan"])
+    elif name == "sharp_eye":
+        d.polygon([(2, 13), (15, 6), (28, 13), (15, 20)], fill=C["cream"], outline=C["ink"])
+        d.ellipse([11, 9, 19, 17], fill=C["cyan"], outline=C["ink"])
+        d.point([(15, 13)], fill=C["ink"])
+    elif name == "thick_skin":
+        d.polygon([(15, 2), (26, 6), (24, 17), (15, 24), (6, 17), (4, 6)], fill=C["stone"], outline=C["ink"])
+        d.polygon([(15, 6), (21, 8), (20, 15), (15, 19)], fill=C["parchment"])
+    elif name == "golden_touch":
+        d.rectangle([9, 9, 21, 23], fill=C["gold"], outline=C["ink"])
+        for x in (9, 12, 15, 18):
+            d.rectangle([x, 3, x + 2, 10], fill=C["gold"], outline=C["ink"])
+    elif name == "shopaholic":
+        d.polygon([(5, 9), (25, 9), (23, 23), (7, 23)], fill=C["magenta"], outline=C["ink"])
+        d.arc([10, 3, 20, 13], 180, 360, fill=C["ink"])
+    elif name == "compound_interest":
+        for i in range(4):
+            d.rectangle([4 + i * 6, 20 - i * 5, 8 + i * 6, 23], fill=C["mint"], outline=C["ink"])
+    elif name == "combo_master":
+        d.text((5, 8), "x8", fill=C["gold"])
+        d.text((6, 9), "x8", fill=C["magenta"])
+    # jefes
+    elif name == "shuffler":
+        d.rectangle([3, 5, 13, 19], fill=C["cream"], outline=C["ink"])
+        d.rectangle([16, 7, 26, 21], fill=C["plum"], outline=C["ink"])
+        d.line([(8, 23), (22, 23)], fill=C["red"])
+        d.line([(8, 2), (22, 2)], fill=C["red"])
+    elif name == "broken_clock":
+        _clock(d, 15, 13, 10)
+        d.line([(9, 4), (13, 12), (11, 16), (16, 23)], fill=C["ink"])
+    elif name == "fog":
+        for y, col in ((6, "stone"), (12, "parchment"), (18, "stone")):
+            d.ellipse([2, y - 3, 16, y + 3], fill=C[col])
+            d.ellipse([12, y - 2, 28, y + 4], fill=C[col])
+    elif name == "two_faced":
+        d.rectangle([5, 4, 14, 22], fill=C["red"], outline=C["ink"])
+        d.rectangle([15, 4, 24, 22], fill=C["ink"], outline=C["ink"])
+        d.point([(10, 10), (19, 10)], fill=C["cream"])
+        d.line([(8, 17), (12, 17)], fill=C["cream"])
+        d.line([(17, 17), (21, 17)], fill=C["cream"])
+    elif name == "mirror":
+        d.ellipse([6, 2, 24, 24], fill=C["cyan"], outline=C["ink"])
+        d.line([(15, 3), (15, 23)], fill=C["cream"])
+        d.line([(10, 7), (13, 10)], fill=C["cream"])
+    return im
+
+
+JOKER_IDS = ["burning_heart", "royal_court", "small_change", "gold_rush", "momentum", "hourglass",
+             "calm_mind", "pickpocket", "elephant_memory", "clairvoyant", "greed", "piggy_bank",
+             "bargain_hunter", "second_chance", "four_leaf_clover"]
+BUFF_IDS = ["extra_pocket", "second_wind", "sharp_eye", "thick_skin", "golden_touch", "shopaholic",
+            "compound_interest", "combo_master"]
+BOSS_IDS = ["shuffler", "broken_clock", "fog", "two_faced", "mirror"]
+
+
+def buff_frame():
+    im = Image.new("RGBA", (CARD_W, CARD_H), CLEAR)
+    rounded_rect(im, 0, 0, CARD_W - 1, CARD_H - 1, C["night"], C["ink"])
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 2, CARD_W - 3, CARD_H - 3], outline=C["gold"])
+    d.rectangle([7, 8, CARD_W - 8, 38], fill=C["navy"], outline=C["ink"])
+    d.polygon([(24, 43), (26, 47), (30, 47), (27, 50), (28, 54), (24, 52), (20, 54), (21, 50), (18, 47), (22, 47)], fill=C["gold"], outline=C["ink"])
+    return im
+
+
 def main():
-    for sub in ("cards", "suits", "figures", "icons", "jokers", "ui"):
+    for sub in ("cards", "suits", "figures", "icons", "jokers", "ui", "jokers/icons", "bosses"):
         (OUT / sub).mkdir(parents=True, exist_ok=True)
 
     card_front().save(OUT / "cards" / "card_front.png")
@@ -399,6 +569,11 @@ def main():
     clock_frames().save(OUT / "icons" / "clock_strip.png")
     for r in ("common", "uncommon", "rare"):
         joker_frame(r).save(OUT / "jokers" / f"joker_{r}.png")
+    for j in JOKER_IDS + BUFF_IDS:
+        icon(j).save(OUT / "jokers" / "icons" / f"{j}.png")
+    for b in BOSS_IDS:
+        icon(b).save(OUT / "bosses" / f"{b}.png")
+    buff_frame().save(OUT / "jokers" / "buff.png")
     panel().save(OUT / "ui" / "panel.png")
     for st in ("normal", "hover", "pressed", "disabled"):
         button(st).save(OUT / "ui" / f"button_{st}.png")

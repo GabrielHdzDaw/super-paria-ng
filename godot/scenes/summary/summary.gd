@@ -1,0 +1,119 @@
+extends Control
+## Resumen final: puntuación de Arcade con recuento animado, run ganada o
+## perdida, o sesión de Zen.
+
+var r: Dictionary
+var _total: Label
+var _rows: VBoxContainer
+
+
+func _ready() -> void:
+	r = Session.result
+	var won: bool = r.get("won", true)
+	add_child(BattleBackground.new("win" if won else "lose"))
+	Audio.play_music("menu")
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var panel := UI.panel()
+	center.add_child(panel)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(300, 0)
+	v.add_theme_constant_override("separation", 4)
+	panel.add_child(v)
+	UI.pop_in(panel)
+
+	var title := ""
+	match r.get("kind", "arcade"):
+		"arcade":
+			title = "PUNTUACION" if won else "TIME UP!"
+		"run":
+			title = "RUN GANADA!" if won else "RUN PERDIDA"
+		"zen":
+			title = "SESION ZEN"
+	var t := UI.title(title, 40, Palette.GOLD if won else Palette.RED, 6)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	_rows = VBoxContainer.new()
+	_rows.add_theme_constant_override("separation", 2)
+	v.add_child(_rows)
+	_total = UI.title("", 40, Palette.CREAM, 6)
+	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_total)
+
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 6)
+	v.add_child(buttons)
+	match r.get("kind"):
+		"arcade":
+			buttons.add_child(UI.button("REINTENTAR", Session.start_arcade))
+		"run":
+			buttons.add_child(UI.button("NUEVA RUN", Session.start_run))
+		"zen":
+			buttons.add_child(UI.button("OTRA SESION", Session.start_zen))
+	buttons.add_child(UI.button("MENU", Session.to_menu))
+	_count()
+
+
+func _row(label: String, value: String, color := Palette.CREAM) -> void:
+	var h := HBoxContainer.new()
+	var l := UI.text(label, Palette.PARCHMENT)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	h.add_child(UI.text(value, color))
+	_rows.add_child(h)
+	UI.pop_in(h)
+
+
+func _count() -> void:
+	var kind: String = r.get("kind", "arcade")
+	var total := 0
+	var steps: Array = []
+	if kind == "arcade":
+		if r["won"]:
+			steps.append(["TIEMPO %d x 1000" % r["time"], r["time"] * 1000, Palette.MINT])
+		for c in r["combos"]:
+			steps.append([c["name"], c["score"], Palette.COMBO_COLORS[c["level"] - 2]])
+	await get_tree().create_timer(0.4).timeout
+	for s in steps:
+		_row(s[0], "+%d" % s[1], s[2])
+		await _count_to(total, total + s[1])
+		total += s[1]
+	if kind == "arcade":
+		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
+		_total.text = "%d" % r["score"]
+	elif kind == "run":
+		_row("MESAS", "%d / 9" % r["boards"])
+		_row("PAREJAS", str(r["pairs"]))
+		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
+		_row("MEJOR COMBO", "x%d" % r["best_combo"], Palette.GOLD)
+		_row("SEMILLA", str(r["seed"]), Palette.STONE)
+		await _count_to(0, r["score"])
+	else:
+		_row("MESAS", str(r["boards"]))
+		_row("PAREJAS", str(r["pairs"]))
+		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
+		_row("MEJOR COMBO", "x%d" % r["best_combo"], Palette.GOLD)
+		_total.text = " "
+	if kind != "zen":
+		UI.bump(_total)
+		Audio.play_sfx("highscore", -4.0)
+		if r.get("record", false):
+			var rec := UI.title("NUEVO RECORD!", 20, Palette.MAGENTA)
+			rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_rows.add_child(rec)
+			UI.pop_in(rec)
+			UI.burst(self, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
+		else:
+			_row("RECORD", str(Session.records[kind]), Palette.STONE)
+
+
+func _count_to(from: int, to: int) -> void:
+	var steps := 12
+	for i in range(1, steps + 1):
+		_total.text = "%d" % int(lerp(float(from), float(to), float(i) / steps))
+		if i % 3 == 0:
+			Audio.play_sfx("score", -14.0, 1.0 + i * 0.03)
+		await get_tree().create_timer(0.03).timeout

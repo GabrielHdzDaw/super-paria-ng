@@ -2,7 +2,7 @@ extends Control
 ## Menú principal (placeholder estilizado del paso 1).
 
 @onready var _decor: Control = $Decor
-@onready var _title: Label = $Center/Title
+@onready var _title: Control = $Center/Title
 
 var _t := 0.0
 var _floaters: Array[CardView] = []
@@ -11,14 +11,17 @@ var _floaters: Array[CardView] = []
 func _ready() -> void:
 	Audio.play_music("menu")
 	var b := $Center/Panel/Buttons
-	b.get_node("Arcade").pressed.connect(_not_yet.bind("ARCADE"))
-	b.get_node("Run").pressed.connect(_not_yet.bind("RUN"))
-	b.get_node("Zen").pressed.connect(_not_yet.bind("ZEN"))
+	b.get_node("Arcade").pressed.connect(Session.start_arcade)
+	b.get_node("Run").pressed.connect(Session.start_run)
+	b.get_node("Zen").pressed.connect(Session.start_zen)
+	b.get_node("Options").pressed.connect(func(): Scenes.go("res://scenes/options/options.tscn"))
 	b.get_node("Gallery").pressed.connect(func(): Scenes.go("res://scenes/dev/art_gallery.tscn"))
 	b.get_node("Quit").pressed.connect(get_tree().quit)
 	for btn: Button in b.get_children():
 		btn.mouse_entered.connect(Audio.play_sfx.bind("click", -8.0))
 	_spawn_floaters()
+	if Session.records["arcade"] > 0 or Session.records["run"] > 0:
+		$Version.text = "RECORD ARCADE %d  ·  RUN %d" % [Session.records["arcade"], Session.records["run"]]
 	b.get_node("Arcade").grab_focus()
 
 
@@ -44,12 +47,5 @@ func _process(delta: float) -> void:
 		var base: Vector2 = c.get_meta("base")
 		var ph: float = c.get_meta("phase")
 		c.position = (base + Vector2(0, sin(_t * 1.3 + ph) * 4)).round()
-	_title.position.y = round(sin(_t * 2.0) * 2.0)
 
 
-func _not_yet(mode: String) -> void:
-	Audio.play_sfx("scratch", -6.0)
-	var tw := create_tween()
-	_title.text = "%s: PRONTO" % mode
-	tw.tween_interval(1.0)
-	tw.tween_callback(func(): _title.text = "SUPER PARIA")

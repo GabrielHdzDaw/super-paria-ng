@@ -1,0 +1,82 @@
+class_name JokerView
+extends Control
+## Carta de comodín, mejora o jefe: marco + icono. Tooltip con nombre y efecto.
+
+signal pressed
+
+const SIZE := Vector2(48, 64)
+const ART := "res://assets/art/placeholder/"
+
+var kind := "joker"  # joker | buff
+var id := ""
+var floating := true
+var _hover := false
+var _t := randf() * TAU
+# las texturas se guardan en el nodo: si solo viven dentro de _draw se liberan
+# y el lienzo acaba dibujando un rectángulo blanco
+var _frame_tex: Texture2D
+var _icon_tex: Texture2D
+
+
+static func make(p_kind: String, p_id: String) -> JokerView:
+	var v := JokerView.new()
+	v.kind = p_kind
+	v.id = p_id
+	var data: Dictionary = Catalog.JOKERS[p_id] if p_kind == "joker" else Catalog.BUFFS[p_id]
+	v.tooltip_text = "%s\n%s" % [data["name"].to_upper(), data["desc"]]
+	if p_kind == "joker":
+		v._frame_tex = load(ART + "jokers/joker_%s.png" % data["rarity"])
+	else:
+		v._frame_tex = load(ART + "jokers/buff.png")
+	v._icon_tex = load(ART + "jokers/icons/%s.png" % p_id)
+	return v
+
+
+func _init() -> void:
+	custom_minimum_size = SIZE
+	size = SIZE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _ready() -> void:
+	mouse_entered.connect(func(): _hover = true; queue_redraw())
+	mouse_exited.connect(func(): _hover = false; queue_redraw())
+
+
+func _process(delta: float) -> void:
+	if floating:
+		_t += delta
+		queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		pressed.emit()
+		accept_event()
+
+
+func _draw() -> void:
+	var off := Vector2(0, round(sin(_t * 2.0) * 1.5)) if floating else Vector2.ZERO
+	if _hover:
+		off.y -= 2
+		draw_rect(Rect2(Vector2(1, 3), SIZE - Vector2(2, 1)), Palette.INK)
+	if _frame_tex == null:
+		return
+	draw_texture(_frame_tex, off)
+	draw_texture(_icon_tex, Vector2(9, 10) + off)
+	if _hover:
+		draw_rect(Rect2(Vector2(1, 1) + off, SIZE - Vector2(2, 2)), Color(1, 1, 1, 0.12))
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	var lines := for_text.split("\n")
+	v.add_child(UI.text(lines[0], Palette.GOLD))
+	if lines.size() > 1:
+		var d := UI.text(lines[1])
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD
+		d.custom_minimum_size = Vector2(140, 0)
+		v.add_child(d)
+	return p

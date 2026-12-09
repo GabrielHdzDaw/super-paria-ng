@@ -6,7 +6,10 @@ Migración de Super Paria NG (Angular) a Godot 4.7, en pixel art.
 
 1. Instala [Godot 4.7](https://godotengine.org/download) (versión estándar, no .NET).
 2. En el gestor de proyectos, **Importar** y elige `godot/project.godot`.
-3. F5 para jugar. Desde el menú, *GALERIA (DEV)* enseña todas las cartas.
+3. F5 para jugar. Modos ARCADE, RUN y ZEN, más OPCIONES (volúmenes, pantalla completa, vibración).
+   *GALERIA (DEV)* enseña todas las cartas.
+
+Atajos: **Esc** pausa la partida. En Zen, **TERMINAR** cierra la sesión y enseña el resumen.
 
 ## Estructura
 
@@ -15,10 +18,14 @@ Migración de Super Paria NG (Angular) a Godot 4.7, en pixel art.
 | `assets/art/placeholder/` | Arte provisional generado por `tools/gen_placeholders.py` |
 | `assets/audio/` | Música (ogg), efectos y voces de combo del juego original |
 | `assets/fonts/` | Jersey 10 y Silkscreen (licencia OFL, incluida) |
-| `src/autoload/` | `Palette` (colores), `Audio` (música y efectos), `Scenes` (transiciones) |
+| `src/autoload/` | `Palette` (colores), `Audio` (música y efectos), `Scenes` (transiciones), `Session` (modo, run en curso, ajustes y récords) |
+| `src/engine/` | Reglas puras, sin nodos: `GameEngine`, `RoguelikeRun`, `Catalog` (comodines, mejoras, jefes, cartas especiales), `SeededRng` |
 | `src/cards/` | `CardView`: carta compuesta por código |
-| `src/ui/` | Tema global y shader de fondo |
-| `scenes/` | Menú principal y escenas de desarrollo |
+| `src/ui/` | Tema, `BattleBackground` (fondo psicodélico propio), `JokerView`, `ClockIcon`, utilidades de *juice* (`UI`) |
+| `scenes/game/` | Partida (los tres modos) |
+| `scenes/run/` | Hall (tienda, mazo, comodines) y elección de comodín o mejora |
+| `scenes/summary/`, `scenes/options/` | Resumen final y opciones |
+| `tests/` | Tests del motor y recorrido de capturas |
 | `docs/` | [Guía visual](docs/GUIA_VISUAL.md) |
 
 ## Regenerar los placeholders
@@ -27,9 +34,29 @@ Migración de Super Paria NG (Angular) a Godot 4.7, en pixel art.
 python3 godot/tools/gen_placeholders.py   # requiere Pillow
 ```
 
+## Tests
+
+```bash
+# 79 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
+godot --headless --path godot -s res://tests/run_tests.gd
+
+# capturas de todas las pantallas en user://shots (o SHOTS_DIR)
+godot --path godot res://tests/screenshot_tour.tscn
+```
+
+El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la misma partida.
+
+## Diferencias con la versión web
+
+- El reloj de Arcade empieza en 90 y arranca cuando acaba la vista previa (antes corría durante el reparto y empezaba en 93).
+- Los fondos de EarthBound se sustituyen por un shader propio con la misma idea (patrón, distorsión por filas, ciclo de paleta), así que no hay nada de la ROM.
+- Login y ranking online quedan para el final; de momento hay récords locales de Arcade y Run.
+- Sin el chivato de depuración que enseñaba las cartas.
+
 ## Plan
 
 1. Guía visual, esqueleto y placeholders (hecho).
-2. Motor de reglas en GDScript (Arcade, Run, Zen) con tests.
-3. Escenas jugables: tablero, HUD, hall, tienda, resumen.
-4. Menús estilizados, *juice* y fondo animado propio.
+2. Motor de reglas en GDScript (Arcade, Run, Zen) con tests (hecho).
+3. Escenas jugables: tablero, HUD, hall, tienda, resumen (hecho).
+4. Menús estilizados, *juice* y fondo animado propio (hecho, primera pasada).
+5. Siguiente: arte definitivo, ranking online y validación de partidas con la semilla.

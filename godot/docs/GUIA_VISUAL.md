@@ -121,3 +121,15 @@ un PNG por otro del mismo nombre y tamaño.
 - Iconos de los 15 comodines, 8 mejoras y 5 jefes.
 - Fondos animados propios por ante y por jefe (paso 4).
 - Diseño propio de figuras: los retratos actuales son solo de relleno.
+
+## Pantallas actuales
+
+| | |
+| --- | --- |
+| ![](img/pantallas/02_arcade_combo.png) | ![](img/pantallas/03_hall_shop.png) |
+| ![](img/pantallas/06_boss_intro.png) | ![](img/pantallas/08_picker.png) |
+| ![](img/pantallas/09_summary.png) | ![](img/pantallas/11_time_up.png) |
+
+Fondos por contexto (`BattleBackground.PRESETS`): menú morado, ante 1 azul/teal,
+ante 2 orquídea, ante 3 ámbar, jefe rojo, Zen menta lento, victoria dorada y derrota
+apagada. Cambian con una onda de 1,4 s, como la entrada a combate.

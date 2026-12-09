@@ -32,3 +32,14 @@ const RARITY := {"common": TEAL, "uncommon": BLUE, "rare": MAGENTA}
 
 func suit_color(suit: String) -> Color:
 	return RED if suit == "H" or suit == "D" else INK
+
+const BY_NAME := {
+	"INK": INK, "NIGHT": NIGHT, "PLUM": PLUM, "VIOLET": VIOLET, "ORCHID": ORCHID,
+	"MAGENTA": MAGENTA, "PINK": PINK, "RED": RED, "ORANGE": ORANGE, "GOLD": GOLD,
+	"CREAM": CREAM, "PARCHMENT": PARCHMENT, "STONE": STONE, "SKIN": SKIN, "BROWN": BROWN,
+	"TEAL": TEAL, "MINT": MINT, "CYAN": CYAN, "BLUE": BLUE, "NAVY": NAVY,
+}
+
+
+func named(n: String) -> Color:
+	return BY_NAME.get(n, INK)

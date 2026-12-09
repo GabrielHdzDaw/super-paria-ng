@@ -1,0 +1,78 @@
+extends Control
+## Elegir 1 de 3 comodines (tras una mesa normal) o mejoras (tras un jefe).
+
+var run: RoguelikeRun
+
+
+func _ready() -> void:
+	run = Session.run
+	var buff := run.phase == RoguelikeRun.Phase.PICK_BUFF
+	add_child(BattleBackground.new("win" if buff else "ante%d" % run.ante))
+	Audio.play_music("menu_alt")
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var panel := UI.panel()
+	center.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(420, 0)
+	panel.add_child(v)
+	var t := UI.title("ELIGE UNA MEJORA" if buff else "ELIGE UN COMODIN", 40, Palette.GOLD, 6)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := UI.text("JEFE DERROTADO: LA MEJORA ES PERMANENTE" if buff else "GRATIS. O SALTA Y COBRA +2 FICHAS.", Palette.PARCHMENT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	var full := not buff and run.jokers.size() >= run.slots()
+	var i := 0
+	for id in run.offer:
+		var col := VBoxContainer.new()
+		col.custom_minimum_size = Vector2(120, 0)
+		col.add_theme_constant_override("separation", 4)
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(96, 128)
+		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var jv := JokerView.make("buff" if buff else "joker", id)
+		jv.scale = Vector2(2, 2)
+		holder.add_child(jv)
+		col.add_child(holder)
+		var data: Dictionary = Catalog.BUFFS[id] if buff else Catalog.JOKERS[id]
+		var name := UI.text(data["name"].to_upper(), Palette.GOLD if buff else Palette.RARITY[data["rarity"]])
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(name)
+		var desc := UI.text(data["desc"], Palette.CREAM)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD
+		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		desc.custom_minimum_size = Vector2(120, 30)
+		col.add_child(desc)
+		var b := UI.button("ELEGIR", _pick.bind(id, buff))
+		b.disabled = full
+		col.add_child(b)
+		row.add_child(col)
+		UI.pop_in(col, 0.12 * i)
+		i += 1
+	if full:
+		var f := UI.text("NO TE QUEDAN HUECOS DE COMODIN", Palette.RED)
+		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(f)
+	if not buff:
+		var skip := UI.button("SALTAR  +2 FICHAS", func():
+			run.skip_joker()
+			Audio.play_sfx("score")
+			Scenes.go("res://scenes/run/hall.tscn"))
+		skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(skip)
+
+
+func _pick(id: String, buff: bool) -> void:
+	var ok := run.pick_buff(id) if buff else run.pick_joker(id)
+	if ok:
+		Audio.play_sfx("wow", -4.0)
+		Scenes.go("res://scenes/run/hall.tscn")

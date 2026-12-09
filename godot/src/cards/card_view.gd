@@ -44,7 +44,45 @@ const PIP_Y := [0, 14, 23, 32, 41, 50]
 		special = v
 		queue_redraw()
 
+## Carta ya emparejada: se atenúa y no reacciona al ratón.
+@export var matched := false:
+	set(v):
+		matched = v
+		queue_redraw()
+## Borde de aviso (p. ej. rojo cuando The Shuffler la mueve). Alfa 0 = sin borde.
+var highlight := Color(0, 0, 0, 0):
+	set(v):
+		highlight = v
+		queue_redraw()
+## Si es false no se eleva al pasar el ratón.
+var interactive := true
+## Versión mini de 24 x 32 para listas de mazo.
+var mini := false:
+	set(v):
+		mini = v
+		custom_minimum_size = MINI_SIZE if v else SIZE
+		size = custom_minimum_size
+		pivot_offset = size / 2
+		queue_redraw()
+var data: CardData
+
 var _hover := false
+
+const MINI_SIZE := Vector2(24, 32)
+
+
+static func from_data(c: CardData, up := true) -> CardView:
+	var v := CardView.new()
+	v.set_card(c)
+	v.face_up = up
+	return v
+
+
+func set_card(c: CardData) -> void:
+	data = c
+	suit = c.suit
+	value = c.value
+	special = c.special
 
 
 func _init() -> void:
@@ -74,11 +112,16 @@ func flip(to_face_up: bool, duration := 0.16) -> void:
 
 
 func _draw() -> void:
-	var lift := Vector2(0, -2) if _hover else Vector2.ZERO
-	if _hover:
+	if mini:
+		_draw_mini()
+		return
+	var hov := _hover and interactive and not matched and not face_up
+	var lift := Vector2(0, -2) if hov else Vector2.ZERO
+	if hov:
 		draw_rect(Rect2(Vector2(1, 2), SIZE - Vector2(2, 0)), Palette.INK)
 	if not face_up:
 		draw_texture(_tex("cards/card_back.png"), lift)
+		_draw_highlight()
 		return
 	draw_texture(_tex("cards/card_front.png"), lift)
 	var ink := Palette.suit_color(suit)
@@ -111,6 +154,30 @@ func _draw() -> void:
 		var border: Color = {"gold": Palette.GOLD, "glass": Palette.CYAN, "clock": Palette.CREAM, "bomb": Palette.ORANGE}[special]
 		draw_rect(Rect2(Vector2(1, 1) + lift, SIZE - Vector2(2, 2)), border, false, 1.0)
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(SIZE.x - 11, 2) + lift)
+	if matched:
+		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.35))
+	_draw_highlight()
+
+
+func _draw_highlight() -> void:
+	if highlight.a > 0.0:
+		var s := MINI_SIZE if mini else SIZE
+		draw_rect(Rect2(Vector2.ZERO, s), highlight, false, 2.0)
+
+
+func _draw_mini() -> void:
+	var s := MINI_SIZE
+	draw_rect(Rect2(Vector2(1, 0), s - Vector2(2, 0)), Palette.INK)
+	draw_rect(Rect2(Vector2(0, 1), s - Vector2(0, 2)), Palette.INK)
+	var hov := _hover and interactive
+	draw_rect(Rect2(Vector2(1, 1), s - Vector2(2, 2)), Palette.PINK if hov else Palette.CREAM)
+	var ink := Palette.suit_color(suit)
+	draw_string(FONT, Vector2(3, 10), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
+	var pip := _tex("suits/%s_7.png" % suit)
+	draw_texture(pip, Vector2(s.x - 9, s.y - 9))
+	if special != "":
+		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(2, s.y - 11))
+	_draw_highlight()
 
 
 func _draw_index(origin: Vector2, ink: Color) -> void:
