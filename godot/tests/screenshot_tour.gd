@@ -189,6 +189,11 @@ func _tour() -> void:
 	Session.settings["last_ascension"] = 3
 	await _show("res://scenes/run/run_setup.tscn")
 	await _shot("08d_run_setup", 0.8)
+	var rs_backs := get_tree().current_scene.find_children("*", "TextureButton", true, false)
+	if rs_backs.size() > 1:
+		rs_backs[1].mouse_entered.emit()
+		await _shot("08d2_run_setup_info", 0.5)
+		InfoPopup.hide_for(rs_backs[1], true)
 
 	# Hall en modo infinito con Ascensión 5 (jefe con segundo efecto)
 	var inf := RoguelikeRun.new(99, null, "arcane", 5)

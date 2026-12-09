@@ -52,15 +52,8 @@ func _rebuild() -> void:
 			UI.pop_in(back)
 		if id != deck:
 			back.modulate = Color(1, 1, 1, 0.55 if open else 0.4)
-		back.mouse_entered.connect(func(): _deck_info.text = _deck_text(id))
-		back.mouse_exited.connect(func(): _deck_info.text = _deck_text(deck))
+		InfoPopup.attach(back, _deck_lines.bind(id))
 		row.add_child(col)
-	# nombre y efecto solo del mazo elegido (o del que señalas)
-	_deck_info = UI.text(_deck_text(deck), Palette.PARCHMENT)
-	_deck_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_deck_info.custom_minimum_size = Vector2(0, 12)
-	v.add_child(_deck_info)
-
 	# Ascensión
 	var asc_row := HBoxContainer.new()
 	asc_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -142,12 +135,14 @@ func _input(event: InputEvent) -> void:
 		Session.to_menu()
 
 
-var _deck_info: Label
 
-
-## "CLÁSICO · ♥ y ♠. Sin trucos." o, si está cerrado, cómo se consigue.
-func _deck_text(id: String) -> String:
-	var name := tr(Catalog.DECKS[id]["name"]).to_upper()
-	if not Progress.is_unlocked(id):
-		return "%s · %s" % [name, _unlock_text(id)]
-	return "%s · %s" % [name, tr(Catalog.DECKS[id]["desc"])]
+## Cuadro de info del mazo: nombre, efecto o cómo se desbloquea.
+func _deck_lines(id: String) -> Array:
+	var lines: Array = [[tr(Catalog.DECKS[id]["name"]).to_upper(), Palette.GOLD if id == deck else Palette.CREAM]]
+	if Progress.is_unlocked(id):
+		lines.append([tr(Catalog.DECKS[id]["desc"]), Palette.CREAM])
+		if id == deck:
+			lines.append([tr("ELEGIDO"), Palette.MINT])
+	else:
+		lines.append([_unlock_text(id), Palette.PINK])
+	return lines

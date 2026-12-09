@@ -88,8 +88,6 @@ func _build() -> void:
 		InfoPopup.attach(jv, InfoPopup.buff_info.bind(id) if buff else InfoPopup.joker_info.bind(id, ed, run, false))
 		holder.add_child(jv)
 		col.add_child(holder)
-		if not buff:
-			col.add_child(_tag_label(id))
 		var b := UI.button("ELEGIR", _pick.bind(id, buff))
 		b.disabled = full
 		col.add_child(b)
@@ -152,17 +150,3 @@ func _pick(id: String, buff: bool) -> void:
 	if ok:
 		Audio.play_sfx("wow", -4.0)
 		Session.continue_run()
-
-
-## Etiqueta del comodín y cuánto le falta para el set.
-func _tag_label(id: String) -> Label:
-	var tag: String = Catalog.JOKERS[id]["tag"]
-	var l: Label
-	if tag == "leyenda":
-		l = UI.text("LEGENDARIO · SOLO UNO", Palette.GOLD)
-	else:
-		var have: int = Catalog.tag_counts(run.jokers).get(tag, 0)
-		l = UI.text("%s %d/%d" % [tr(Catalog.TAGS[tag]["name"]).to_upper(), mini(have + 1, Catalog.SET_SIZE), Catalog.SET_SIZE],
-			Palette.MINT if have + 1 >= Catalog.SET_SIZE else Palette.CYAN)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
