@@ -364,8 +364,8 @@ func _build_jokers() -> void:
 	brow.add_child(UI.text("MEJORAS:", Palette.PARCHMENT))
 	for b in run.buffs:
 		var icon := _icon(load("res://assets/art/placeholder/jokers/icons/%s.png" % b), 0)
-		icon.tooltip_text = "%s: %s" % [tr(Catalog.BUFFS[b]["name"]).to_upper(), tr(Catalog.BUFFS[b]["desc"])]
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
+		InfoPopup.attach(icon, InfoPopup.buff_info.bind(b))
 		brow.add_child(icon)
 	if run.buffs.is_empty():
 		brow.add_child(UI.text("SE CONSIGUEN AL DERROTAR A UN JEFE.", Palette.STONE))

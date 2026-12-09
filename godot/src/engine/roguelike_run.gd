@@ -16,7 +16,14 @@ const ANTE_BONUS := [10.0, 6.0, 3.0]
 const MISS_COST := [1.0, 2.0, 3.0]
 const BOARD_POINTS := 5000
 const BASE_SLOTS := 5
-const BASE_INTEREST_CAP := 5
+const BASE_INTEREST_CAP := 2
+## Economía por mesa (ajustada: antes era demasiado fácil juntar fichas).
+const BOARD_CHIPS := 2
+const BOSS_CHIPS := 5
+const TIME_CHIP_EVERY := 20  # 1 ficha por cada 20 s sobrantes
+const TIME_CHIP_CAP := 3
+const COMBO_CHIP_CAP := 3
+const INTEREST_EVERY := 10  # 1 ficha por cada 10 que guardes
 const MIN_DECK := 12
 const MAX_DISCOUNT := 0.5
 const MAX_ASCENSION := 8
@@ -36,7 +43,7 @@ const MYSTERY_KINDS := ["event", "elite", "legend_joker", "legend_buff"]
 const MYSTERY_WEIGHTS := [62, 22, 8, 8]
 ## Los comodines legendarios de la ? suelen venir con edición.
 const LEGEND_EDITION_CHANCE := 75
-const ELITE_CHIPS := 5
+const ELITE_CHIPS := 3
 
 var seed_value: int
 var deck_id := "classic"
@@ -187,7 +194,7 @@ func slots() -> int:
 
 
 func interest_cap() -> int:
-	return BASE_INTEREST_CAP + (5 if jokers.has("piggy_bank") else 0) + 3 * buffs.count("compound_interest") - (2 if asc(6) else 0)
+	return maxi(0, BASE_INTEREST_CAP + (3 if jokers.has("piggy_bank") else 0) + 2 * buffs.count("compound_interest") - (1 if asc(6) else 0))
 
 
 func discount() -> float:
@@ -234,8 +241,6 @@ func miss_show_time() -> float:
 
 
 func miss_cost() -> float:
-	if jokers.has("calm_mind"):
-		return 0.0
 	var guard := 1.0 if has_set("guardia") else 0.0
 	var base: float = MISS_COST[mini(ante, ANTES) - 1] + maxi(0, ante - ANTES) + (1.0 if asc(3) else 0.0)
 	return maxf(0.0, base - buffs.count("thick_skin") - guard)
@@ -331,18 +336,19 @@ func finish_board() -> Phase:
 	score += BOARD_POINTS
 	var boss := is_boss_next()
 	last_breakdown.clear()
-	_earn(4, "Mesa superada")
+	_earn(BOARD_CHIPS, "Mesa superada")
 	if node_kind == "elite":
 		_earn(ELITE_CHIPS, "Mesa difícil")
 	if boss:
-		_earn(6, "Jefe derrotado")
+		_earn(BOSS_CHIPS, "Jefe derrotado")
 		if jokers.has("boss_hunter"):
 			_earn(8, "Boss Hunter")
-	_earn(mini(int(e.time_left) / 10, 5), "Tiempo sobrante")
+	_earn(mini(int(e.time_left) / TIME_CHIP_EVERY, TIME_CHIP_CAP), "Tiempo sobrante")
 	var combo_chips := 0
+	# solo los combos grandes (x5 o más) dan fichas
 	for b in e.banked:
-		combo_chips += b["level"] - 2
-	_earn(combo_chips, "Combos")
+		combo_chips += maxi(0, b["level"] - 4)
+	_earn(mini(combo_chips, COMBO_CHIP_CAP), "Combos")
 	var extra := {}
 	for entry in e.chip_log:
 		extra[entry["source"]] = extra.get(entry["source"], 0) + entry["chips"]
@@ -357,7 +363,7 @@ func finish_board() -> Phase:
 		if joker_editions.get(j, "") == "gold":
 			golds += 1
 	_earn(2 * golds, "Comodín dorado")
-	_earn(mini(chips / 5, interest_cap()), "Interés")
+	_earn(mini(chips / INTEREST_EVERY, interest_cap()), "Interés")
 
 	carried_time = e.time_left
 	var kind := node_kind

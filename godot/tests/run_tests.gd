@@ -298,8 +298,8 @@ func test_run_board_rewards() -> void:
 	eq(e.time_left, 66.0, "50 + 8 × 2 s")
 	var phase := run.finish_board()
 	eq(phase, RoguelikeRun.Phase.MAP, "tras la 1.ª mesa sale el mapa")
-	# 4 iniciales + 4 mesa + 5 tiempo (66 s) + 6 combo GODLIKE = 19; interés 3 -> 22
-	eq(run.chips, 22, "fichas tras mesa perfecta")
+	# 4 iniciales + 2 mesa + 3 tiempo (66 s) + 3 combo GODLIKE (tope) = 12; interés 1 -> 13
+	eq(run.chips, 13, "fichas tras mesa perfecta")
 	eq(run.carried_time, 66.0 + 10.0, "tiempo arrastrado + bonus del ante")
 	var jcol := -1
 	for c in run.choices():
@@ -310,7 +310,7 @@ func test_run_board_rewards() -> void:
 	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
 	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	run.skip_joker()
-	eq(run.chips, 24, "saltar da +2")
+	eq(run.chips, 15, "saltar da +2")
 	eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
 	check(not run.choose_node(99), "no se puede saltar a cualquier sitio")
 
@@ -734,7 +734,7 @@ func test_ascension_penalties() -> void:
 		check(x != "", "A5: segundo efecto")
 	for i in a8.bosses.size():
 		check(a8.boss_extras[i] != a8.bosses[i], "el segundo efecto no repite jefe")
-	eq(a8.interest_cap(), 3, "A6: tope −2")
+	eq(a8.interest_cap(), 1, "A6: tope −1")
 	eq(a8.time_per_pair(), 1.5, "A7: 1,5 s por pareja")
 	eq(a8.carried_time, 40.0, "A8: 40 s")
 	for x in a0.boss_extras:

@@ -10,17 +10,17 @@ const JOKERS := {
 	"gold_rush": {"name": "Gold Rush", "rarity": "common", "desc": "Parejas de ♦: +1 ficha", "tag": "oro"},
 	"momentum": {"name": "Momentum", "rarity": "common", "desc": "+1 s por pareja con combo ≥ 3", "tag": "combo"},
 	"hourglass": {"name": "Hourglass", "rarity": "uncommon", "desc": "+10 s al empezar cada mesa", "tag": "tiempo"},
-	"calm_mind": {"name": "Calm Mind", "rarity": "uncommon", "desc": "Los fallos no restan tiempo", "tag": "guardia"},
+	"calm_mind": {"name": "Calm Mind", "rarity": "uncommon", "desc": "1 de cada 2 fallos no resta tiempo", "tag": "guardia"},
 	"pickpocket": {"name": "Pickpocket", "rarity": "uncommon", "desc": "+1 ficha por combo cerrado", "tag": "oro"},
 	"elephant_memory": {"name": "Elephant Memory", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no rompe el combo", "tag": "guardia"},
 	"clairvoyant": {"name": "Clairvoyant", "rarity": "uncommon", "desc": "Cada 3 parejas enseña dos cartas tapadas", "tag": "vista"},
 	"greed": {"name": "Greed", "rarity": "rare", "desc": "Combos ×1,5, pero cada mesa empieza con −8 s", "tag": "combo"},
-	"piggy_bank": {"name": "Piggy Bank", "rarity": "rare", "desc": "Tope de interés +5", "tag": "oro"},
+	"piggy_bank": {"name": "Piggy Bank", "rarity": "rare", "desc": "Tope de interés +3", "tag": "oro"},
 	"bargain_hunter": {"name": "Bargain Hunter", "rarity": "rare", "desc": "Tienda un 25 % más barata", "tag": "oro"},
 	"second_chance": {"name": "Second Chance", "rarity": "rare", "desc": "Una vez por run, al agotarse el tiempo, +15 s", "tag": "guardia"},
 	"four_leaf_clover": {"name": "Four-Leaf Clover", "rarity": "rare", "desc": "Parejas de ♣: +2 s y +1 ficha", "tag": "oro"},
 	# desbloqueables (ver UNLOCKS)
-	"lucky_seven": {"name": "Lucky Seven", "rarity": "common", "desc": "Parejas de 7: +7 s", "tag": "tiempo"},
+	"lucky_seven": {"name": "Lucky Seven", "rarity": "common", "desc": "Parejas de 7: 1 de cada 2 veces, +7 s", "tag": "tiempo"},
 	"night_owl": {"name": "Night Owl", "rarity": "common", "desc": "Parejas de ♠: +2 s y +1 ficha", "tag": "oro"},
 	"twin_flames": {"name": "Twin Flames", "rarity": "uncommon", "desc": "Al cerrar un combo CRAZY o mayor: +4 s", "tag": "combo"},
 	"fortune_teller": {"name": "Fortune Teller", "rarity": "uncommon", "desc": "Al empezar cada mesa enseña 4 cartas", "tag": "vista"},
@@ -32,7 +32,7 @@ const JOKERS := {
 	"midas": {"name": "Midas", "rarity": "rare", "desc": "Las cartas Gold dan además +3 s", "tag": "tiempo"},
 	# v0.4: vista
 	"eagle_eye": {"name": "Eagle Eye", "rarity": "common", "desc": "La vista previa dura 1 s más", "tag": "vista"},
-	"lighthouse": {"name": "Lighthouse", "rarity": "uncommon", "desc": "Tras cada fallo enseña una carta tapada", "tag": "vista"},
+	"lighthouse": {"name": "Lighthouse", "rarity": "uncommon", "desc": "Tras un fallo, 1 de cada 2 veces enseña una carta tapada", "tag": "vista"},
 	# legendarios: como mucho uno por run
 	"the_twins": {"name": "The Twins", "rarity": "legendary", "desc": "Las cartas especiales activan su efecto dos veces", "tag": "leyenda"},
 	"infinity": {"name": "Infinity", "rarity": "legendary", "desc": "El combo no tiene tope: tras GODLIKE cada pareja vale ×1,25", "tag": "leyenda"},
@@ -68,7 +68,7 @@ const ASCENSION := [
 	"Los fallos cuestan 1 s más",
 	"El bonus de tiempo de cada ante se reduce a la mitad",
 	"Cada jefe tiene un segundo efecto",
-	"Tope de interés −2",
+	"Tope de interés −1",
 	"Las parejas dan 1,5 s en vez de 2",
 	"Empiezas con 40 s",
 ]
@@ -96,7 +96,7 @@ const BUFFS := {
 	"thick_skin": {"name": "Thick Skin", "desc": "Los fallos cuestan 1 s menos"},
 	"golden_touch": {"name": "Golden Touch", "desc": "+3 fichas por mesa"},
 	"shopaholic": {"name": "Shopaholic", "desc": "Tienda un 20 % más barata"},
-	"compound_interest": {"name": "Compound Interest", "desc": "Tope de interés +3"},
+	"compound_interest": {"name": "Compound Interest", "desc": "Tope de interés +2"},
 	"combo_master": {"name": "Combo Master", "desc": "+1 ficha por combo cerrado"},
 }
 
@@ -239,7 +239,7 @@ static func joker_modifier(id: String, run: RefCounted) -> GameModifier:
 		"second_chance":
 			m = SecondChance.new(run)
 		"lucky_seven":
-			m = CardTime.new(func(c: CardData): return c.value == "7", 7.0)
+			m = CardTime.new(func(c: CardData): return c.value == "7", 7.0, 2)
 		"night_owl":
 			m = SuitChips.new(["S"], 1, 2.0)
 		"twin_flames":
@@ -254,6 +254,8 @@ static func joker_modifier(id: String, run: RefCounted) -> GameModifier:
 			m = CardTime.new(func(c: CardData): return c.special == "gold", 3.0)
 		"lighthouse":
 			m = Lighthouse.new()
+		"calm_mind":
+			m = CalmMind.new()
 		"infinity":
 			m = Infinity.new()
 		_:
@@ -405,12 +407,15 @@ class CardTime extends GameModifier:
 	var pred: Callable
 	var seconds: float
 
-	func _init(p_pred: Callable, p_seconds: float) -> void:
+	var one_in := 1  # 2 = salta 1 de cada 2 veces
+
+	func _init(p_pred: Callable, p_seconds: float, p_one_in := 1) -> void:
 		pred = p_pred
 		seconds = p_seconds
+		one_in = p_one_in
 
 	func on_match(e: GameEngine, a: int, b: int) -> void:
-		if Catalog._either(e, a, b, pred):
+		if Catalog._either(e, a, b, pred) and (one_in <= 1 or e.rng.next_int(one_in) == 0):
 			e.add_time(seconds, id)
 
 
@@ -561,6 +566,14 @@ class FortuneTeller extends GameModifier:
 		e.peek(show, id)
 
 
+## Calm Mind: 1 de cada 2 fallos no resta tiempo.
+class CalmMind extends GameModifier:
+	func miss_cost_factor(e: GameEngine) -> float:
+		if e.rng.next_int(2) == 0:
+			return 0.0
+		return 1.0
+
+
 class Insurance extends GameModifier:
 	var used := false
 
@@ -594,7 +607,7 @@ class ComboMult extends GameModifier:
 class Lighthouse extends GameModifier:
 	func on_miss_hidden(e: GameEngine) -> void:
 		var hidden := e.hidden_indices()
-		if hidden.is_empty():
+		if hidden.is_empty() or e.rng.next_int(2) != 0:
 			return
 		var show: Array[int] = [e.rng.pick(hidden)]
 		e.peek(show, id)

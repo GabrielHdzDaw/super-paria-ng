@@ -28,9 +28,6 @@ static func make(p_kind: String, p_id: String) -> JokerView:
 	v.kind = p_kind
 	v.id = p_id
 	var data: Dictionary = Catalog.JOKERS[p_id] if p_kind == "joker" else Catalog.BUFFS[p_id]
-	v.tooltip_text = "%s\n%s" % [TranslationServer.translate(data["name"]).to_upper(), TranslationServer.translate(data["desc"])]
-	if p_kind == "joker":
-		v.tooltip_text += "\n" + TranslationServer.translate(Catalog.TAGS[data["tag"]]["name"]).to_upper()
 	if p_kind == "joker":
 		# un solo dibujo por comodín; la rareza la marca el borde
 		v._frame_tex = load(ART + "jokers/joker_bg.png")
@@ -44,15 +41,12 @@ static func make(p_kind: String, p_id: String) -> JokerView:
 	return v
 
 
-## Versión bloqueada: candado y, en el tooltip, cómo se consigue.
+## Versión bloqueada: solo el candado.
 static func make_locked(p_id: String) -> JokerView:
 	var v := JokerView.new()
 	v.kind = "locked"
 	v.id = p_id
 	v.floating = false
-	var u: Dictionary = Catalog.UNLOCKS[p_id]
-	var have: int = Progress.stats.get(u["stat"], 0)
-	v.tooltip_text = TranslationServer.translate("BLOQUEADO") + "\n%s (%d/%d)" % [TranslationServer.translate(u["text"]), mini(have, u["goal"]), u["goal"]]
 	v._frame_tex = load(ART + "jokers/locked.png")
 	return v
 
@@ -60,12 +54,9 @@ static func make_locked(p_id: String) -> JokerView:
 const EDITION_CODES := {"holo": 1, "ghost": 2, "gold": 3}
 
 
-## Pone la edición y la añade al tooltip.
+## Pone la edición. (Sin tooltip nativo: la info va en InfoPopup o en el panel de la pantalla.)
 func set_edition(e: String) -> JokerView:
 	edition = e
-	if e != "" and Catalog.JOKER_EDITIONS.has(e):
-		var ed: Dictionary = Catalog.JOKER_EDITIONS[e]
-		tooltip_text += "\n%s: %s" % [(tr("EDICION ") + tr(ed["name"])).to_upper(), tr(ed["desc"])]
 	queue_redraw()
 	return self
 

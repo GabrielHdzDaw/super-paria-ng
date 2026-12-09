@@ -291,16 +291,16 @@ Parejas A–5: +2 s,Parejas A–5: +2 s,A–5 pairs: +2 s
 Parejas de ♦: +1 ficha,Parejas de ♦: +1 ficha,♦ pairs: +1 chip
 +1 s por pareja con combo ≥ 3,+1 s por pareja con combo ≥ 3,+1 s per pair at combo ≥ 3
 +10 s al empezar cada mesa,+10 s al empezar cada mesa,+10 s at the start of each board
-Los fallos no restan tiempo,Los fallos no restan tiempo,Misses cost no time
+1 de cada 2 fallos no resta tiempo,1 de cada 2 fallos no resta tiempo,1 in 2 misses cost no time
 +1 ficha por combo cerrado,+1 ficha por combo cerrado,+1 chip per closed combo
 El primer fallo de cada mesa no rompe el combo,El primer fallo de cada mesa no rompe el combo,The first miss each board doesn't break your combo
 Cada 3 parejas enseña dos cartas tapadas,Cada 3 parejas enseña dos cartas tapadas,"Every 3 pairs, reveals two hidden cards"
 "Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1.5, but each board starts at −8 s"
-Tope de interés +5,Tope de interés +5,Interest cap +5
+Tope de interés +2,Tope de interés +2,Interest cap +2
 Tienda un 25 % más barata,Tienda un 25 % más barata,Shop 25% cheaper
 "Una vez por run, al agotarse el tiempo, +15 s","Una vez por run, al agotarse el tiempo, +15 s","Once per run, when time runs out, +15 s"
 Parejas de ♣: +2 s y +1 ficha,Parejas de ♣: +2 s y +1 ficha,♣ pairs: +2 s and +1 chip
-Parejas de 7: +7 s,Parejas de 7: +7 s,7 pairs: +7 s
+"Parejas de 7: 1 de cada 2 veces, +7 s","Parejas de 7: 1 de cada 2 veces, +7 s","7 pairs: 1 in 2 times, +7 s"
 Parejas de ♠: +2 s y +1 ficha,Parejas de ♠: +2 s y +1 ficha,♠ pairs: +2 s and +1 chip
 Al cerrar un combo CRAZY o mayor: +4 s,Al cerrar un combo CRAZY o mayor: +4 s,Closing a CRAZY combo or better: +4 s
 Al empezar cada mesa enseña 4 cartas,Al empezar cada mesa enseña 4 cartas,Reveals 4 cards at the start of each board
@@ -311,7 +311,7 @@ Cartas de la tienda a mitad de precio,Cartas de la tienda a mitad de precio,Shop
 +8 fichas al derrotar a un jefe,+8 fichas al derrotar a un jefe,+8 chips when you defeat a boss
 Las cartas Gold dan además +3 s,Las cartas Gold dan además +3 s,Gold cards also give +3 s
 La vista previa dura 1 s más,La vista previa dura 1 s más,The preview lasts 1 s longer
-Tras cada fallo enseña una carta tapada,Tras cada fallo enseña una carta tapada,"After each miss, reveals a hidden card"
+"Tras un fallo, 1 de cada 2 veces enseña una carta tapada","Tras un fallo, 1 de cada 2 veces enseña una carta tapada","After a miss, 1 in 2 times it reveals a face-down card"
 Las cartas especiales activan su efecto dos veces,Las cartas especiales activan su efecto dos veces,Special cards trigger their effect twice
 "El combo no tiene tope: tras GODLIKE cada pareja vale ×1,25","El combo no tiene tope: tras GODLIKE cada pareja vale ×1,25",No combo cap: past GODLIKE each pair is worth ×1.25
 Las cartas que ya has visto llevan una marca en el dorso,Las cartas que ya has visto llevan una marca en el dorso,Cards you've already seen get a mark on their back
@@ -340,7 +340,7 @@ La tienda es un 20 % más cara,La tienda es un 20 % más cara,The shop is 20% mo
 Los fallos cuestan 1 s más,Los fallos cuestan 1 s más,Misses cost 1 s more
 El bonus de tiempo de cada ante se reduce a la mitad,El bonus de tiempo de cada ante se reduce a la mitad,Each ante's time bonus is halved
 Cada jefe tiene un segundo efecto,Cada jefe tiene un segundo efecto,Every boss has a second effect
-Tope de interés −2,Tope de interés −2,Interest cap −2
+Tope de interés −1,Tope de interés −1,Interest cap −1
 "Las parejas dan 1,5 s en vez de 2","Las parejas dan 1,5 s en vez de 2",Pairs give 1.5 s instead of 2
 Empiezas con 40 s,Empiezas con 40 s,Start with 40 s
 Holo,Holo,Holo
