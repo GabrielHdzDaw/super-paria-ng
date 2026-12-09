@@ -24,7 +24,7 @@ var zen := {}
 var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
 	"four_color": false, "parallax": true, "flashes": true,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
-	"display": "windowed", "window_scale": 2, "pixel_perfect": true, "vsync": true, "max_fps": 0,
+	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
 	"big_text": true,
 	"locale": "es" if OS.get_locale_language() == "es" else "en"}
 ## Récords locales (el ranking online llegará después).
@@ -235,7 +235,12 @@ func apply_settings() -> void:
 	Engine.max_fps = int(settings["max_fps"])
 	var root := get_tree().root if is_inside_tree() else null
 	if root:
-		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if settings["pixel_perfect"] else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+		# hd: se dibuja a la resolución de la ventana (texto y movimiento más
+		# finos); fill: imagen de 640x360 estirada hasta llenar; pixel: solo
+		# múltiplos enteros (píxeles perfectos, con bordes)
+		var sc: String = settings["scaling"]
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if sc == "hd" else Window.CONTENT_SCALE_MODE_VIEWPORT
+		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if sc == "pixel" else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
 		var want: int = {

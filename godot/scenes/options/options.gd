@@ -4,6 +4,8 @@ extends Control
 const TABS := ["SONIDO", "PANTALLA", "JUEGO"]
 const DISPLAY_MODES := ["windowed", "borderless", "fullscreen"]
 const DISPLAY_NAMES := ["VENTANA", "PANTALLA COMPLETA", "COMPLETA EXCLUSIVA"]
+const SCALING := ["hd", "fill", "pixel"]
+const SCALING_NAMES := ["ALTA RESOLUCION", "RELLENAR", "PIXEL PERFECTO"]
 const FPS := [0, 30, 60, 120, 144]
 
 ## Pestaña abierta (se conserva al recargar la escena, p. ej. al cambiar el idioma).
@@ -68,8 +70,8 @@ func _show(i: int) -> void:
 			var sc := _cycle("TAMAÑO DE VENTANA", scales, clampi(int(Session.settings["window_scale"]) - 1, 0, scales.size() - 1), func(n):
 				Session.settings["window_scale"] = n + 1)
 			sc.disabled = Session.settings["display"] != "windowed"
-			_cycle("ESCALADO", ["PIXEL PERFECTO", "RELLENAR"], 0 if Session.settings["pixel_perfect"] else 1, func(n):
-				Session.settings["pixel_perfect"] = n == 0)
+			_cycle("ESCALADO", SCALING_NAMES, maxi(0, SCALING.find(Session.settings["scaling"])), func(n):
+				Session.settings["scaling"] = SCALING[n])
 			_cycle("VSYNC", ["SI", "NO"], 0 if Session.settings["vsync"] else 1, func(n):
 				Session.settings["vsync"] = n == 0)
 			var fps_names: Array = []
