@@ -88,10 +88,6 @@ func _build() -> void:
 		InfoPopup.attach(jv, InfoPopup.buff_info.bind(id) if buff else InfoPopup.joker_info.bind(id, ed, run, false))
 		holder.add_child(jv)
 		col.add_child(holder)
-		var data: Dictionary = Catalog.BUFFS[id] if buff else Catalog.JOKERS[id]
-		var name := UI.text(tr(data["name"]).to_upper(), Palette.GOLD if buff else Palette.RARITY[data["rarity"]])
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(name)
 		if not buff:
 			col.add_child(_tag_label(id))
 		var b := UI.button("ELEGIR", _pick.bind(id, buff))

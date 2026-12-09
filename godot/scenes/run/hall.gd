@@ -222,15 +222,6 @@ func _build_shop() -> void:
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		InfoPopup.attach(jv, InfoPopup.joker_info.bind(item["id"], item.get("edition", ""), run, false))
 		col.add_child(jv)
-		if item.get("edition", "") != "":
-			var ed := UI.text(tr(Catalog.JOKER_EDITIONS[item["edition"]]["name"]).to_upper(), Palette.ORCHID)
-			ed.tooltip_text = tr(Catalog.JOKER_EDITIONS[item["edition"]]["desc"])
-			ed.mouse_filter = Control.MOUSE_FILTER_PASS
-			_wrap(ed)
-			col.add_child(ed)
-		var name := UI.text(Catalog.JOKERS[item["id"]]["name"].to_upper(), Palette.RARITY[Catalog.JOKERS[item["id"]]["rarity"]])
-		_wrap(name)
-		col.add_child(name)
 		col.add_child(_shop_button(item, run.price(item["price"]), run.buy_joker.bind(i), run.jokers.size() >= run.slots()))
 		row.add_child(col)
 		i += 1
@@ -248,17 +239,6 @@ func _build_shop() -> void:
 		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		InfoPopup.attach(cv, InfoPopup.shop_card_info.bind(item))
 		col.add_child(cv)
-		var info: Dictionary
-		var label: String
-		if item["kind"] == "edition":
-			info = Catalog.EDITIONS[item["edition"]]
-			label = "%s %s" % [tr(info["name"]).to_upper(), (item["card"] as CardData).pretty()]
-		else:
-			info = Catalog.SPECIAL_CARDS[item["special"]]
-			label = (tr("NUEVA ") if item["kind"] == "new" else tr("MEJORA ")) + tr(info["name"]).to_upper()
-		var name := UI.text(label, Palette.ORCHID if item["kind"] == "edition" else Palette.CYAN)
-		_wrap(name)
-		col.add_child(name)
 		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
 		row.add_child(col)
 		i += 1
@@ -362,9 +342,6 @@ func _build_jokers() -> void:
 		InfoPopup.attach(jv, InfoPopup.joker_info.bind(id, run.joker_editions.get(id, ""), run, true))
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(jv)
-		var n := UI.text(tr(Catalog.JOKERS[id]["name"]).to_upper(), Palette.RARITY[Catalog.JOKERS[id]["rarity"]])
-		_wrap(n)
-		col.add_child(n)
 		var sell := UI.button(tr("VENDER +%d") % run.sell_price(id), func():
 			var ok := run.sell_joker(id)
 			if ok:
@@ -375,18 +352,12 @@ func _build_jokers() -> void:
 	if run.jokers.is_empty():
 		row.add_child(UI.text("TODAVIA NINGUNO. COMPRALOS EN LA TIENDA.", Palette.STONE))
 	var sets := Catalog.active_sets(run.jokers)
-	var set_txt := tr("SETS (%d DE LA MISMA ETIQUETA): ") % Catalog.SET_SIZE
-	if sets.is_empty():
-		set_txt += tr("NINGUNO ACTIVO")
-	else:
-		var parts := []
-		for t in sets:
-			parts.append("%s: %s" % [tr(Catalog.TAGS[t]["name"]).to_upper(), tr(Catalog.TAGS[t]["bonus"])])
-		set_txt += " · ".join(parts)
-	var sl := UI.text(set_txt, Palette.MINT if not sets.is_empty() else Palette.STONE)
-	sl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	sl.custom_minimum_size = Vector2(440, 0)
-	v.add_child(sl)
+	# solo los sets activos, uno por línea: "SET TIEMPO · +5 s al empezar cada mesa"
+	for tg in sets:
+		var sl := UI.text("%s %s · %s" % [tr("SET"), tr(Catalog.TAGS[tg]["name"]).to_upper(), tr(Catalog.TAGS[tg]["bonus"])], Palette.MINT)
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		sl.custom_minimum_size = Vector2(440, 0)
+		v.add_child(sl)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 6)
 	v.add_child(brow)
