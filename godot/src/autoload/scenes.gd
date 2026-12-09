@@ -27,9 +27,23 @@ func _ready() -> void:
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_curtain.visible = false
 	add_child(_curtain)
+	get_tree().node_added.connect(_on_node_added)
 	get_tree().scene_changed.connect(fit_scene)
 	get_viewport().size_changed.connect(fit_scene)
 	fit_scene.call_deferred()
+
+
+## La escena nueva se coloca a 640x360 centrada antes de su _ready, para que
+## lo que guarda posiciones al arrancar (parallax, decorados) las guarde ya
+## en su sitio.
+func _on_node_added(node: Node) -> void:
+	if node is Control and node.get_parent() == get_tree().root and node.scene_file_path != "":
+		var vis := get_viewport().get_visible_rect().size
+		if vis != SIZE:
+			var c := node as Control
+			c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			c.position = ((vis - SIZE) / 2).round()
+			c.size = SIZE
 
 
 ## Pantallas que no son 16:9 (móviles 20:9, tablets 4:3). En móvil la ventana

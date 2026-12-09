@@ -153,6 +153,13 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit()
 		accept_event()
+	# en táctil el "ratón" se queda donde levantas el dedo y nunca sale de la
+	# carta: al soltar, la carta vuelve a su sitio
+	if Session.mobile and event is InputEventMouseButton and not event.pressed:
+		_hover = false
+		_tilt.leave()
+		set_process(true)
+		queue_redraw()
 
 
 ## Voltea la carta con un "squash" horizontal.

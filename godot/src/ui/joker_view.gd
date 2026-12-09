@@ -90,6 +90,11 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit()
 		accept_event()
+	# táctil: al levantar el dedo el comodín deja de inclinarse
+	if Session.mobile and event is InputEventMouseButton and not event.pressed:
+		_hover = false
+		_tilt.leave()
+		queue_redraw()
 
 
 func _draw() -> void:
