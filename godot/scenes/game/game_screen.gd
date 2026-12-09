@@ -31,6 +31,21 @@ var flash: ColorRect
 var pause_layer: CanvasLayer
 var tick_timer := Timer.new()
 var _ending := false
+var lbl_score: Label
+var _shown_score := 0
+var _score_tween: Tween
+## Tutorial de la primera run: pasos ya enseñados y la burbuja actual.
+var _tutorial := false
+var _tut_seen := {}
+var _tut_bubble: PanelContainer
+
+const TUTORIAL := {
+	"start": "LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.",
+	"match": "PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.",
+	"miss": "FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.",
+	"combo": "COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS FICHAS.",
+	"win": "MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.",
+}
 
 
 func _ready() -> void:
@@ -51,7 +66,13 @@ func _ready() -> void:
 			Audio.play_music("game")
 			preview_time = run.preview_time()
 			miss_show = run.miss_show_time()
+	_tutorial = Session.mode == Session.Mode.RUN and Progress.stats.get("tutorial_done", 0) == 0 \
+		and Session.run.board_number() == 1
 	_new_board()
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 
 
 # --- Construcción de la interfaz ------------------------------------------------
@@ -156,6 +177,16 @@ func _build_ui() -> void:
 	combo_list.add_theme_constant_override("separation", 2)
 	right.add_child(combo_list)
 
+	# puntuación que crece al cerrar combos
+	var score_box := VBoxContainer.new()
+	score_box.position = Vector2(450, 284)
+	score_box.add_theme_constant_override("separation", 0)
+	add_child(score_box)
+	Parallax.register(score_box, 5.0)
+	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
+	lbl_score = UI.title("0", 20, Palette.CREAM)
+	score_box.add_child(lbl_score)
+
 	if Session.mode == Session.Mode.ZEN:
 		var fin := UI.button("TERMINAR", _finish_zen)
 		fin.position = Vector2(540, 326)
@@ -207,6 +238,8 @@ func _new_board() -> void:
 		views.append(v)
 	_refresh_hud()
 	_reset_combo_ui()
+	_shown_score = _target_score()
+	lbl_score.text = str(_shown_score)
 	_deal()
 
 
@@ -233,6 +266,7 @@ func _deal() -> void:
 	clock.running = engine.timed
 	tick_timer.start()
 	_refresh_hud()
+	_tut("start")
 
 
 func _boss_intro() -> void:
@@ -288,6 +322,11 @@ func _on_event(type: String, d: Dictionary) -> void:
 		"match":
 			_on_match(d)
 		"miss":
+			_tut("miss")
+			if d["broken"] >= 4:
+				# romper una racha larga duele: sacudida fuerte y destello rojo
+				UI.shake(board, 7.0, 0.4)
+				_flash(Palette.RED, 0.35)
 			if d["broken"] >= 2:
 				Audio.play_sfx("scratch", -2.0)
 				_reset_combo_ui()
@@ -301,10 +340,12 @@ func _on_event(type: String, d: Dictionary) -> void:
 			views[d["a"]].seen_mark = _photo()
 			views[d["b"]].seen_mark = _photo()
 		"bonus":
+			_update_score()
 			UI.float_text(fx_layer, "+%d %s" % [d["score"], d["source"].to_upper()], Vector2(535, 170), Palette.ORCHID)
 		"combo_banked":
 			_add_banked(d)
 			Progress.add("combos_closed")
+			_update_score()
 		"combo_protected":
 			UI.float_text(fx_layer, "COMBO SAVED!", Vector2(535, 120), Palette.MINT)
 			Audio.play_sfx("woah", -4.0)
@@ -345,11 +386,15 @@ func _on_match(d: Dictionary) -> void:
 	Progress.record_max("max_combo", combo)
 	if engine.cards[a].special == "gold" or engine.cards[b].special == "gold":
 		Progress.add("gold_matched")
-	Audio.play_sfx("match", -2.0, 1.0 + 0.05 * mini(combo, 8))
+	# el tono sube con el combo
+	Audio.play_sfx("match", -2.0, 1.0 + 0.07 * mini(combo, 10))
 	# destello blanco de 50 ms + rumble + partículas
-	flash.color.a = 0.55
-	create_tween().tween_property(flash, "color:a", 0.0, 0.12).set_delay(0.05)
+	_flash(Palette.CREAM, 0.55)
 	UI.shake(board, 3.0 + combo, 0.25)
+	if combo >= 4:
+		_hit_stop(0.04 + 0.01 * mini(combo, 8))
+		_punch(board, 0.02 + 0.005 * mini(combo, 8))
+	_tut("combo" if combo >= 2 else "match")
 	var mid := board.global_position + (_slot(a) + _slot(b)) / 2 + CARD / 2
 	UI.burst(fx_layer, board.global_position + _slot(a) + CARD / 2)
 	UI.burst(fx_layer, board.global_position + _slot(b) + CARD / 2)
@@ -363,6 +408,72 @@ func _on_match(d: Dictionary) -> void:
 		UI.float_text(fx_layer, _combo_label(combo) + "!", mid, col, 40)
 	_update_combo_ui(combo)
 	_refresh_hud()
+
+
+## Congela el juego un instante para que el golpe se note (hit-stop).
+func _hit_stop(seconds: float) -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+## Golpe de escala sobre un nodo (sin mover su posición, que usa el shake).
+func _punch(node: Control, amount: float) -> void:
+	node.pivot_offset = node.size / 2
+	var tw := node.create_tween()
+	tw.tween_property(node, "scale", Vector2.ONE * (1.0 + amount), 0.05)
+	tw.tween_property(node, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _flash(color: Color, alpha: float) -> void:
+	if not Session.settings.get("flashes", true):
+		return
+	flash.color = Color(color, alpha)
+	create_tween().tween_property(flash, "color:a", 0.0, 0.14).set_delay(0.05)
+
+
+func _target_score() -> int:
+	var base := Session.run.score if Session.mode == Session.Mode.RUN else 0
+	return base + engine.combo_score()
+
+
+## La puntuación sube contando, más deprisa cuanto mayor es el salto.
+func _update_score() -> void:
+	var to := _target_score()
+	if _score_tween:
+		_score_tween.kill()
+	_score_tween = create_tween()
+	_score_tween.tween_method(func(x: float):
+		_shown_score = int(x)
+		lbl_score.text = str(_shown_score), float(_shown_score), float(to), 0.5).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	UI.bump(lbl_score)
+	lbl_score.label_settings.font_color = Palette.GOLD
+	_score_tween.tween_callback(func(): lbl_score.label_settings.font_color = Palette.CREAM)
+
+
+# --- Tutorial ------------------------------------------------------------------
+
+func _tut(step: String) -> void:
+	if not _tutorial or _tut_seen.has(step):
+		return
+	_tut_seen[step] = true
+	if _tut_bubble:
+		_tut_bubble.queue_free()
+	_tut_bubble = PanelContainer.new()
+	_tut_bubble.position = Vector2(14, 196)
+	_tut_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	_tut_bubble.add_child(v)
+	v.add_child(UI.text("TUTORIAL %d/5" % _tut_seen.size(), Palette.CYAN))
+	var l := UI.text(TUTORIAL[step], Palette.CREAM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.custom_minimum_size = Vector2(170, 0)
+	v.add_child(l)
+	fx_layer.add_child(_tut_bubble)
+	UI.pop_in(_tut_bubble)
+	Audio.play_sfx("click", -4.0, 1.4)
+	if step == "win":
+		Progress.record_max("tutorial_done", 1)
 
 
 func _on_swap(a: int, b: int) -> void:
@@ -491,6 +602,10 @@ func _add_banked(d: Dictionary) -> void:
 func _end(won: bool) -> void:
 	if _ending:
 		return
+	if won:
+		_tut("win")
+	elif _tutorial:
+		Progress.record_max("tutorial_done", 1)
 	tick_timer.stop()
 	clock.running = false
 	clock.warning = false

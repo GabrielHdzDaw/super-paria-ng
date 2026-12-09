@@ -5,11 +5,13 @@ extends Node
 signal unlocked(id: String, kind: String)
 
 const PATH := "user://progress.cfg"
+## La demo guarda aparte para no mezclar desbloqueos con el juego completo.
+const DEMO_PATH := "user://progress_demo.cfg"
 
 var stats := {
 	"max_combo": 0, "combos_closed": 0, "flawless_boards": 0, "runs_won": 0, "runs_lost": 0,
 	"bosses_beaten": 0, "jokers_sold": 0, "specials_bought": 0, "gold_matched": 0, "chips_total": 0, "events_seen": 0,
-	"ascension": 0, "endless_best_ante": 0,
+	"ascension": 0, "endless_best_ante": 0, "tutorial_done": 0,
 }
 var unlocked_ids: Array = []
 ## Últimas runs, la más reciente primero (ver record_run).
@@ -82,9 +84,13 @@ func _check() -> void:
 	_save()
 
 
+func _path() -> String:
+	return DEMO_PATH if Session.demo else PATH
+
+
 func _load() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) != OK:
+	if cfg.load(_path()) != OK:
 		return
 	for k in stats:
 		stats[k] = cfg.get_value("stats", k, stats[k])
@@ -100,7 +106,7 @@ func _save() -> void:
 	cfg.set_value("unlocks", "ids", unlocked_ids)
 	cfg.set_value("runs", "history", history)
 	cfg.set_value("runs", "daily", daily)
-	cfg.save(PATH)
+	cfg.save(_path())
 
 
 ## Solo para pruebas y para el botón de la colección.

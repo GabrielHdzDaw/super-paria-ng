@@ -43,7 +43,7 @@ python3 godot/tools/gen_placeholders.py   # requiere Pillow
 ## Tests
 
 ```bash
-# 473 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
+# 476 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
 godot --headless --path godot -s res://tests/run_tests.gd
 
 # capturas de todas las pantallas en user://shots (o SHOTS_DIR)
@@ -62,6 +62,13 @@ El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la
 - **Ascensión 1–8**: ganar en un nivel desbloquea el siguiente; desde A5 los jefes tienen un segundo efecto.
 - **Run diaria**: misma semilla, mazo y Ascensión para todos; un intento al día.
 - **Modo infinito** tras ganar, e **historial** de las últimas 20 runs con botón para repetir la semilla.
+
+## Pulido, accesibilidad y demo (v0.5)
+
+- **Juice**: hit-stop en combos de 4 o más, tono que sube con el combo, puntuación que cuenta hacia arriba y sacudida con destello rojo al romper una racha larga.
+- **Tutorial** en la primera mesa de la primera run (se puede repetir desde Opciones).
+- **Accesibilidad** en Opciones: baraja de 4 colores (♦ azul, ♣ verde), parallax y destellos desactivables.
+- **Demo**: exporta el preset "Windows Demo" (característica `demo`) o arranca con `SUPERPARIA_DEMO=1`. Run de 2 antes, sin diaria ni infinito, Ascensión máxima 1, guardado aparte y botón de lista de deseados al final. Cambia `Session.STEAM_URL` cuando haya app id.
 
 ## Diferencias con la versión web
 

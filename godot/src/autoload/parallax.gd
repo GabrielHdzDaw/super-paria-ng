@@ -35,6 +35,8 @@ func _input(event: InputEvent) -> void:
 		var m := get_viewport().get_mouse_position()
 		_target = ((m / vp) - Vector2(0.5, 0.5)) * 2.0
 		_target = _target.clamp(Vector2(-1, -1), Vector2(1, 1))
+		if not Session.settings.get("parallax", true):
+			_target = Vector2.ZERO
 
 
 func _notification(what: int) -> void:

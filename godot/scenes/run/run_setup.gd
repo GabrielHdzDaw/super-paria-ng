@@ -70,7 +70,7 @@ func _rebuild() -> void:
 	asc_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	asc_row.add_theme_constant_override("separation", 6)
 	v.add_child(asc_row)
-	var top: int = Progress.stats["ascension"]
+	var top: int = mini(Progress.stats["ascension"], 1) if Session.demo else Progress.stats["ascension"]
 	asc_row.add_child(UI.text("ASCENSION", Palette.PARCHMENT))
 	var minus := UI.button("<", _asc.bind(-1))
 	minus.disabled = ascension <= 0
@@ -98,7 +98,9 @@ func _rebuild() -> void:
 	daily.add_theme_constant_override("separation", 8)
 	v.add_child(daily)
 	daily.add_child(UI.text("DIARIA %s · MAZO %s · A%d" % [d["date"], Catalog.DECKS[d["deck"]]["name"].to_upper(), d["ascension"]], Palette.CYAN))
-	if Progress.daily_played(d["date"]):
+	if Session.demo:
+		daily.add_child(UI.text("SOLO EN EL JUEGO COMPLETO", Palette.STONE))
+	elif Progress.daily_played(d["date"]):
 		var sc: int = Progress.daily[d["date"]]
 		daily.add_child(UI.text("HOY: %s" % (str(sc) + " PTS" if sc >= 0 else "SIN TERMINAR"), Palette.GOLD))
 	else:
@@ -120,7 +122,7 @@ func _unlock_text(id: String) -> String:
 
 
 func _asc(delta: int) -> void:
-	ascension = clampi(ascension + delta, 0, Progress.stats["ascension"])
+	ascension = clampi(ascension + delta, 0, mini(Progress.stats["ascension"], 1) if Session.demo else Progress.stats["ascension"])
 	Audio.play_sfx("deal", -6.0, 1.0 + ascension * 0.05)
 	_rebuild()
 

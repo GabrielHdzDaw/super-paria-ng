@@ -38,6 +38,8 @@ func _ready() -> void:
 			title = "RUN GANADA!" if won else ("FIN DEL INFINITO" if r.get("endless", false) else "RUN PERDIDA")
 			if r.get("daily", "") != "":
 				title = "DIARIA " + title
+			if r.get("demo_end", false):
+				title = "FIN DE LA DEMO!"
 		"zen":
 			title = "SESION ZEN"
 	var t := UI.title(title, 40, Palette.GOLD if won else Palette.RED, 6)
@@ -58,6 +60,10 @@ func _ready() -> void:
 		"arcade":
 			buttons.add_child(UI.button("REINTENTAR", Session.start_arcade))
 		"run":
+			if r.get("demo_end", false):
+				var wl := UI.button("LISTA DE DESEADOS", func(): OS.shell_open(Session.STEAM_URL))
+				wl.tooltip_text = "Gracias por jugar. El juego completo tiene 3 antes, Ascension, diaria y modo infinito."
+				buttons.add_child(wl)
 			if r.get("can_endless", false) and _run:
 				var inf := UI.button("MODO INFINITO", _go_endless)
 				inf.tooltip_text = "Sigue jugando antes cada vez más duros hasta perder"
@@ -102,7 +108,7 @@ func _count() -> void:
 			_row("ANTE ALCANZADO", str(r["ante"]), Palette.GOLD)
 			_row("MESAS", str(r["boards"]))
 		else:
-			_row("MESAS", "%d / 9" % r["boards"])
+			_row("MESAS", "%d / %d" % [r["boards"], (Session.DEMO_ANTES if Session.demo else RoguelikeRun.ANTES) * RoguelikeRun.BOARDS_PER_ANTE])
 		if r.get("ascension", 0) > 0:
 			_row("ASCENSION", str(r["ascension"]), Palette.ORCHID)
 		if r.get("won", false) and r.get("daily", "") == "" and not r.get("endless", false) and r.get("ascension", 0) < RoguelikeRun.MAX_ASCENSION:

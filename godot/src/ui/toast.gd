@@ -11,6 +11,12 @@ func _ready() -> void:
 	Progress.unlocked.connect(func(id, kind): _queue.append([id, kind]); _next())
 
 
+## Aviso de texto suelto, con la misma animación.
+func say(text: String) -> void:
+	_queue.append([text, "text"])
+	_next()
+
+
 func _next() -> void:
 	if _busy or _queue.is_empty():
 		return
@@ -22,7 +28,9 @@ func _next() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	panel.add_child(row)
-	if kind == "joker":
+	if kind == "text":
+		row.add_child(UI.title(id, 20, Palette.GOLD))
+	elif kind == "joker":
 		var jv := JokerView.make("joker", id)
 		jv.floating = false
 		row.add_child(jv)
@@ -37,16 +45,12 @@ func _next() -> void:
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
-	v.add_child(UI.title("DESBLOQUEADO!", 20, Palette.GOLD))
-	var data: Dictionary = {"joker": Catalog.JOKERS, "deck": Catalog.DECKS}.get(kind, Catalog.SPECIAL_CARDS)[id]
-	var label: String = {"joker": "COMODIN ", "deck": "MAZO "}.get(kind, "CARTA ")
-	v.add_child(UI.text(label + data["name"].to_upper(), Palette.CREAM))
-	var desc := UI.text(data["desc"], Palette.PARCHMENT)
-	v.add_child(desc)
+	if kind != "text":
+		_fill(v, id, kind)
 	add_child(panel)
 	await get_tree().process_frame
 	panel.position = Vector2(round(320 - panel.size.x / 2), -panel.size.y - 4)
-	Audio.play_sfx("wow", -2.0)
+	Audio.play_sfx("wow" if kind != "text" else "click", -2.0)
 	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(panel, "position:y", 8.0, 0.4)
 	tw.tween_interval(2.6)
@@ -55,3 +59,12 @@ func _next() -> void:
 	panel.queue_free()
 	_busy = false
 	_next()
+
+
+func _fill(v: VBoxContainer, id: String, kind: String) -> void:
+	v.add_child(UI.title("DESBLOQUEADO!", 20, Palette.GOLD))
+	var data: Dictionary = {"joker": Catalog.JOKERS, "deck": Catalog.DECKS}.get(kind, Catalog.SPECIAL_CARDS)[id]
+	var label: String = {"joker": "COMODIN ", "deck": "MAZO "}.get(kind, "CARTA ")
+	v.add_child(UI.text(label + data["name"].to_upper(), Palette.CREAM))
+	var desc := UI.text(data["desc"], Palette.PARCHMENT)
+	v.add_child(desc)

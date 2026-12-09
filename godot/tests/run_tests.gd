@@ -709,3 +709,26 @@ func test_daily_setup_stable() -> void:
 	check(a["seed"] != c["seed"], "otra fecha, otra semilla")
 	check(Catalog.DECKS.has(a["deck"]), "mazo válido")
 	check(a["ascension"] >= 2 and a["ascension"] <= 4, "Ascensión 2..4")
+
+
+# --- v0.5: Fase 3 --------------------------------------------------------------
+
+func test_demo_two_antes() -> void:
+	var run := RoguelikeRun.new(77)
+	run.max_antes = 2
+	var guard := 0
+	while run.phase != RoguelikeRun.Phase.WON and guard < 40:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+	eq(run.phase, RoguelikeRun.Phase.WON, "la demo se gana en el ante 2")
+	eq(run.boards_won, 6, "6 mesas")
+	check(not run.go_endless(), "sin modo infinito en la demo")

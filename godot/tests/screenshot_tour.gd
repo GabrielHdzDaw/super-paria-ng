@@ -84,6 +84,23 @@ func _tour() -> void:
 	h._set_tab("jokers")
 	await _shot("05_hall_jokers", 0.3)
 
+	# Primera mesa con tutorial, baraja de 4 colores y puntuación
+	Progress.stats["tutorial_done"] = 0
+	Session.settings["four_color"] = true
+	run.board_in_ante = 1
+	run.deck.assign(CardData.full_deck().slice(0, 26))
+	g = await _show("res://scenes/game/game_screen.tscn")
+	await get_tree().create_timer(5.0).timeout
+	e = g.engine
+	for k in 4:
+		var t0 := e.hidden_indices()[0]
+		e.flip(t0)
+		e.flip(_pair_of(e, t0))
+		await get_tree().create_timer(0.3).timeout
+	await _shot("06a_tutorial_4color", 0.6)
+	Session.settings["four_color"] = false
+	run.deck.assign(CardData.suits_deck(["H", "S"]))
+
 	# Run: mesa de jefe
 	run.board_in_ante = 3
 	run.bosses[0] = "thief"
@@ -146,6 +163,15 @@ func _tour() -> void:
 	await _show("res://scenes/summary/summary.tscn")
 	await _shot("08f_summary_run", 3.5)
 	Session.run = run
+
+	Session.demo = true
+	Session.result = {"kind": "run", "won": true, "score": 64000, "boards": 6, "pairs": 48, "accuracy": 0.77,
+		"best_combo": 6, "seed": 5, "ascension": 0, "daily": "", "endless": false, "ante": 2, "can_endless": false, "demo_end": true}
+	await _show("res://scenes/summary/summary.tscn")
+	await _shot("08g_demo_end", 3.5)
+	await _show("res://scenes/options/options.tscn")
+	await _shot("08h_options", 0.8)
+	Session.demo = false
 
 	# Resumen arcade
 	Session.result = {"kind": "arcade", "won": true, "time": 61,

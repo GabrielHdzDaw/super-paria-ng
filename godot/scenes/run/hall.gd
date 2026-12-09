@@ -45,8 +45,8 @@ func _rebuild() -> void:
 	if run.endless:
 		head.add_child(UI.title("ANTE %d · INFINITO" % run.ante, 20, Palette.MAGENTA))
 	else:
-		head.add_child(UI.title("ANTE %d/3" % run.ante, 20, Palette.GOLD))
-		head.add_child(UI.title("MESA %d/9" % run.board_number(), 20, Palette.CREAM))
+		head.add_child(UI.title("ANTE %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
+		head.add_child(UI.title("MESA %d/%d" % [run.board_number(), run.max_antes * RoguelikeRun.BOARDS_PER_ANTE], 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))
 	if run.ascension > 0:

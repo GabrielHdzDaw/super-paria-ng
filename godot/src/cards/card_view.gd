@@ -173,9 +173,9 @@ func _draw() -> void:
 	_draw_index(Vector2.ZERO, ink)
 	draw_set_transform(Vector2.ZERO)
 
-	var pip := _tex("suits/%s_7.png" % suit)
+	var pip := _tex(_suits() + "%s_7.png" % suit)
 	if value == "A":
-		var big := _tex("suits/%s_ace.png" % suit)
+		var big := _tex(_suits() + "%s_ace.png" % suit)
 		draw_texture(big, ((SIZE - big.get_size()) / 2).floor() + lift)
 	elif value in ["J", "Q", "K"]:
 		var fig := _tex("figures/%s%s.png" % [suit, value])
@@ -232,7 +232,7 @@ func _draw_back_marks() -> void:
 		draw_rect(Rect2(Vector2(15, 23), Vector2(18, 18)), Palette.CREAM)
 		var w := FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		draw_string(FONT, Vector2(24 - w / 2, 31), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.suit_color(suit))
-		draw_texture(_tex("suits/%s_5.png" % suit), Vector2(22, 33))
+		draw_texture(_tex(_suits() + "%s_5.png" % suit), Vector2(22, 33))
 	elif edition == "holo":
 		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.ORCHID, 0.9), false, 1.0)
 	if seen_mark:
@@ -267,7 +267,7 @@ func _draw_mini() -> void:
 	draw_rect(Rect2(Vector2(1, 1), s - Vector2(2, 2)), Palette.PINK if hov else Palette.CREAM)
 	var ink := Palette.suit_color(suit)
 	draw_string(FONT, Vector2(3, 10), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
-	var pip := _tex("suits/%s_7.png" % suit)
+	var pip := _tex(_suits() + "%s_7.png" % suit)
 	draw_texture(pip, Vector2(s.x - 9, s.y - 9))
 	if special != "":
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(2, s.y - 11))
@@ -280,7 +280,11 @@ func _draw_mini() -> void:
 
 func _draw_index(origin: Vector2, ink: Color) -> void:
 	draw_string(FONT, origin + Vector2(3, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
-	draw_texture(_tex("suits/%s_5.png" % suit), origin + Vector2(4, 11))
+	draw_texture(_tex(_suits() + "%s_5.png" % suit), origin + Vector2(4, 11))
+
+
+func _suits() -> String:
+	return "suits4/" if Palette.four_color() else "suits/"
 
 
 static var _cache := {}

@@ -35,6 +35,10 @@ func _ready() -> void:
 	Parallax.register($Version, 1.0)
 	if Session.records["arcade"] > 0 or Session.records["run"] > 0:
 		$Version.text = "RECORD ARCADE %d  ·  RUN %d" % [Session.records["arcade"], Session.records["run"]]
+	if Session.demo:
+		$Version.text = "DEMO  ·  " + $Version.text
+	# la galería de arte es una herramienta de desarrollo: no va en las builds
+	b.get_node("Gallery").visible = OS.is_debug_build() and not Session.demo
 	b.get_node("Arcade").grab_focus()
 
 

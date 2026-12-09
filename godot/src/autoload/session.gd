@@ -5,6 +5,12 @@ enum Mode { ARCADE, RUN, ZEN }
 
 const SETTINGS_PATH := "user://settings.cfg"
 const ARCADE_TIME := 90.0
+## Página de la tienda (se cambia por la del juego cuando Steam asigne el app id).
+const STEAM_URL := "https://store.steampowered.com/"
+const DEMO_ANTES := 2
+
+## Build de demo: exportada con la característica "demo" o con SUPERPARIA_DEMO=1.
+var demo := OS.has_feature("demo") or OS.get_environment("SUPERPARIA_DEMO") == "1"
 
 var mode := Mode.ARCADE
 var run: RoguelikeRun
@@ -13,7 +19,8 @@ var result := {}
 ## Estadísticas acumuladas del modo Zen.
 var zen := {}
 
-var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0}
+var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
+	"four_color": false, "parallax": true, "flashes": true}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
 
@@ -41,7 +48,9 @@ func setup_run() -> void:
 
 func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
 	mode = Mode.RUN
-	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, ascension)
+	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension)
+	if demo:
+		run.max_antes = DEMO_ANTES
 	settings["last_deck"] = deck
 	settings["last_ascension"] = ascension
 	save_settings()
@@ -50,6 +59,8 @@ func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
 
 ## Run diaria: misma semilla, mazo y Ascensión para todo el mundo; un intento al día.
 func start_daily() -> void:
+	if demo:
+		return
 	var d := daily_setup(today())
 	if Progress.daily_played(d["date"]):
 		return
@@ -103,7 +114,8 @@ func finish_run(won: bool) -> void:
 		"pairs": r.stats["pairs"], "accuracy": r.accuracy(),
 		"best_combo": r.stats["best_combo"], "seed": r.seed_value,
 		"ascension": r.ascension, "daily": r.daily, "endless": r.endless, "ante": r.ante,
-		"can_endless": won and not r.endless,
+		"can_endless": won and not r.endless and not demo,
+		"demo_end": won and demo,
 	})
 
 

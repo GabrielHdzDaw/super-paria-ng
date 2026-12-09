@@ -12,7 +12,7 @@ func _ready() -> void:
 	var panel := UI.panel()
 	center.add_child(panel)
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(260, 0)
+	v.custom_minimum_size = Vector2(420, 0)
 	v.add_theme_constant_override("separation", 6)
 	panel.add_child(v)
 	UI.pop_in(panel)
@@ -22,9 +22,23 @@ func _ready() -> void:
 	_slider(v, "MUSICA", "music")
 	_slider(v, "EFECTOS", "sfx")
 	_slider(v, "VOCES", "voice")
-	_check(v, "PANTALLA COMPLETA", "fullscreen")
-	_check(v, "VIBRACION DE PANTALLA", "shake")
-	_check(v, "FILTRO CRT", "crt")
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
+	v.add_child(grid)
+	_check(grid, "PANTALLA COMPLETA", "fullscreen")
+	_check(grid, "VIBRACION DE PANTALLA", "shake")
+	_check(grid, "FILTRO CRT", "crt")
+	_check(grid, "PARALLAX CON EL RATON", "parallax")
+	_check(grid, "DESTELLOS", "flashes")
+	_check(grid, "BARAJA DE 4 COLORES", "four_color")
+	v.add_child(UI.text("ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.", Palette.STONE))
+	var tut := UI.button("REPETIR TUTORIAL", func():
+		Progress.stats["tutorial_done"] = 0
+		Progress.add("tutorial_done", 0)
+		Toast.say("EL TUTORIAL SALDRA EN TU PROXIMA RUN"))
+	v.add_child(tut)
 	v.add_child(UI.button("VOLVER", func():
 		Session.save_settings()
 		Session.to_menu()))
@@ -54,6 +68,7 @@ func _check(parent: Control, label: String, key: String) -> void:
 	var c := CheckButton.new()
 	c.text = label
 	c.button_pressed = Session.settings[key]
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.toggled.connect(func(on):
 		Session.settings[key] = on
 		Session.apply_settings())

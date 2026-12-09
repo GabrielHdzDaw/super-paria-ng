@@ -33,6 +33,8 @@ var ascension := 0
 var daily := ""
 ## Modo infinito: tras ganar, los antes siguen hasta perder.
 var endless := false
+## Antes para ganar: 3, o 2 en la demo.
+var max_antes := ANTES
 ## Segundo efecto de cada jefe (Ascensión 5 y antes infinitos desde el 5), o "".
 var boss_extras: Array[String] = []
 var rng: SeededRng
@@ -312,9 +314,9 @@ func finish_board() -> Phase:
 	else:
 		board_in_ante = 1
 		ante += 1
-	if ante > ANTES and not endless:
+	if ante > max_antes and not endless:
 		score += int(floor(e.time_left)) * 1000
-		ante = ANTES
+		ante = max_antes
 		board_in_ante = BOARDS_PER_ANTE
 		phase = Phase.WON
 		return phase
@@ -334,7 +336,7 @@ func finish_board() -> Phase:
 
 ## Tras ganar: sigue jugando antes infinitos. Empieza eligiendo la mejora del jefe.
 func go_endless() -> bool:
-	if phase != Phase.WON or endless:
+	if phase != Phase.WON or endless or max_antes < ANTES:
 		return false
 	endless = true
 	ante = ANTES + 1

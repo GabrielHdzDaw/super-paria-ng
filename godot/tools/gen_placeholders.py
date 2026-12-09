@@ -1328,6 +1328,24 @@ def main_v4():
         deck_back(k).save(OUT / "cards" / f"back_{k}.png")
 
 
+def main_four_color():
+    """Baraja de 4 colores (accesibilidad): ♦ azul y ♣ verde azulado."""
+    out = OUT / "suits4"
+    out.mkdir(parents=True, exist_ok=True)
+    saved = dict(SUIT_COLOR)
+    SUIT_COLOR.update({"D": "blue", "C": "teal"})
+    try:
+        for s in "HDSC":
+            bitmap(SUITS_5[s], SUIT_COLOR[s]).save(out / f"{s}_5.png")
+            shaded_suit(SUITS_7[s], s).save(out / f"{s}_7.png")
+            shaded_suit(SUITS_11[s], s).save(out / f"{s}_11.png")
+            ace_emblem(s).save(out / f"{s}_ace.png")
+    finally:
+        SUIT_COLOR.clear()
+        SUIT_COLOR.update(saved)
+
+
 if __name__ == "__main__":
     main()
     main_v4()
+    main_four_color()

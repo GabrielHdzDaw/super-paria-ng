@@ -35,7 +35,17 @@ const RARITY := {"common": TEAL, "uncommon": BLUE, "rare": MAGENTA, "legendary":
 
 
 func suit_color(suit: String) -> Color:
+	if four_color():
+		return {"H": RED, "D": BLUE, "S": INK, "C": TEAL}[suit]
 	return RED if suit == "H" or suit == "D" else INK
+
+
+## Baraja de 4 colores (opción de accesibilidad): ♦ azul y ♣ verde azulado.
+func four_color() -> bool:
+	if Engine.is_editor_hint():
+		return false
+	var s := get_node_or_null("/root/Session")
+	return s != null and s.settings.get("four_color", false)
 
 const BY_NAME := {
 	"INK": INK, "NIGHT": NIGHT, "PLUM": PLUM, "VIOLET": VIOLET, "ORCHID": ORCHID,
