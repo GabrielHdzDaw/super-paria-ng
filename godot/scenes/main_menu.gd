@@ -113,12 +113,13 @@ func _card_at(p: Vector2) -> CardView:
 	return null
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	# solo lo que no ha cogido un botón del menú
+## Coger una carta. Se mira en _input porque el menú (Control a pantalla
+## completa) se quedaría el clic; los botones del panel tienen prioridad.
+func _try_grab(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _drag == null:
 		var p: Vector2 = _decor.make_input_local(event).position
 		var c := _card_at(p)
-		if c == null:
+		if c == null or $Center/Panel.get_global_rect().has_point(event.position):
 			return
 		_drag = c
 		_grab = p - c.position
@@ -136,6 +137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _drag == null:
+		_try_grab(event)
 		return
 	if event is InputEventMouseMotion:
 		_pointer = _decor.make_input_local(event).position
