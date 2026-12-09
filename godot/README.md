@@ -43,7 +43,7 @@ python3 godot/tools/gen_placeholders.py   # requiere Pillow
 ## Tests
 
 ```bash
-# 240 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
+# 473 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
 godot --headless --path godot -s res://tests/run_tests.gd
 
 # capturas de todas las pantallas en user://shots (o SHOTS_DIR)
@@ -51,6 +51,17 @@ godot --path godot res://tests/screenshot_tour.tscn
 ```
 
 El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la misma partida.
+
+## Modo Run (v0.4)
+
+- **Comodines con etiqueta** (Tiempo, Oro, Combo, Vista, Guardia): con 3 de la misma se activa su bonus de set. Tres **legendarios** (The Twins, Infinity, Photographic Memory), como mucho uno por run.
+- **Mazos iniciales**: Clásico, Ciego, Avaro y Arcano (los tres últimos se desbloquean).
+- **Ediciones de carta**: Holo, Fantasma y Marcada. Una por tienda y en algunos eventos.
+- **Eventos** tras la primera mesa de cada ante: siete escenas con dos decisiones.
+- **Jefes nuevos**: The Thief, Drought, Poltergeist y The Taxman (9 en total).
+- **Ascensión 1–8**: ganar en un nivel desbloquea el siguiente; desde A5 los jefes tienen un segundo efecto.
+- **Run diaria**: misma semilla, mazo y Ascensión para todos; un intento al día.
+- **Modo infinito** tras ganar, e **historial** de las últimas 20 runs con botón para repetir la semilla.
 
 ## Diferencias con la versión web
 
