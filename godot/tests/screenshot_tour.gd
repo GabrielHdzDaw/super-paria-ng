@@ -126,6 +126,17 @@ func _tour() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _shot("07b_seen_marks", 0.1)
 
+	# Recuento de mesa superada
+	Session.board_result = {
+		"ante": 1, "board": 3, "boss": "thief",
+		"points": [["GREAT", 2000, Palette.MINT], ["CRAZY", 5500, Palette.GOLD], ["Bonus", 1000, Palette.ORCHID], ["Mesa superada", RoguelikeRun.BOARD_POINTS, Palette.CREAM]],
+		"chips": [{"label": "Mesa superada", "chips": 4}, {"label": "Jefe derrotado", "chips": 6}, {"label": "Tiempo sobrante", "chips": 3}, {"label": "Combos", "chips": 4}, {"label": "Interés", "chips": 4}],
+		"score_before": 23500, "score_after": 37000,
+	}
+	await _show("res://scenes/run/board_clear.tscn")
+	await _shot("07c_board_clear_mid", 1.6)
+	await _shot("07d_board_clear", 3.0)
+
 	# Elegir comodín
 	run.board_in_ante = 1
 	run.phase = RoguelikeRun.Phase.PICK_JOKER

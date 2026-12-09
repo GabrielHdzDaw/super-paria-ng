@@ -661,6 +661,9 @@ func _after_board(won: bool) -> void:
 			var run := Session.run
 			var boss_fight := run.is_boss_next()
 			var boss := run.current_boss()
+			var ante := run.ante
+			var board := run.board_in_ante
+			var score_before := run.score
 			var phase := run.finish_board()
 			if won:
 				var earned := 0
@@ -670,11 +673,28 @@ func _after_board(won: bool) -> void:
 				if boss_fight:
 					Progress.add("bosses_beaten")
 					Progress.add("boss_" + boss)
-			match phase:
-				RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
-					Scenes.go("res://scenes/run/picker.tscn")
-				_:
-					Session.finish_run(phase == RoguelikeRun.Phase.WON)
+				Session.board_result = _board_result(run, ante, board, boss if boss_fight else "", score_before)
+				Scenes.go("res://scenes/run/board_clear.tscn")
+				return
+			Session.finish_run(false)
+
+
+## Desglose de la mesa ganada para la pantalla de recuento.
+func _board_result(run: RoguelikeRun, ante: int, board: int, boss: String, score_before: int) -> Dictionary:
+	var points: Array = []
+	for b in engine.banked:
+		points.append([b["name"], b["score"], Palette.COMBO_COLORS[mini(b["level"], 8) - 2]])
+	if engine.bonus_score > 0:
+		points.append(["Bonus", engine.bonus_score, Palette.ORCHID])
+	points.append(["Mesa superada", RoguelikeRun.BOARD_POINTS, Palette.CREAM])
+	var rest := run.score - score_before - engine.combo_score() - RoguelikeRun.BOARD_POINTS
+	if rest > 0:
+		points.append(["Tiempo final", rest, Palette.MINT])
+	return {
+		"ante": ante, "board": board, "boss": boss,
+		"points": points, "chips": run.last_breakdown.duplicate(true),
+		"score_before": score_before, "score_after": run.score,
+	}
 
 
 func _accumulate_zen() -> void:

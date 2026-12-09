@@ -16,6 +16,8 @@ var mode := Mode.ARCADE
 var run: RoguelikeRun
 ## Resultado de la última partida para la pantalla de resumen.
 var result := {}
+## Recuento de la última mesa ganada en la run (lo lee board_clear).
+var board_result := {}
 ## Estadísticas acumuladas del modo Zen.
 var zen := {}
 
