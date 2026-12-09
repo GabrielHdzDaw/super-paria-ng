@@ -26,18 +26,18 @@ func _ready() -> void:
 	# pestañas abajo a la derecha: baraja, ediciones y partida automática
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
-	tabs.position = Vector2(380, 336)
+	tabs.position = Vector2(296, 336)
 	tabs.add_theme_constant_override("separation", 4)
 	add_child(tabs)
-	for i in 3:
-		var b := UI.button(["BARAJA", "EDICIONES", "PARTIDA"][i], _go.bind(i))
+	for i in 4:
+		var b := UI.button(["BARAJA", "EDICIONES", "FONDOS", "PARTIDA"][i], _go.bind(i))
 		b.custom_minimum_size = Vector2(80, 0)
 		tabs.add_child(b)
 	_build()
 
 
 func _go(i: int) -> void:
-	if i == 2:
+	if i == 3:
 		# partida que se juega sola: Zen sin errores, combo máximo, en bucle
 		Session.start_autoplay()
 		return
@@ -52,10 +52,10 @@ func _build() -> void:
 	for b in get_node("Tabs").get_children():
 		b.disabled = k == page
 		k += 1
-	if page == 0:
-		_build_deck()
-	else:
-		_build_editions()
+	match page:
+		0: _build_deck()
+		1: _build_editions()
+		_: _build_backgrounds()
 
 
 func add_child_page(n: Node) -> void:
@@ -143,7 +143,119 @@ func _build_editions() -> void:
 	add_child_page(note)
 
 
+# --- Fondos ---------------------------------------------------------------------
+# Cada fondo del juego es una combinación de patrón (P), paleta y distorsión
+# (D). Aquí se ven todos los patrones con la paleta y distorsión elegidas
+# abajo; clic en uno para verlo a pantalla completa con su id.
+
+const PATTERN_NAMES := ["ROMBOS", "ANILLOS", "RAYAS", "TABLERO", "ONDAS", "ESPIRAL", "PLASMA",
+	"TUNEL", "RAYOS", "CUADRADOS", "ZIGZAG", "LUNARES", "PANAL", "REMOLINO", "CUADRICULA"]
+const DIST_NAMES := ["HORIZONTAL", "ENTRELAZADA", "VERTICAL", "BAMBOLEO", "REMOLINO", "ENTREL. VERT."]
+
+static var bg_pal := "neon"
+static var bg_dist := 0
+var _preview: Control
+
+
+func _build_backgrounds() -> void:
+	var t := UI.title("FONDOS", 20, Palette.GOLD)
+	t.position = Vector2(14, 2)
+	add_child_page(t)
+	var id := UI.text(tr("PALETA %s · D%d %s · CLIC EN UN PATRON PARA VERLO EN GRANDE") % [bg_pal.to_upper(), bg_dist, tr(DIST_NAMES[bg_dist])], Palette.STONE)
+	id.position = Vector2(110, 10)
+	add_child_page(id)
+	var tile := Vector2(112, 46)
+	for i in PATTERN_NAMES.size():
+		var pos := Vector2(14 + (i % 5) * (tile.x + 6), 30 + (i / 5) * (tile.y + 16))
+		var bg := BattleBackground.new()
+		bg.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		bg.position = pos
+		bg.size = tile
+		bg.set_resolution(tile)
+		bg.show_combo(bg_pal, i, bg_dist, -1, 0.0, 0.8, 3.0)
+		bg.mouse_filter = Control.MOUSE_FILTER_STOP
+		bg.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				Audio.ui("select")
+				_open_preview(i))
+		add_child_page(bg)
+		var l := UI.text("P%02d %s" % [i, tr(PATTERN_NAMES[i])], Palette.CREAM)
+		l.position = pos + Vector2(0, tile.y + 1)
+		add_child_page(l)
+	# paletas: clic para aplicarla a todos los patrones
+	var pals := HFlowContainer.new()
+	pals.position = Vector2(14, 220)
+	pals.size = Vector2(612, 0)
+	pals.add_theme_constant_override("h_separation", 4)
+	pals.add_theme_constant_override("v_separation", 3)
+	add_child_page(pals)
+	for pal in BattleBackground.PALETTES:
+		var b := Button.new()
+		b.text = pal.to_upper()
+		b.icon = _swatch(pal)
+		b.disabled = pal == bg_pal
+		b.set_meta("sfx", "tab")
+		b.pressed.connect(func():
+			bg_pal = pal
+			_build())
+		pals.add_child(b)
+	var dists := HBoxContainer.new()
+	dists.position = Vector2(14, 296)
+	dists.add_theme_constant_override("separation", 4)
+	add_child_page(dists)
+	for d in DIST_NAMES.size():
+		var b := Button.new()
+		b.text = "D%d %s" % [d, tr(DIST_NAMES[d])]
+		b.disabled = d == bg_dist
+		b.set_meta("sfx", "tab")
+		b.pressed.connect(func():
+			bg_dist = d
+			_build())
+		dists.add_child(b)
+
+
+## Muestra de los 4 colores de una paleta (icono del botón).
+func _swatch(pal: String) -> Texture2D:
+	var img := Image.create(16, 6, false, Image.FORMAT_RGBA8)
+	var cols: Array = BattleBackground.PALETTES[pal]
+	for i in 4:
+		img.fill_rect(Rect2i(i * 4, 0, 4, 6), Palette.named(cols[i]))
+	return ImageTexture.create_from_image(img)
+
+
+func _open_preview(i: int) -> void:
+	_preview = Control.new()
+	_preview.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_preview)
+	var bg := BattleBackground.new()
+	bg.show_combo(bg_pal, i, bg_dist)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	bg.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			_close_preview())
+	_preview.add_child(bg)
+	var p := PanelContainer.new()
+	p.position = Vector2(12, 10)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview.add_child(p)
+	var l := UI.title("P%02d · %s · D%d" % [i, bg_pal.to_upper(), bg_dist], 20, Palette.GOLD)
+	p.add_child(l)
+	var sub := UI.text(tr("%s · %s · CLIC PARA CERRAR") % [tr(PATTERN_NAMES[i]), tr(DIST_NAMES[bg_dist])], Palette.CREAM)
+	sub.position = Vector2(14, 56)
+	_preview.add_child(sub)
+
+
+func _close_preview() -> void:
+	Audio.ui("back")
+	_preview.queue_free()
+	_preview = null
+
+
 func _input(event: InputEvent) -> void:
+	if _preview and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_preview()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		Scenes.go("res://scenes/main_menu.tscn")

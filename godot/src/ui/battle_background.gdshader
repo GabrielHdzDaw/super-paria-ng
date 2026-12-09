@@ -36,7 +36,8 @@ float pattern(int kind, highp vec2 p, float s, float t) {
 	if (kind == 0) return (abs(cell.x) + abs(cell.y)) / s;
 	if (kind == 1) return length(p - resolution * 0.5) / s;
 	if (kind == 2) return (p.x + p.y) / s;
-	if (kind == 3) return floor(p.x / s) + floor(p.y / s);
+	// tablero: 0 o 0,5 -> dos bandas separadas (solo, antes salía liso)
+	if (kind == 3) return mod(floor(p.x / s) + floor(p.y / s), 2.0) * 0.5;
 	if (kind == 4) return (sin(p.x / s * 6.2831) + sin(p.y / s * 6.2831)) * 0.5;
 	highp vec2 c = p - resolution * 0.5;
 	highp float r = length(c);

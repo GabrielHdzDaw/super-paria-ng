@@ -138,6 +138,28 @@ func _apply(fam: String) -> void:
 	_mat.set_shader_parameter("dim_color", Palette.INK)
 
 
+## Fija un fondo concreto (galería dev): paleta, patrón y distorsión.
+## Con b = -1 solo se ve el patrón principal.
+func show_combo(pal: String, a: int, dist: int, b := -1, mix := 0.0, speed := 0.8, amp := 6.0) -> void:
+	var colors: Array = PALETTES[pal]
+	for i in 4:
+		_mat.set_shader_parameter("c%d" % i, Palette.named(colors[i]))
+	_mat.set_shader_parameter("pattern_a", a)
+	_mat.set_shader_parameter("pattern_b", a if b < 0 else b)
+	_mat.set_shader_parameter("scale_a", 32.0)
+	_mat.set_shader_parameter("scale_b", 48.0)
+	_mat.set_shader_parameter("distortion", dist)
+	_mat.set_shader_parameter("amplitude", amp)
+	_mat.set_shader_parameter("layer_mix", mix if b >= 0 else 0.0)
+	_mat.set_shader_parameter("speed", speed)
+	_mat.set_shader_parameter("dim_color", Palette.INK)
+
+
+## Tamaño de referencia del patrón (para fondos que no ocupan la pantalla).
+func set_resolution(r: Vector2) -> void:
+	_mat.set_shader_parameter("resolution", r)
+
+
 ## Cambia a otro fondo de la familia con la onda de transición
 ## (por defecto 1,4 s, como al entrar en combate).
 func set_preset(fam: String, animate := true, half := 0.7) -> void:
