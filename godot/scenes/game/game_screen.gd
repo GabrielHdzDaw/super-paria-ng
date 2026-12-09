@@ -67,7 +67,7 @@ func _ready() -> void:
 			Audio.play_music("zen")
 		Session.Mode.RUN:
 			var run := Session.run
-			bg.set_preset("boss" if run.is_boss_next() else "ante%d" % run.ante, false)
+			bg.set_preset("boss" if run.is_boss_next() or run.is_elite_next() else "ante%d" % run.ante, false)
 			Audio.play_music("boss" if run.is_boss_next() else "run")
 			preview_time = run.preview_time()
 			miss_show = run.miss_show_time()
@@ -267,6 +267,8 @@ func _new_board() -> void:
 func _deal() -> void:
 	if Session.mode == Session.Mode.RUN and Session.run.is_boss_next():
 		await _boss_intro()
+	elif Session.mode == Session.Mode.RUN and Session.run.is_elite_next():
+		await _boss_intro(true)
 	for i in views.size():
 		var v := views[i]
 		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -292,8 +294,10 @@ func _deal() -> void:
 		_autoplay()
 
 
-func _boss_intro() -> void:
-	var boss := Session.run.current_boss()
+## Presentación del jefe. Con elite = true, la de la mesa difícil (lleva un
+## efecto de jefe).
+func _boss_intro(elite := false) -> void:
+	var boss := Session.run.elite_extra if elite else Session.run.current_boss()
 	var data: Dictionary = Catalog.BOSSES[boss]
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -306,13 +310,13 @@ func _boss_intro() -> void:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(icon)
-	var t := UI.title(tr("JEFE: ") + tr(data["name"]).to_upper(), 40, Palette.RED, 6)
+	var t := UI.title((tr("MESA DIFICIL: ") if elite else tr("JEFE: ")) + tr(data["name"]).to_upper(), 40, Palette.ORANGE if elite else Palette.RED, 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	var d := UI.text(tr(data["desc"]), Palette.CREAM)
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(d)
-	var extra := Session.run.current_boss_extra()
+	var extra := "" if elite else Session.run.current_boss_extra()
 	if extra != "":
 		var x := UI.text(tr("Y ADEMAS: ") + tr(Catalog.BOSSES[extra]["desc"]), Palette.PINK)
 		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -606,8 +610,11 @@ func _refresh_hud() -> void:
 			if run.is_boss_next():
 				lbl_left.text = "ANTE %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
 				lbl_left.label_settings.font_color = Palette.RED
+			elif run.is_elite_next():
+				lbl_left.text = tr("ANTE %d · MESA DIFICIL") % run.ante
+				lbl_left.label_settings.font_color = Palette.ORANGE
 			else:
-				lbl_left.text = tr("ANTE %d · MESA %d/2") % [run.ante, run.board_in_ante]
+				lbl_left.text = tr("ANTE %d · MESA %d") % [run.ante, run.board_in_ante]
 			lbl_chips.text = str(run.chips + engine.chips_earned)
 	if engine.timed:
 		var t := int(ceil(engine.time_left))

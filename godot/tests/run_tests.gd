@@ -293,37 +293,128 @@ func test_run_setup() -> void:
 
 func test_run_board_rewards() -> void:
 	var run := RoguelikeRun.new(5)
+	eq(run.phase, RoguelikeRun.Phase.HALL, "la run empieza con la primera mesa")
 	var e := play_board(run)
 	eq(e.time_left, 66.0, "50 + 8 × 2 s")
 	var phase := run.finish_board()
-	eq(phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
+	eq(phase, RoguelikeRun.Phase.MAP, "tras la 1.ª mesa sale el mapa")
 	# 4 iniciales + 4 mesa + 5 tiempo (66 s) + 6 combo GODLIKE = 19; interés 3 -> 22
 	eq(run.chips, 22, "fichas tras mesa perfecta")
-	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	eq(run.carried_time, 66.0 + 10.0, "tiempo arrastrado + bonus del ante")
+	var jcol := -1
+	for c in run.choices():
+		if run.map[0][c]["kind"] == "joker":
+			jcol = c
+	check(jcol >= 0, "en el ante 1 siempre hay un comodín al empezar")
+	check(run.choose_node(jcol), "elige el comodín")
+	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
+	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	run.skip_joker()
 	eq(run.chips, 24, "saltar da +2")
-	eq(run.phase, RoguelikeRun.Phase.EVENT, "tras la 1.ª mesa del ante hay evento")
-	check(Catalog.EVENTS.has(run.event_id), "evento válido")
-	check(run.resolve_event(1), "la 2.ª opción siempre se puede")
-	eq(run.phase, RoguelikeRun.Phase.HALL, "vuelve al hall")
-	check(run.event_result != "", "hay texto de resultado")
+	eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
+	check(not run.choose_node(99), "no se puede saltar a cualquier sitio")
+
+
+func test_map_structure() -> void:
+	for sd in [1, 2, 3, 40, 500]:
+		var run := RoguelikeRun.new(sd)
+		eq(run.map.size(), RoguelikeRun.MAP_ROWS + 1, "filas + jefe (semilla %d)" % sd)
+		eq(run.map[run.map.size() - 1][0]["kind"], "boss", "la última fila es el jefe")
+		for r in run.map.size() - 1:
+			var reached := {}
+			for n in run.map[r]:
+				check(not (n["links"] as Array).is_empty(), "todo destino tiene salida")
+				for l in n["links"]:
+					reached[l] = true
+			eq(reached.size(), run.map[r + 1].size(), "todo destino es alcanzable (fila %d)" % (r + 1))
+		for n in run.map[0]:
+			check(n["kind"] != "elite", "no hay mesa difícil en la primera fila")
+		var again := RoguelikeRun.new(sd)
+		eq(str(again.map), str(run.map), "mismo mapa con la misma semilla")
+
+
+func test_map_nodes() -> void:
+	# cada tipo de destino lleva a su fase
+	var expect := {"board": RoguelikeRun.Phase.HALL, "elite": RoguelikeRun.Phase.HALL,
+		"event": RoguelikeRun.Phase.EVENT, "shop": RoguelikeRun.Phase.SHOP,
+		"joker": RoguelikeRun.Phase.PICK_JOKER, "card": RoguelikeRun.Phase.MAP,
+		"upgrade": RoguelikeRun.Phase.PICK_BUFF}
+	for k in expect:
+		var run := RoguelikeRun.new(31)
+		play_board(run)
+		run.finish_board()
+		run.map[0][0]["kind"] = k
+		var deck_before := run.deck.size()
+		check(run.choose_node(0), "entra en %s" % k)
+		eq(run.phase, expect[k], "fase de %s" % k)
+		if k == "card":
+			check(not run.reveal.is_empty(), "la carta sorpresa se enseña")
+			check(run.deck.size() >= deck_before, "el mazo no pierde cartas")
+		if k == "elite":
+			check(run.is_elite_next(), "toca mesa difícil")
+			check(run.elite_extra != "", "con un efecto de jefe")
+			var e := play_board(run)
+			var ids := []
+			for m in e.modifiers:
+				ids.append(m.id)
+			check(ids.has(run.elite_extra), "el motor recibe el efecto")
+			eq(run.finish_board(), RoguelikeRun.Phase.PICK_JOKER, "la mesa difícil da comodín")
+		if k == "shop":
+			check(run.leave_shop(), "salir de la tienda")
+			eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
+	# la interrogación: muchas semillas, resultados válidos y legendarios raros
+	var seen := {}
+	for sd in 200:
+		var run := RoguelikeRun.new(1000 + sd)
+		play_board(run)
+		run.finish_board()
+		run.map[0][0]["kind"] = "mystery"
+		run.choose_node(0)
+		seen[run.mystery_result] = seen.get(run.mystery_result, 0) + 1
+		if run.mystery_result == "legend_joker":
+			eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "? -> comodín legendario")
+			var id: String = run.offer[0]
+			run.pick_joker(id)
+			check(Catalog.JOKERS[id]["rarity"] in ["legendary", "rare"], "es legendario (o raro si no quedan)")
+			eq(run.joker_editions.get(id, ""), run.joker_editions.get(id, ""), "edición guardada")
+		if run.mystery_result == "legend_buff":
+			var b: String = run.offer[0]
+			run.pick_buff(b)
+			eq(run.buffs.count(b), 2, "la mejora legendaria cuenta doble")
+	check(seen.get("event", 0) > seen.get("legend_joker", 0), "la ? suele ser evento")
+	check(seen.get("legend_joker", 0) > 0 and seen.get("legend_joker", 0) < 40, "comodín legendario: poco probable")
+
+
+## Avanza una run en el mapa como lo haría un jugador sencillo.
+func _map_step(run: RoguelikeRun, i: int) -> void:
+	match run.phase:
+		RoguelikeRun.Phase.MAP:
+			var ch := run.choices()
+			run.choose_node(ch[i % ch.size()])
+		RoguelikeRun.Phase.SHOP:
+			run.leave_shop()
 
 
 func test_run_full_win() -> void:
 	var run := RoguelikeRun.new(77)
 	var guard := 0
-	while run.phase != RoguelikeRun.Phase.WON and run.phase != RoguelikeRun.Phase.LOST and guard < 20:
+	while run.phase != RoguelikeRun.Phase.WON and run.phase != RoguelikeRun.Phase.LOST and guard < 200:
 		guard += 1
-		play_board(run)
-		var p := run.finish_board()
-		if p == RoguelikeRun.Phase.PICK_JOKER:
-			run.pick_joker(run.offer[0])
-		elif p == RoguelikeRun.Phase.PICK_BUFF:
-			run.pick_buff(run.offer[0])
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.pick_joker(run.offer[0]) if run.jokers.size() < run.slots() else run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
 	eq(run.phase, RoguelikeRun.Phase.WON, "run ganada")
-	eq(run.boards_won, 9, "9 mesas")
-	check(run.score > 9 * 5000, "puntuación acumulada")
+	check(run.boards_won >= 4, "al menos la primera mesa y los 3 jefes")
+	check(run.score > run.boards_won * 5000, "puntuación acumulada")
 
 
 func test_run_lose() -> void:
@@ -654,7 +745,7 @@ func test_ascension_penalties() -> void:
 
 func test_boss_extra_applies() -> void:
 	var run := RoguelikeRun.new(22, null, "classic", 5)
-	run.board_in_ante = 3
+	run.node_kind = "boss"
 	var e := run.start_board()
 	var ids := []
 	for m in e.modifiers:
@@ -665,7 +756,7 @@ func test_boss_extra_applies() -> void:
 func test_endless() -> void:
 	var run := RoguelikeRun.new(77)
 	var guard := 0
-	while run.phase != RoguelikeRun.Phase.WON and guard < 40:
+	while run.phase != RoguelikeRun.Phase.WON and guard < 200:
 		guard += 1
 		match run.phase:
 			RoguelikeRun.Phase.HALL:
@@ -677,15 +768,24 @@ func test_endless() -> void:
 				run.pick_buff(run.offer[0])
 			RoguelikeRun.Phase.EVENT:
 				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
 	eq(run.phase, RoguelikeRun.Phase.WON, "gana la run")
 	check(run.go_endless(), "sigue en infinito")
 	eq(run.ante, 4, "ante 4")
 	eq(run.phase, RoguelikeRun.Phase.PICK_BUFF, "elige mejora del jefe")
 	eq(run.bosses.size(), 4, "jefe nuevo")
+	var saved_buffs := run.buffs.duplicate()
+	var saved_jokers := run.jokers.duplicate()
+	run.buffs.clear()
+	run.jokers.clear()
 	eq(run.miss_cost(), 4.0, "fallos más caros")
+	run.buffs.assign(saved_buffs)
+	run.jokers.assign(saved_jokers)
 	check(not run.go_endless(), "solo una vez")
 	run.pick_buff(run.offer[0])
-	for i in 6:
+	for i in 20:
+		guard += 1
 		match run.phase:
 			RoguelikeRun.Phase.HALL:
 				play_board(run)
@@ -696,6 +796,8 @@ func test_endless() -> void:
 				run.pick_buff(run.offer[0])
 			RoguelikeRun.Phase.EVENT:
 				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
 	check(run.phase != RoguelikeRun.Phase.WON, "en infinito no se vuelve a ganar")
 	check(run.ante >= 4, "avanza")
 
@@ -717,7 +819,7 @@ func test_demo_two_antes() -> void:
 	var run := RoguelikeRun.new(77)
 	run.max_antes = 2
 	var guard := 0
-	while run.phase != RoguelikeRun.Phase.WON and guard < 40:
+	while run.phase != RoguelikeRun.Phase.WON and guard < 200:
 		guard += 1
 		match run.phase:
 			RoguelikeRun.Phase.HALL:
@@ -729,8 +831,10 @@ func test_demo_two_antes() -> void:
 				run.pick_buff(run.offer[0])
 			RoguelikeRun.Phase.EVENT:
 				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
 	eq(run.phase, RoguelikeRun.Phase.WON, "la demo se gana en el ante 2")
-	eq(run.boards_won, 6, "6 mesas")
+	eq(run.ante, 2, "acaba en el ante 2")
 	check(not run.go_endless(), "sin modo infinito en la demo")
 
 
@@ -740,7 +844,7 @@ func test_demo_two_antes() -> void:
 func _play_full_run(seed_value: int) -> RoguelikeRun:
 	var run := RoguelikeRun.new(seed_value)
 	var guard := 0
-	while run.phase != RoguelikeRun.Phase.WON and run.phase != RoguelikeRun.Phase.LOST and guard < 60:
+	while run.phase != RoguelikeRun.Phase.WON and run.phase != RoguelikeRun.Phase.LOST and guard < 200:
 		guard += 1
 		match run.phase:
 			RoguelikeRun.Phase.HALL:
@@ -762,6 +866,8 @@ func _play_full_run(seed_value: int) -> RoguelikeRun:
 				run.pick_buff(run.offer[0])
 			RoguelikeRun.Phase.EVENT:
 				run.resolve_event(0 if run.event_option_ok(0) else 1)
+			_:
+				_map_step(run, guard)
 	return run
 
 

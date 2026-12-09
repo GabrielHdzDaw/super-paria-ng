@@ -108,7 +108,7 @@ func _count() -> void:
 			_row("ANTE ALCANZADO", str(r["ante"]), Palette.GOLD)
 			_row("MESAS", str(r["boards"]))
 		else:
-			_row("MESAS", "%d / %d" % [r["boards"], (Session.DEMO_ANTES if Session.demo else RoguelikeRun.ANTES) * RoguelikeRun.BOARDS_PER_ANTE])
+			_row("MESAS", str(r["boards"]))
 		if r.get("ascension", 0) > 0:
 			_row("ASCENSION", str(r["ascension"]), Palette.ORCHID)
 		if r.get("won", false) and r.get("daily", "") == "" and not r.get("endless", false) and r.get("ascension", 0) < RoguelikeRun.MAX_ASCENSION:

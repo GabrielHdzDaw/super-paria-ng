@@ -69,7 +69,7 @@ func _choose(i: int) -> void:
 	res.custom_minimum_size = Vector2(300, 0)
 	_box.add_child(res)
 	UI.pop_in(res)
-	var go := UI.button("CONTINUAR", func(): Scenes.go("res://scenes/run/hall.tscn"))
+	var go := UI.button("CONTINUAR", func(): Session.continue_run())
 	go.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_box.add_child(go)
 
@@ -79,4 +79,4 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _done:
-			Scenes.go("res://scenes/run/hall.tscn")
+			Session.continue_run()

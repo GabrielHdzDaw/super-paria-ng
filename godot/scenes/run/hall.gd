@@ -13,7 +13,10 @@ var _root: Control
 
 func _ready() -> void:
 	run = Session.run
-	var bg := BattleBackground.new("boss" if run.is_boss_next() else "ante%d" % run.ante)
+	# fuera de una tienda del mapa, el hall solo enseña el mazo y los comodines
+	if not _in_shop() and tab == "shop":
+		tab = "deck"
+	var bg := BattleBackground.new("ante%d" % mini(run.ante, 3))
 	add_child(bg)
 	Audio.play_music("hall")
 	_rebuild()
@@ -46,7 +49,7 @@ func _rebuild() -> void:
 		head.add_child(UI.title(tr("ANTE %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
 	else:
 		head.add_child(UI.title("ANTE %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
-		head.add_child(UI.title(tr("MESA %d/%d") % [run.board_number(), run.max_antes * RoguelikeRun.BOARDS_PER_ANTE], 20, Palette.CREAM))
+		head.add_child(UI.title(tr("MESA %d") % run.board_number(), 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))
 	if run.ascension > 0:
@@ -70,24 +73,8 @@ func _rebuild() -> void:
 	next.position = Vector2(28, 44)
 	next.add_theme_constant_override("separation", 6)
 	_root.add_child(next)
-	if run.is_boss_next():
-		var boss := run.current_boss()
-		next.add_child(_icon(load("res://assets/art/placeholder/bosses/%s.png" % boss), 0))
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		v.add_child(UI.title(tr("PROXIMA: JEFE ") + tr(Catalog.BOSSES[boss]["name"]).to_upper(), 20, Palette.RED))
-		var desc: String = tr(Catalog.BOSSES[boss]["desc"])
-		var extra := run.current_boss_extra()
-		if extra != "":
-			desc += "  + " + tr(Catalog.BOSSES[extra]["name"]).to_upper()
-		var dl := UI.text(desc, Palette.PINK)
-		if extra != "":
-			dl.tooltip_text = "%s: %s" % [tr(Catalog.BOSSES[extra]["name"]).to_upper(), tr(Catalog.BOSSES[extra]["desc"])]
-			dl.mouse_filter = Control.MOUSE_FILTER_PASS
-		v.add_child(dl)
-		next.add_child(v)
-	else:
-		next.add_child(UI.title(tr("PROXIMA: MESA %d DEL ANTE %d") % [run.board_in_ante, run.ante], 20, Palette.CREAM))
+	if true:
+		next.add_child(UI.title(tr("TIENDA") if _in_shop() else tr("TU MAZO Y TUS COMODINES"), 20, Palette.GOLD if _in_shop() else Palette.CREAM))
 		var boss_hint := UI.text(tr("   JEFE DEL ANTE: ") + tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper(), Palette.STONE)
 		boss_hint.tooltip_text = tr(Catalog.BOSSES[run.current_boss()]["desc"])
 		boss_hint.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -131,7 +118,10 @@ func _rebuild() -> void:
 	tabs.position = Vector2(28, 80)
 	tabs.add_theme_constant_override("separation", 4)
 	_root.add_child(tabs)
-	for pair in [["shop", "TIENDA"], ["deck", "MAZO"], ["jokers", "COMODINES"]]:
+	var tab_list := [["deck", "MAZO"], ["jokers", "COMODINES"]]
+	if _in_shop():
+		tab_list.push_front(["shop", "TIENDA"])
+	for pair in tab_list:
 		var b := UI.button(pair[1], _set_tab.bind(pair[0]))
 		b.toggle_mode = true
 		b.button_pressed = tab == pair[0]
@@ -156,15 +146,26 @@ func _rebuild() -> void:
 	foot.add_theme_constant_override("separation", 6)
 	_root.add_child(foot)
 	foot.add_child(UI.button("MENU", Session.to_menu))
-	var time_btn := _price_button("+10 S", run.time_price(), func(): _buy(run.buy_time()))
-	foot.add_child(time_btn)
-	foot.add_child(_price_button("REROLL", run.reroll_price(), func(): _buy(run.reroll())))
+	if _in_shop():
+		var time_btn := _price_button("+10 S", run.time_price(), func(): _buy(run.buy_time()))
+		foot.add_child(time_btn)
+		foot.add_child(_price_button("REROLL", run.reroll_price(), func(): _buy(run.reroll())))
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
-	var play := UI.button(tr("LUCHAR CONTRA EL JEFE") if run.is_boss_next() else tr("JUGAR MESA %d") % run.board_number(), Session.play_run_board)
+	var play := UI.button(tr("SALIR DE LA TIENDA") if _in_shop() else tr("VOLVER AL MAPA"), _to_map)
 	play.custom_minimum_size = Vector2(170, 0)
 	foot.add_child(play)
+
+
+func _in_shop() -> bool:
+	return run.phase == RoguelikeRun.Phase.SHOP
+
+
+func _to_map() -> void:
+	if _in_shop():
+		run.leave_shop()
+	Scenes.go("res://scenes/run/map.tscn")
 
 
 func _ascension_text(level: int) -> String:
@@ -408,5 +409,7 @@ func _input(event: InputEvent) -> void:
 		_burn_target = null
 		Audio.ui("back")
 		_rebuild()
-	else:
+	elif _in_shop():
 		Session.to_menu()
+	else:
+		Scenes.go("res://scenes/run/map.tscn")

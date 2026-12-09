@@ -32,7 +32,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
 
-	var head := UI.text(tr("ANTE %d · MESA %d/%d") % [r["ante"], r["board"], RoguelikeRun.BOARDS_PER_ANTE], Palette.STONE)
+	var head := UI.text(tr("ANTE %d · MESA %d") % [r["ante"], r["board"]], Palette.STONE)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
 	var title_text: String = tr("JEFE DERROTADO!") if r["boss"] != "" else tr("MESA SUPERADA!")
@@ -166,7 +166,7 @@ func _continue() -> void:
 	if Session.run.phase == RoguelikeRun.Phase.WON:
 		Session.finish_run(true)
 	else:
-		Scenes.go("res://scenes/run/picker.tscn")
+		Session.continue_run()  # mapa, o elección de comodín/mejora
 
 
 ## Clic izquierdo: acelera el recuento; con el recuento hecho, continúa.

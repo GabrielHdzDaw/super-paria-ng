@@ -23,7 +23,20 @@ const MAX_ASCENSION := 8
 ## Jefes con modificador propio: los únicos que sirven de "segundo efecto".
 const EXTRA_BOSSES := ["broken_clock", "mirror", "poltergeist", "shuffler", "taxman"]
 
-enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, EVENT, WON, LOST }
+## HALL = hay una mesa elegida lista para jugar. MAP = eligiendo destino en el
+## mapa del ante. SHOP = dentro de una tienda del mapa.
+enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, EVENT, WON, LOST, MAP, SHOP }
+
+## Mapa: filas de destinos entre el inicio del ante y el jefe.
+const MAP_ROWS := 5
+const NODE_KINDS := ["board", "elite", "event", "shop", "joker", "card", "upgrade", "mystery"]
+const NODE_WEIGHTS := [26, 10, 14, 12, 10, 10, 6, 12]
+## En qué puede convertirse la interrogación (los legendarios, poco probables).
+const MYSTERY_KINDS := ["event", "elite", "legend_joker", "legend_buff"]
+const MYSTERY_WEIGHTS := [62, 22, 8, 8]
+## Los comodines legendarios de la ? suelen venir con edición.
+const LEGEND_EDITION_CHANCE := 75
+const ELITE_CHIPS := 5
 
 var seed_value: int
 var deck_id := "classic"
@@ -43,7 +56,7 @@ var rng: SeededRng
 var phase := Phase.HALL
 
 var ante := 1           # 1..3
-var board_in_ante := 1  # 1..3; el 3 es el jefe
+var board_in_ante := 1  # mesas jugadas en este ante + 1 (para mostrar)
 var boards_won := 0
 var chips := START_CHIPS
 var carried_time := START_TIME
@@ -70,7 +83,20 @@ var offer: Array[String] = []
 
 # eventos
 var event_id := ""
-var event_pending := false
+var event_pending := false  # (de antes del mapa; ya no se usa)
+
+# mapa del ante: map[fila] = [{kind, links: [columnas de la fila siguiente]}];
+# la última fila es el jefe
+var map: Array = []
+var map_row := -1          # -1 = inicio del ante (aún no has elegido)
+var map_col := 0
+var map_path: Array = []   # [[fila, columna], ...] visitados en este ante
+var node_kind := "board"   # mesa que toca: board | elite | boss
+var elite_extra := ""      # efecto de jefe que lleva la mesa difícil
+var reveal := {}           # carta sorpresa recién conseguida (para la UI)
+var mystery_result := ""   # en qué se convirtió la ? (para la UI)
+var offer_editions := {}   # comodín ofrecido -> edición (legendarios de la ?)
+var buff_double := false   # mejora legendaria: se aplica dos veces
 var event_result := ""
 var events_seen: Array[String] = []
 
@@ -112,12 +138,17 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 			for c in rng.shuffled(deck).slice(0, 4):
 				(c as CardData).special = rng.pick(specials)
 	_roll_shop()
+	_gen_map()
 
 
 # --- Consultas -------------------------------------------------------------
 
 func is_boss_next() -> bool:
-	return board_in_ante == BOARDS_PER_ANTE
+	return node_kind == "boss"
+
+
+func is_elite_next() -> bool:
+	return node_kind == "elite"
 
 
 func current_boss() -> String:
@@ -148,7 +179,7 @@ func time_per_pair() -> float:
 
 
 func board_number() -> int:
-	return (ante - 1) * BOARDS_PER_ANTE + board_in_ante
+	return boards_won + 1
 
 
 func slots() -> int:
@@ -269,6 +300,11 @@ func start_board() -> GameEngine:
 		if extra != "":
 			mods.append(Catalog.boss_modifier(extra))
 		options.merge(Catalog.boss_rules(boss), true)
+	elif is_elite_next() and elite_extra != "":
+		# mesa difícil: lleva uno de los efectos de jefe
+		var em := Catalog.boss_modifier(elite_extra)
+		if em:
+			mods.append(em)
 	options["modifiers"] = mods
 	bought_time = 0.0
 	engine = GameEngine.new(options)
@@ -296,6 +332,8 @@ func finish_board() -> Phase:
 	var boss := is_boss_next()
 	last_breakdown.clear()
 	_earn(4, "Mesa superada")
+	if node_kind == "elite":
+		_earn(ELITE_CHIPS, "Mesa difícil")
 	if boss:
 		_earn(6, "Jefe derrotado")
 		if jokers.has("boss_hunter"):
@@ -322,30 +360,207 @@ func finish_board() -> Phase:
 	_earn(mini(chips / 5, interest_cap()), "Interés")
 
 	carried_time = e.time_left
-	event_pending = board_in_ante == 1
-	if board_in_ante < BOARDS_PER_ANTE:
-		board_in_ante += 1
-	else:
+	var kind := node_kind
+	node_kind = "board"
+	board_in_ante += 1
+	if boss:
 		board_in_ante = 1
 		ante += 1
 	if ante > max_antes and not endless:
 		score += int(floor(e.time_left)) * 1000
 		ante = max_antes
-		board_in_ante = BOARDS_PER_ANTE
 		phase = Phase.WON
 		return phase
 	_ensure_boss()
 	carried_time += ante_bonus(ante)
-	time_buys = 0
-	rerolls = 0
-	_roll_shop()
 	if boss:
+		_gen_map()
 		_offer_buffs()
 		phase = Phase.PICK_BUFF
-	else:
+	elif kind == "elite":
 		_offer_jokers()
 		phase = Phase.PICK_JOKER
+	else:
+		phase = Phase.MAP
 	return phase
+
+
+# --- Mapa ------------------------------------------------------------------------
+
+## Genera el mapa del ante. Usa su propio RNG (hash de la semilla y el ante):
+## así no gasta números del RNG de la run.
+func _gen_map() -> void:
+	var mr := SeededRng.new(posmod(hash([seed_value, ante, endless, "map"]), 2147483647))
+	map = []
+	for r in MAP_ROWS:
+		var row: Array = []
+		var used := {}
+		var width := 2 + mr.next_int(2)
+		for c in width:
+			var k := _roll_kind(mr, r)
+			for _i in 4:  # mejor sin repetir dentro de la fila
+				if not used.has(k):
+					break
+				k = _roll_kind(mr, r)
+			used[k] = true
+			row.append({"kind": k, "links": []})
+		map.append(row)
+	# en el primer ante siempre hay un comodín a mano al empezar
+	if ante == 1 and not endless:
+		var has_joker := false
+		for n in map[0]:
+			has_joker = has_joker or n["kind"] == "joker"
+		if not has_joker:
+			map[0][mr.next_int(map[0].size())]["kind"] = "joker"
+	map.append([{"kind": "boss", "links": []}])
+	# caminos: cada destino enlaza con los más cercanos de la fila siguiente
+	for r in map.size() - 1:
+		var a: Array = map[r]
+		var b: Array = map[r + 1]
+		for c in a.size():
+			var t := float(c) / maxf(1.0, a.size() - 1) * (b.size() - 1)
+			var links := [int(floor(t))]
+			if int(ceil(t)) != links[0]:
+				links.append(int(ceil(t)))
+			elif mr.next_int(100) < 35:
+				var extra: int = links[0] + (1 if mr.next_int(2) == 0 else -1)
+				if extra >= 0 and extra < b.size():
+					links.append(extra)
+			links.sort()
+			a[c]["links"] = links
+		for d in b.size():
+			var reached := false
+			for n in a:
+				reached = reached or (n["links"] as Array).has(d)
+			if not reached:
+				var src := clampi(roundi(float(d) / maxf(1.0, b.size() - 1) * (a.size() - 1)), 0, a.size() - 1)
+				(a[src]["links"] as Array).append(d)
+				(a[src]["links"] as Array).sort()
+	map_row = -1
+	map_col = 0
+	map_path = []
+
+
+func _roll_kind(mr: SeededRng, row: int) -> String:
+	var w := NODE_WEIGHTS.duplicate()
+	if row == 0:
+		w[NODE_KINDS.find("elite")] = 0
+	if row == MAP_ROWS - 1:
+		w[NODE_KINDS.find("shop")] = 30  # descanso antes del jefe
+	return mr.weighted(NODE_KINDS, w)
+
+
+## Columnas de la fila siguiente a las que puedes ir.
+func choices() -> Array:
+	if map_row < 0:
+		return range(map[0].size())
+	if map_row >= map.size() - 1:
+		return []
+	return map[map_row][map_col]["links"]
+
+
+func next_row() -> int:
+	return map_row + 1
+
+
+## Elige destino en el mapa.
+func choose_node(col: int) -> bool:
+	if phase != Phase.MAP or not choices().has(col):
+		return false
+	_log(["node", col])
+	map_row += 1
+	map_col = col
+	map_path.append([map_row, col])
+	reveal = {}
+	mystery_result = ""
+	_enter(map[map_row][col]["kind"])
+	return true
+
+
+func _enter(kind: String) -> void:
+	match kind:
+		"board", "boss":
+			node_kind = kind
+			phase = Phase.HALL
+		"elite":
+			node_kind = "elite"
+			elite_extra = rng.pick(EXTRA_BOSSES)
+			phase = Phase.HALL
+		"event":
+			phase = Phase.MAP
+			_start_event()
+		"shop":
+			time_buys = 0
+			rerolls = 0
+			_roll_shop()
+			phase = Phase.SHOP
+		"joker":
+			_offer_jokers()
+			phase = Phase.PICK_JOKER
+		"card":
+			_surprise_card()
+			phase = Phase.MAP
+		"upgrade":
+			_offer_buffs()
+			phase = Phase.PICK_BUFF
+		"mystery":
+			var k: String = rng.weighted(MYSTERY_KINDS, MYSTERY_WEIGHTS)
+			mystery_result = k
+			match k:
+				"legend_joker":
+					_offer_legendary()
+					phase = Phase.PICK_JOKER
+				"legend_buff":
+					_offer_buffs()
+					buff_double = true
+					phase = Phase.PICK_BUFF
+				_:
+					_enter(k)
+
+
+## Sale de la tienda y vuelve al mapa.
+func leave_shop() -> bool:
+	if phase != Phase.SHOP:
+		return false
+	_log(["leave"])
+	phase = Phase.MAP
+	return true
+
+
+## Carta sorpresa: una carta especial nueva para el mazo o una edición.
+func _surprise_card() -> void:
+	var plain := _cards_without_edition()
+	if rng.next_int(2) == 0 or plain.is_empty():
+		var specials := _special_pool()
+		var weights := []
+		for s in specials:
+			weights.append(Catalog.SPECIAL_CARDS[s]["weight"])
+		var sp: String = rng.weighted(specials, weights)
+		var missing := _missing_cards()
+		var base: CardData = rng.pick(missing) if not missing.is_empty() else rng.pick(deck)
+		var c := CardData.new(base.suit, base.value, sp)
+		deck.append(c)
+		reveal = {"card": c, "kind": "new", "text": tr("CARTA NUEVA PARA EL MAZO: ") + tr(Catalog.SPECIAL_CARDS[sp]["name"]).to_upper()}
+	else:
+		var ed: String = rng.pick(["holo", "ghost", "marked"])
+		var c: CardData = rng.pick(plain)
+		c.edition = ed
+		reveal = {"card": c, "kind": "edition", "text": tr("%s ahora es %s.") % [c.pretty(), Catalog.EDITIONS[ed]["name"]]}
+
+
+## Comodines legendarios de la ?: casi siempre con edición. Si ya tienes uno
+## (solo uno por run) o no quedan, salen raros.
+func _offer_legendary() -> void:
+	offer.clear()
+	offer_editions.clear()
+	var pool := _jokers_of("legendary")
+	if pool.is_empty():
+		pool = _jokers_of("rare")
+	pool = rng.shuffled(pool)
+	for j in pool.slice(0, 2):
+		offer.append(j)
+		if rng.next_int(100) < LEGEND_EDITION_CHANCE:
+			offer_editions[j] = rng.pick(Catalog.JOKER_EDITIONS.keys())
 
 
 ## Tras ganar: sigue jugando antes infinitos. Empieza eligiendo la mejora del jefe.
@@ -356,10 +571,9 @@ func go_endless() -> bool:
 	_log(["endless"])
 	ante = ANTES + 1
 	board_in_ante = 1
+	node_kind = "board"
 	_ensure_boss()
-	time_buys = 0
-	rerolls = 0
-	_roll_shop()
+	_gen_map()
 	_offer_buffs()
 	phase = Phase.PICK_BUFF
 	return true
@@ -415,7 +629,10 @@ func pick_joker(id: String) -> bool:
 	if phase != Phase.PICK_JOKER or not offer.has(id) or jokers.size() >= slots():
 		return false
 	jokers.append(id)
+	if offer_editions.has(id):
+		joker_editions[id] = offer_editions[id]
 	offer.clear()
+	offer_editions.clear()
 	_log(["pick_joker", id])
 	_after_pick()
 	return true
@@ -426,15 +643,13 @@ func skip_joker() -> void:
 		return
 	chips += 2
 	offer.clear()
+	offer_editions.clear()
 	_log(["skip"])
 	_after_pick()
 
 
 func _after_pick() -> void:
-	phase = Phase.HALL
-	if event_pending:
-		event_pending = false
-		_start_event()
+	phase = Phase.MAP
 
 
 # --- Eventos ---------------------------------------------------------------------
@@ -444,9 +659,11 @@ func _start_event() -> void:
 	for k in Catalog.EVENTS:
 		if not events_seen.has(k):
 			pool.append(k)
-	pool.sort()
 	if pool.is_empty():
-		return
+		# con el mapa hay más eventos que tipos: cuando se acaban, se repiten
+		events_seen.clear()
+		pool = Catalog.EVENTS.keys()
+	pool.sort()
 	event_id = rng.pick(pool)
 	events_seen.append(event_id)
 	event_result = ""
@@ -527,7 +744,7 @@ func resolve_event(i: int) -> bool:
 				r = tr("Pierdes %d fichas.") % (chips - chips / 2)
 				chips /= 2
 	event_result = r
-	phase = Phase.HALL
+	phase = Phase.MAP
 	return true
 
 
@@ -557,8 +774,11 @@ func pick_buff(id: String) -> bool:
 	if phase != Phase.PICK_BUFF or not offer.has(id):
 		return false
 	buffs.append(id)
+	if buff_double:
+		buffs.append(id)  # mejora legendaria: doble
+		buff_double = false
 	offer.clear()
-	phase = Phase.HALL
+	phase = Phase.MAP
 	_log(["pick_buff", id])
 	return true
 

@@ -20,10 +20,27 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 8)
 	v.custom_minimum_size = Vector2(420, 0)
 	panel.add_child(v)
-	var t := UI.title(tr("ELIGE UNA MEJORA") if buff else tr("ELIGE UN COMODIN"), 40, Palette.GOLD, 6)
+	var title := tr("ELIGE UNA MEJORA") if buff else tr("ELIGE UN COMODIN")
+	var subtitle := tr("GRATIS. O SALTA Y COBRA +2 FICHAS.")
+	var tcol := Palette.GOLD
+	match run.mystery_result:
+		"legend_joker":
+			title = tr("¡COMODIN LEGENDARIO!")
+			subtitle = tr("LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +2 FICHAS.")
+			tcol = Palette.ORCHID
+		"legend_buff":
+			title = tr("¡MEJORA LEGENDARIA!")
+			subtitle = tr("LA QUE ELIJAS CUENTA DOBLE.")
+			tcol = Palette.ORCHID
+		_:
+			if buff:
+				subtitle = tr("JEFE DERROTADO: LA MEJORA ES PERMANENTE") if run.map_row < 0 else tr("LA MEJORA ES PERMANENTE")
+			elif run.map_row >= 0 and run.map[run.map_row][run.map_col]["kind"] == "elite":
+				subtitle = tr("MESA DIFICIL SUPERADA. O SALTA Y COBRA +2 FICHAS.")
+	var t := UI.title(title, 40, tcol, 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var sub := UI.text(tr("JEFE DERROTADO: LA MEJORA ES PERMANENTE") if buff else tr("GRATIS. O SALTA Y COBRA +2 FICHAS."), Palette.PARCHMENT)
+	var sub := UI.text(subtitle, Palette.PARCHMENT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	var hint := UI.text("TOCA UNA CARTA PARA VER QUE HACE" if Session.mobile else "PASA EL RATON POR UNA CARTA PARA VER QUE HACE", Palette.STONE)
@@ -43,9 +60,10 @@ func _ready() -> void:
 		var holder := Control.new()
 		holder.custom_minimum_size = Vector2(96, 128)
 		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var jv := JokerView.make("buff" if buff else "joker", id)
+		var ed: String = "" if buff else run.offer_editions.get(id, "")
+		var jv := JokerView.make("buff" if buff else "joker", id).set_edition(ed)
 		jv.scale = Vector2(2, 2)
-		InfoPopup.attach(jv, InfoPopup.buff_info.bind(id) if buff else InfoPopup.joker_info.bind(id, "", run, false))
+		InfoPopup.attach(jv, InfoPopup.buff_info.bind(id) if buff else InfoPopup.joker_info.bind(id, ed, run, false))
 		holder.add_child(jv)
 		col.add_child(holder)
 		var data: Dictionary = Catalog.BUFFS[id] if buff else Catalog.JOKERS[id]

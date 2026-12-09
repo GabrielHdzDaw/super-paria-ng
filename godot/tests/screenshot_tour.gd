@@ -79,6 +79,8 @@ func _tour() -> void:
 	run.deck[5].edition = "marked"
 	run.deck[14].edition = "holo"
 	run.buffs.assign(["sharp_eye"])
+	run._roll_shop()
+	run.phase = RoguelikeRun.Phase.SHOP
 	run.joker_editions = {"royal_court": "holo", "photographic_memory": "gold"}
 	if not run.shop_jokers.is_empty():
 		run.shop_jokers[0]["edition"] = "ghost"
@@ -117,8 +119,21 @@ func _tour() -> void:
 	Session.settings["four_color"] = false
 	run.deck.assign(CardData.suits_deck(["H", "S"]))
 
+	# Mapa del ante
+	run.phase = RoguelikeRun.Phase.MAP
+	run.map_row = -1
+	await _show("res://scenes/run/map.tscn")
+	await _shot("05b_map", 1.0)
+	var c1: int = run.map[0][0]["links"][0]
+	run.map_path.assign([[0, 0], [1, c1]])
+	run.map_row = 1
+	run.map_col = c1
+	run.map[2][run.map[1][c1]["links"][0]]["kind"] = "mystery"
+	await _show("res://scenes/run/map.tscn")
+	await _shot("05c_map_progress", 1.0)
+
 	# Run: mesa de jefe
-	run.board_in_ante = 3
+	run.node_kind = "boss"
 	run.bosses[0] = "thief"
 	g = await _show("res://scenes/game/game_screen.tscn")
 	await _shot("06_boss_intro", 0.9)
@@ -151,7 +166,7 @@ func _tour() -> void:
 	await _shot("07d_board_clear", 3.0)
 
 	# Elegir comodín
-	run.board_in_ante = 1
+	run.node_kind = "board"
 	run.phase = RoguelikeRun.Phase.PICK_JOKER
 	run._offer_jokers()
 	var pk = await _show("res://scenes/run/picker.tscn")

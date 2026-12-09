@@ -90,7 +90,8 @@ func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
 	settings["last_deck"] = deck
 	settings["last_ascension"] = ascension
 	save_settings()
-	Scenes.go("res://scenes/run/hall.tscn")
+	# la run empieza jugando la primera mesa; después sale el mapa
+	Scenes.go("res://scenes/game/game_screen.tscn")
 
 
 ## Run diaria: misma semilla, mazo y Ascensión para todo el mundo; un intento al día.
@@ -163,16 +164,21 @@ func finish_run(won: bool) -> void:
 ## Vuelve a la run guardada (hall o elección pendiente).
 func continue_run() -> void:
 	mode = Mode.RUN
-	if run.phase == RoguelikeRun.Phase.PICK_JOKER or run.phase == RoguelikeRun.Phase.PICK_BUFF:
-		Scenes.go("res://scenes/run/picker.tscn")
-	elif run.phase == RoguelikeRun.Phase.EVENT:
-		Scenes.go("res://scenes/run/event.tscn")
-	else:
-		Scenes.go("res://scenes/run/hall.tscn")
+	match run.phase:
+		RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
+			Scenes.go("res://scenes/run/picker.tscn")
+		RoguelikeRun.Phase.EVENT:
+			Scenes.go("res://scenes/run/event.tscn")
+		RoguelikeRun.Phase.SHOP:
+			Scenes.go("res://scenes/run/hall.tscn")
+		RoguelikeRun.Phase.HALL:
+			Scenes.go("res://scenes/game/game_screen.tscn")
+		_:
+			Scenes.go("res://scenes/run/map.tscn")
 
 
 func has_run() -> bool:
-	return run != null and run.phase in [RoguelikeRun.Phase.HALL, RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF, RoguelikeRun.Phase.EVENT]
+	return run != null and run.phase in [RoguelikeRun.Phase.HALL, RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF, RoguelikeRun.Phase.EVENT, RoguelikeRun.Phase.MAP, RoguelikeRun.Phase.SHOP]
 
 
 func play_run_board() -> void:

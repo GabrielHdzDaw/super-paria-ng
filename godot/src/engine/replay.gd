@@ -65,6 +65,10 @@ static func _apply(run: RoguelikeRun, a: Array) -> bool:
 			return run.resolve_event(int(a[1]))
 		"endless":
 			return run.go_endless()
+		"node":
+			return run.choose_node(int(a[1]))
+		"leave":
+			return run.leave_shop()
 	return false
 
 
