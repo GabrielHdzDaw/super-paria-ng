@@ -37,11 +37,12 @@ func _ready() -> void:
 		t.position = Vector2(2 + (6 + i) * 49, y)
 		add_child(t)
 	var hint := Label.new()
-	hint.text = "CLIC: VOLTEAR  ·  ESC: MENU"
+	hint.text = "CLIC: VOLTEAR · DERECHO: MENU"
 	hint.position = Vector2(10 * 49, y + 24)
 	add_child(hint)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		Scenes.go("res://scenes/main_menu.tscn")

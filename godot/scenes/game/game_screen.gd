@@ -161,7 +161,7 @@ func _build_ui() -> void:
 		fin.position = Vector2(540, 326)
 		add_child(fin)
 
-	var hint := UI.text("ESC: PAUSA", Palette.STONE)
+	var hint := UI.text("CLIC DERECHO: PAUSA", Palette.STONE)
 	hint.position = Vector2(20, 340)
 	add_child(hint)
 
@@ -294,6 +294,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			views[d["b"]].flip(false)
 		"combo_banked":
 			_add_banked(d)
+			Progress.add("combos_closed")
 		"combo_protected":
 			UI.float_text(fx_layer, "COMBO SAVED!", Vector2(535, 120), Palette.MINT)
 			Audio.play_sfx("woah", -4.0)
@@ -313,6 +314,14 @@ func _on_event(type: String, d: Dictionary) -> void:
 			_on_peek(d["indices"])
 		"rearrange":
 			_on_rearrange()
+		"freeze":
+			UI.float_text(fx_layer, "CONGELADO %ds" % d["seconds"], Vector2(330, 40), Palette.SKY)
+			lbl_time.label_settings.font_color = Palette.SKY
+			Audio.play_sfx("woosh", -4.0, 1.5)
+		"combo_boost":
+			_update_combo_ui(d["combo"])
+			Progress.record_max("max_combo", d["combo"])
+			UI.float_text(fx_layer, "+1 COMBO", Vector2(535, 150), Palette.STONE)
 		"won":
 			_end(true)
 		"lost":
@@ -323,6 +332,9 @@ func _on_match(d: Dictionary) -> void:
 	var a: int = d["a"]
 	var b: int = d["b"]
 	var combo: int = d["combo"]
+	Progress.record_max("max_combo", combo)
+	if engine.cards[a].special == "gold" or engine.cards[b].special == "gold":
+		Progress.add("gold_matched")
 	Audio.play_sfx("match", -2.0, 1.0 + 0.05 * mini(combo, 8))
 	# destello blanco de 50 ms + rumble + partículas
 	flash.color.a = 0.55
@@ -413,9 +425,13 @@ func _refresh_hud() -> void:
 	if engine.timed:
 		var t := int(ceil(engine.time_left))
 		lbl_time.text = "%d" % t
-		var warn := t <= 10 and engine.status == GameEngine.Status.PLAYING
+		var warn := t <= 10 and engine.status == GameEngine.Status.PLAYING and engine.freeze_ticks == 0
 		clock.warning = warn
-		lbl_time.label_settings.font_color = Palette.RED if warn else Palette.GOLD
+		clock.running = engine.freeze_ticks == 0 and engine.status == GameEngine.Status.PLAYING
+		if engine.freeze_ticks > 0:
+			lbl_time.label_settings.font_color = Palette.SKY
+		else:
+			lbl_time.label_settings.font_color = Palette.RED if warn else Palette.GOLD
 	else:
 		lbl_time.text = "ZEN"
 		clock.visible = false
@@ -459,6 +475,8 @@ func _end(won: bool) -> void:
 	clock.running = false
 	clock.warning = false
 	if won:
+		if engine.misses == 0:
+			Progress.add("flawless_boards")
 		Audio.play_sfx("applause", -6.0)
 		UI.burst(fx_layer, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
 		var t := UI.title("¡LIMPIO!" if Session.mode != Session.Mode.ZEN else "MESA %d" % (Session.zen["boards"] + 1), 40, Palette.GOLD, 6)
@@ -506,7 +524,21 @@ func _after_board(won: bool) -> void:
 			_new_board()
 		Session.Mode.RUN:
 			var run := Session.run
+			var boss_fight := run.is_boss_next()
+			var boss := run.current_boss()
 			var phase := run.finish_board()
+			if won:
+				var earned := 0
+				for e in run.last_breakdown:
+					earned += e["chips"]
+				Progress.add("chips_total", earned)
+				if boss_fight:
+					Progress.add("bosses_beaten")
+					Progress.add("boss_" + boss)
+			if phase == RoguelikeRun.Phase.WON:
+				Progress.add("runs_won")
+			elif phase == RoguelikeRun.Phase.LOST:
+				Progress.add("runs_lost")
 			match phase:
 				RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
 					Scenes.go("res://scenes/run/picker.tscn")
@@ -539,8 +571,10 @@ func _finish_zen() -> void:
 
 # --- Pausa ---------------------------------------------------------------------
 
-func _unhandled_input(event: InputEvent) -> void:
+## Clic derecho (o Esc): pausa / continuar.
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not _ending:
+		get_viewport().set_input_as_handled()
 		_toggle_pause()
 
 

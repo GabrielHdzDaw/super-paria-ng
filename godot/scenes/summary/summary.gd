@@ -3,6 +3,7 @@ extends Control
 ## perdida, o sesión de Zen.
 
 var r: Dictionary
+var _fast := false
 var _total: Label
 var _rows: VBoxContainer
 
@@ -78,6 +79,7 @@ func _count() -> void:
 		for c in r["combos"]:
 			steps.append([c["name"], c["score"], Palette.COMBO_COLORS[c["level"] - 2]])
 	await get_tree().create_timer(0.4).timeout
+	Session.run = null if kind == "run" else Session.run
 	for s in steps:
 		_row(s[0], "+%d" % s[1], s[2])
 		await _count_to(total, total + s[1])
@@ -112,8 +114,17 @@ func _count() -> void:
 			_row("RECORD", str(Session.records[kind]), Palette.STONE)
 
 
+## Clic izquierdo: acelera el recuento. Clic derecho: menú.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		Session.to_menu()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_fast = true
+
+
 func _count_to(from: int, to: int) -> void:
-	var steps := 12
+	var steps := 2 if _fast else 12
 	for i in range(1, steps + 1):
 		_total.text = "%d" % int(lerp(float(from), float(to), float(i) / steps))
 		if i % 3 == 0:

@@ -381,3 +381,71 @@ func test_min_deck_burn() -> void:
 		run.burn(run.deck[0])
 	check(not run.burn(run.deck[0]), "mínimo 12 cartas")
 	eq(run.deck.size(), 12, "12 cartas")
+
+
+# --- Desbloqueables ------------------------------------------------------------
+
+func test_locked_pools() -> void:
+	var run := RoguelikeRun.new(3, [])
+	for i in 30:
+		for item in run.shop_jokers:
+			check(not Catalog.is_locked_by_default(item["id"]), "comodín bloqueado en la tienda")
+		for item in run.shop_cards:
+			check(not Catalog.is_locked_by_default(item["special"]), "carta bloqueada en la tienda")
+		run._roll_shop()
+	var all := RoguelikeRun.new(3)
+	check(all.is_available("midas"), "por defecto todo disponible")
+
+
+func test_steel_boosts_combo() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("H", v, "steel" if v == "A" else ""))
+	var e := GameEngine.new({"seed": 1, "deck": deck, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	for i in 8:
+		play_pair(e)
+	eq(e.best_combo, 9, "8 parejas + 1 de Steel")
+	eq(e.combo_score(), 16000, "el nivel se limita a GODLIKE")
+
+
+func test_frozen_stops_clock() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("C", v, "frozen"))
+	var e := GameEngine.new({"seed": 1, "deck": deck, "time": 20, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	play_pair(e)
+	for i in 5:
+		e.tick()
+	eq(e.time_left, 20.0, "congelado 5 s")
+	e.tick()
+	eq(e.time_left, 19.0, "vuelve a correr")
+
+
+func test_insurance_and_twin_flames() -> void:
+	var e := GameEngine.new({"seed": 3, "time": 50, "miss_cost": 2, "modifiers": [Catalog.joker_modifier("insurance", null), Catalog.joker_modifier("twin_flames", null)]})
+	e.start()
+	play_miss(e)
+	eq(e.time_left, 50.0, "primer fallo gratis")
+	play_miss(e)
+	eq(e.time_left, 48.0, "segundo fallo cuesta")
+	for i in 4:
+		play_pair(e)
+	play_miss(e)
+	eq(e.time_left, 48.0 - 2.0 + 4.0, "CRAZY cerrado da +4 s")
+
+
+func test_snowball_and_passives() -> void:
+	var run := RoguelikeRun.new(4)
+	run.boards_won = 5
+	var sb := Catalog.joker_modifier("snowball", run)
+	check(absf(sb.combo_multiplier() - 1.5) < 0.001, "x1,5 con 5 mesas")
+	run.chips = 100
+	run.jokers.assign(["pawn_shop", "greed"])
+	var before := run.chips
+	run.sell_joker("greed")
+	eq(run.chips, before + 9, "Pawn Shop: precio entero")
+	run.jokers.append("alchemist")
+	var item := {"price": 5}
+	eq(run.card_price(item), 3, "Alchemist: mitad redondeando arriba")

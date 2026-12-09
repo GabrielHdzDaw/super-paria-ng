@@ -115,3 +115,25 @@ func _tour() -> void:
 	g.engine.time_left = 1.0
 	g.engine.tick()
 	await _shot("11_time_up", 0.8)
+
+	# Colección con algo de progreso y un aviso de desbloqueo
+	Progress.reset()
+	Progress.stats["combos_closed"] = 12
+	Progress.stats["gold_matched"] = 4
+	Progress.record_max("max_combo", 8)
+	await _show("res://scenes/collection/collection.tscn")
+	await get_tree().create_timer(0.3).timeout
+	Progress.add("runs_won")
+	await _shot("13_collection_toast", 0.9)
+	current._show_info("joker", "midas")
+	await _shot("14_collection_info", 3.5)
+
+	await _show("res://scenes/dev/art_gallery.tscn")
+	await _shot("15_gallery", 0.6)
+
+	Session.settings["crt"] = true
+	Session.apply_settings()
+	await _show("res://scenes/main_menu.tscn")
+	await _shot("16_menu_crt", 1.0)
+	Session.settings["crt"] = false
+	Session.apply_settings()

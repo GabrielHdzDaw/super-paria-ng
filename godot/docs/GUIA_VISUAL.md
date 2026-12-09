@@ -32,7 +32,7 @@ definitivo encaje sin tocar código.
 | Luz | De arriba a la izquierda: brillo arriba, sombra abajo/derecha |
 | Esquinas | Recortadas en escalera de 2 px (3 px en paneles) |
 
-## Paleta "SuperParia 20"
+## Paleta "SuperParia 24"
 
 ![Paleta](img/paleta.png)
 
@@ -58,6 +58,13 @@ definitivo encaje sin tocar código.
 | cyan | `#6fd6ff` | Carta Glass, combos |
 | blue | `#3d5ad6` | Comodines poco comunes |
 | navy | `#1c2466` | Reserva para fondos fríos |
+| maroon | `#8a1c3c` | Sombra de rojos y magentas |
+| dusk | `#3d2a52` | Brillo de los palos negros, acero |
+| amber | `#c9762a` | Sombra del oro y de la piel |
+| sky | `#c4f0ff` | Brillo de cristal y hielo (Glass, Frozen) |
+
+Desde la v0.3 el generador sombrea solo (`polish()`): sombra abajo/derecha con el color
+de `SHADE`, brillo arriba/izquierda con `LIGHT` y contorno tinta.
 
 Cada palo tiene una pareja de acento (oscuro, claro) que usan sus figuras e insignias:
 ♥ magenta/pink, ♦ orange/gold, ♠ violet/orchid, ♣ teal/mint.
@@ -79,10 +86,12 @@ condensado y arcade.
 | Asset | Tamaño | Archivo |
 | --- | --- | --- |
 | Carta (cara y dorso) | 48 × 64 | `cards/card_front.png`, `cards/card_back.png` |
-| Figura J/Q/K (retrato) | 30 × 36 | `figures/{palo}{J,Q,K}.png` (12) |
+| Figura J/Q/K (doble cabeza) | 30 × 51 | `figures/{palo}{J,Q,K}.png` (12), dibujadas píxel a píxel en `tools/portraits.py` |
+| Emblema del as | 34 × 34 | `suits/{palo}_ace.png` |
+| Marco de carta especial | 48 × 64 | `cards/special_{tipo}.png` (7) |
 | Palo pequeño (índice) | 5 × 5 | `suits/{palo}_5.png` |
 | Pip | 7 × 7 | `suits/{palo}_7.png` |
-| Palo grande (as) | 11 × 11 | `suits/{palo}_11.png` |
+| Palo grande | 11 × 11 | `suits/{palo}_11.png` |
 | Comodín (marco por rareza) | 48 × 64 | `jokers/joker_{common,uncommon,rare}.png` |
 | Insignia de carta especial | 9 × 9 | `icons/badge_{gold,glass,clock,bomb}.png` |
 | Ficha | 9 × 9 | `icons/chip.png` |

@@ -1,5 +1,5 @@
 extends Node
-## Paleta "SuperParia 20". Es la única fuente de color del juego:
+## Paleta "SuperParia 24". Es la única fuente de color del juego:
 ## si un color no está aquí, no se usa. Coincide con tools/gen_placeholders.py.
 
 const INK := Color("#140b1f")
@@ -22,6 +22,10 @@ const MINT := Color("#8af0c8")
 const CYAN := Color("#6fd6ff")
 const BLUE := Color("#3d5ad6")
 const NAVY := Color("#1c2466")
+const MAROON := Color("#8a1c3c")
+const DUSK := Color("#3d2a52")
+const AMBER := Color("#c9762a")
+const SKY := Color("#c4f0ff")
 
 ## Colores de los nombres de combo, de GREAT a GODLIKE.
 const COMBO_COLORS := [CYAN, MINT, GOLD, ORANGE, MAGENTA, ORCHID, CREAM]
@@ -38,6 +42,7 @@ const BY_NAME := {
 	"MAGENTA": MAGENTA, "PINK": PINK, "RED": RED, "ORANGE": ORANGE, "GOLD": GOLD,
 	"CREAM": CREAM, "PARCHMENT": PARCHMENT, "STONE": STONE, "SKIN": SKIN, "BROWN": BROWN,
 	"TEAL": TEAL, "MINT": MINT, "CYAN": CYAN, "BLUE": BLUE, "NAVY": NAVY,
+	"MAROON": MAROON, "DUSK": DUSK, "AMBER": AMBER, "SKY": SKY,
 }
 
 

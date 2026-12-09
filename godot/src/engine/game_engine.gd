@@ -43,6 +43,8 @@ var time_scale := 1.0
 var time_per_pair := 0.0
 var miss_cost := 0.0
 var ticks := 0
+## Segundos de reloj congelado que quedan (carta Frozen).
+var freeze_ticks := 0
 
 var chips_earned := 0
 var chip_log: Array[Dictionary] = []
@@ -177,7 +179,11 @@ func _on_miss() -> void:
 	if protected:
 		_emit("miss", {"a": first, "b": second, "broken": 0})
 	if miss_cost != 0.0:
-		add_time(-miss_cost, "miss")
+		var factor := 1.0
+		for m in modifiers:
+			factor *= m.miss_cost_factor(self)
+		if factor > 0.0:
+			add_time(-miss_cost * factor, "miss")
 	for m in modifiers:
 		m.on_miss(self)
 
@@ -208,7 +214,10 @@ func tick(seconds := 1.0) -> void:
 	ticks += 1
 	for m in modifiers:
 		m.on_tick(self)
-	if timed:
+	if timed and freeze_ticks > 0:
+		freeze_ticks -= 1
+		_emit("tick", {"time": time_left, "frozen": freeze_ticks})
+	elif timed:
 		time_left = maxf(0.0, time_left - seconds * time_scale)
 		_emit("tick", {"time": time_left})
 		_check_time_up()
@@ -290,6 +299,19 @@ func neighbors(i: int) -> Array[int]:
 		if nr >= 0 and nc >= 0 and nc < COLS and nr * COLS + nc < cards.size():
 			out.append(nr * COLS + nc)
 	return out
+
+
+## Congela el reloj unos segundos (carta Frozen).
+func freeze(seconds: int, source := "") -> void:
+	freeze_ticks += seconds
+	_emit("freeze", {"seconds": seconds, "source": source})
+
+
+## Sube el combo sin pareja nueva (carta Steel).
+func boost_combo(n: int, source := "") -> void:
+	combo += n
+	best_combo = maxi(best_combo, combo)
+	_emit("combo_boost", {"combo": combo, "source": source})
 
 
 ## Intercambia dos cartas tapadas (The Shuffler).

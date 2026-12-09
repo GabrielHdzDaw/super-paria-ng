@@ -151,11 +151,11 @@ func _draw() -> void:
 
 	var pip := _tex("suits/%s_7.png" % suit)
 	if value == "A":
-		var big := _tex("suits/%s_11.png" % suit)
-		draw_texture(big, (SIZE - big.get_size()) / 2 + lift)
+		var big := _tex("suits/%s_ace.png" % suit)
+		draw_texture(big, ((SIZE - big.get_size()) / 2).floor() + lift)
 	elif value in ["J", "Q", "K"]:
 		var fig := _tex("figures/%s%s.png" % [suit, value])
-		draw_texture(fig, (SIZE - fig.get_size()) / 2 + lift)
+		draw_texture(fig, ((SIZE - fig.get_size()) / 2).floor() + lift)
 	else:
 		for p in PIP_POSITIONS[value]:
 			var c := Vector2(PIP_X[p[0]], PIP_Y[p[1]]) + lift
@@ -168,9 +168,8 @@ func _draw() -> void:
 				draw_texture(pip, c - Vector2(3, 3))
 
 	if special != "":
-		var border: Color = {"gold": Palette.GOLD, "glass": Palette.CYAN, "clock": Palette.CREAM, "bomb": Palette.ORANGE}[special]
-		draw_rect(Rect2(Vector2(1, 1) + lift, SIZE - Vector2(2, 2)), border, false, 1.0)
-		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(SIZE.x - 11, 2) + lift)
+		draw_texture(_tex("cards/special_%s.png" % special), lift)
+		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(SIZE.x - 12, 3) + lift)
 	if matched:
 		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.NIGHT, 0.35))
 	_draw_highlight()

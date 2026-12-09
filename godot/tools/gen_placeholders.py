@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "art" / "placeholder"
 
-# --- Paleta "SuperParia 20" -------------------------------------------------
+# --- Paleta "SuperParia 24" -------------------------------------------------
 PALETTE = {
     "ink": "#140b1f",
     "night": "#261236",
@@ -38,6 +38,11 @@ PALETTE = {
     "cyan": "#6fd6ff",
     "blue": "#3d5ad6",
     "navy": "#1c2466",
+    # v0.3: sombras y brillos para dar volumen
+    "maroon": "#8a1c3c",
+    "dusk": "#3d2a52",
+    "amber": "#c9762a",
+    "sky": "#c4f0ff",
 }
 
 
@@ -478,6 +483,58 @@ def icon(name):
         for (x, y) in ((10, 4), (16, 4), (10, 10), (16, 10)):
             d.ellipse([x - 4, y - 1, x + 4, y + 7], fill=C["teal"], outline=C["ink"])
         d.line([(15, 16), (19, 24)], fill=C["teal"])
+    elif name == "lucky_seven":
+        d.polygon([(6, 3), (24, 3), (24, 7), (15, 24), (10, 24), (18, 8), (6, 8)], fill=C["gold"], outline=C["ink"])
+        d.line([(7, 4), (22, 4)], fill=C["cream"])
+        d.point([(4, 20), (26, 14), (5, 12)], fill=C["cream"])
+    elif name == "night_owl":
+        d.ellipse([4, 3, 26, 25], fill=C["navy"], outline=C["ink"])
+        d.polygon([(5, 6), (8, 1), (11, 5)], fill=C["navy"], outline=C["ink"])
+        d.polygon([(19, 5), (22, 1), (25, 6)], fill=C["navy"], outline=C["ink"])
+        for cx in (10, 20):
+            d.ellipse([cx - 4, 8, cx + 4, 16], fill=C["gold"], outline=C["ink"])
+            d.rectangle([cx - 1, 11, cx, 13], fill=C["ink"])
+        d.polygon([(14, 15), (16, 15), (15, 19)], fill=C["orange"])
+    elif name == "twin_flames":
+        for ox, col in ((8, "red"), (20, "magenta")):
+            d.polygon([(ox - 6, 24), (ox - 5, 12), (ox - 1, 15), (ox, 3), (ox + 3, 12), (ox + 6, 9), (ox + 6, 24)], fill=C[col], outline=C["ink"])
+            d.polygon([(ox - 3, 24), (ox - 1, 16), (ox + 1, 19), (ox + 3, 24)], fill=C["gold"])
+    elif name == "fortune_teller":
+        d.ellipse([6, 2, 24, 20], fill=C["cyan"], outline=C["ink"])
+        d.ellipse([9, 5, 15, 11], fill=C["sky"])
+        d.point([(17, 13), (13, 15)], fill=C["cream"])
+        d.polygon([(7, 25), (9, 19), (21, 19), (23, 25)], fill=C["brown"], outline=C["ink"])
+    elif name == "insurance":
+        d.polygon([(15, 2), (26, 6), (24, 17), (15, 25), (6, 17), (4, 6)], fill=C["blue"], outline=C["ink"])
+        d.rectangle([13, 8, 17, 20], fill=C["cream"])
+        d.rectangle([9, 12, 21, 16], fill=C["cream"])
+    elif name == "pawn_shop":
+        d.line([(4, 3), (26, 3)], fill=C["stone"])
+        for (x, y) in ((8, 13), (22, 13), (15, 20)):
+            d.line([(x, 3), (x, y - 4)], fill=C["stone"])
+            _coin(d, x, y, 4)
+    elif name == "alchemist":
+        d.rectangle([12, 2, 18, 9], fill=C["cream"], outline=C["ink"])
+        d.polygon([(12, 9), (18, 9), (26, 24), (4, 24)], fill=C["cream"], outline=C["ink"])
+        d.polygon([(8, 17), (22, 17), (25, 23), (5, 23)], fill=C["mint"])
+        d.point([(12, 20), (17, 19), (15, 14)], fill=C["cream"])
+        d.rectangle([11, 1, 19, 2], fill=C["brown"])
+    elif name == "snowball":
+        d.ellipse([3, 3, 27, 25], fill=C["cream"], outline=C["ink"])
+        d.arc([3, 3, 27, 25], 20, 160, fill=C["sky"], width=3)
+        d.point([(9, 8), (10, 7)], fill=(255, 255, 255, 255))
+        d.point([(18, 9), (13, 14), (20, 16)], fill=C["sky"])
+    elif name == "boss_hunter":
+        for r, col in ((11, "red"), (8, "cream"), (5, "red"), (2, "cream")):
+            d.ellipse([15 - r, 13 - r, 15 + r, 13 + r], fill=C[col], outline=C["ink"] if r == 11 else None)
+        d.line([(22, 4), (15, 13)], fill=C["brown"])
+        d.polygon([(22, 2), (27, 3), (24, 7)], fill=C["stone"])
+    elif name == "midas":
+        d.rectangle([8, 11, 22, 24], fill=C["gold"], outline=C["ink"])
+        for i, x in enumerate((8, 12, 16, 19)):
+            d.rectangle([x, 3 + (i % 2) * 2, x + 3, 12], fill=C["gold"], outline=C["ink"])
+        d.polygon([(22, 15), (27, 10), (28, 13), (23, 20)], fill=C["gold"], outline=C["ink"])
+        d.point([(10, 14), (14, 6)], fill=C["cream"])
     # mejoras
     elif name == "extra_pocket":
         d.rectangle([5, 6, 25, 22], fill=C["blue"], outline=C["ink"])
@@ -535,10 +592,13 @@ def icon(name):
 
 JOKER_IDS = ["burning_heart", "royal_court", "small_change", "gold_rush", "momentum", "hourglass",
              "calm_mind", "pickpocket", "elephant_memory", "clairvoyant", "greed", "piggy_bank",
-             "bargain_hunter", "second_chance", "four_leaf_clover"]
+             "bargain_hunter", "second_chance", "four_leaf_clover",
+             "lucky_seven", "night_owl", "twin_flames", "fortune_teller", "insurance", "pawn_shop",
+             "alchemist", "snowball", "boss_hunter", "midas"]
 BUFF_IDS = ["extra_pocket", "second_wind", "sharp_eye", "thick_skin", "golden_touch", "shopaholic",
             "compound_interest", "combo_master"]
 BOSS_IDS = ["shuffler", "broken_clock", "fog", "two_faced", "mirror"]
+SPECIAL_IDS = ["gold", "glass", "clock", "bomb", "steel", "lucky", "frozen"]
 
 
 def buff_frame():
@@ -551,32 +611,536 @@ def buff_frame():
     return im
 
 
+# =============================================================================
+# v0.3: más detalle (sombreado automático, cartas y figuras nuevas)
+# =============================================================================
+
+# color -> sombra y color -> brillo, siempre dentro de la paleta
+SHADE = {
+    "gold": "amber", "amber": "brown", "cream": "parchment", "parchment": "stone",
+    "red": "maroon", "pink": "magenta", "magenta": "maroon", "orange": "amber",
+    "cyan": "blue", "sky": "cyan", "mint": "teal", "teal": "navy", "blue": "navy",
+    "violet": "plum", "orchid": "violet", "stone": "dusk", "skin": "amber",
+    "brown": "maroon", "plum": "night", "navy": "ink", "night": "ink", "dusk": "ink",
+    "maroon": "ink", "ink": "dusk",
+}
+LIGHT = {
+    "gold": "cream", "amber": "gold", "cream": "cream", "parchment": "cream",
+    "red": "pink", "maroon": "red", "pink": "cream", "magenta": "pink", "orange": "gold",
+    "cyan": "sky", "sky": "cream", "mint": "cream", "teal": "mint", "blue": "cyan",
+    "violet": "orchid", "plum": "violet", "orchid": "pink", "stone": "parchment",
+    "skin": "cream", "brown": "orange", "navy": "blue", "night": "plum", "dusk": "stone",
+    "ink": "dusk",
+}
+_BY_RGB = {v: k for k, v in C.items()}
+
+
+def _name(px):
+    return _BY_RGB.get(tuple(px[:3]) + (255,))
+
+
+def polish(im, outline=True, shade=True, light=True):
+    """Contorno tinta + sombra abajo/derecha + brillo arriba/izquierda."""
+    im = im.copy()
+    w, h = im.size
+    src = im.load()
+    opaque = lambda x, y: 0 <= x < w and 0 <= y < h and src[x, y][3] > 0
+    snap = [[src[x, y] for y in range(h)] for x in range(w)]
+    out = im.load()
+    for x in range(w):
+        for y in range(h):
+            p = snap[x][y]
+            if p[3] == 0:
+                continue
+            n = _name(p)
+            if n is None or n == "ink":
+                continue
+            below = y + 1 < h and snap[x][y + 1][3] > 0 and _name(snap[x][y + 1]) not in (None, "ink") and _name(snap[x][y + 1]) == n
+            right = x + 1 < w and snap[x + 1][y][3] > 0 and _name(snap[x + 1][y]) == n
+            above = y > 0 and snap[x][y - 1][3] > 0 and _name(snap[x][y - 1]) == n
+            left = x > 0 and snap[x - 1][y][3] > 0 and _name(snap[x - 1][y]) == n
+            if shade and (not below) and n in SHADE and above:
+                out[x, y] = C[SHADE[n]]
+            elif shade and (not right) and n in SHADE and left and below:
+                out[x, y] = C[SHADE[n]]
+            elif light and (not above) and (not left) and n in LIGHT and below and right:
+                out[x, y] = C[LIGHT[n]]
+    if outline:
+        res = Image.new("RGBA", (w + 2, h + 2), CLEAR)
+        res.alpha_composite(im, (1, 1))
+        rp = res.load()
+        for x in range(w + 2):
+            for y in range(h + 2):
+                if rp[x, y][3] > 0:
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    xx, yy = x + dx, y + dy
+                    if 0 <= xx < w + 2 and 0 <= yy < h + 2 and rp[xx, yy][3] > 0 and rp[xx, yy] != C["ink"]:
+                        rp[x, y] = C["ink"]
+                        break
+        return res.crop((1, 1, w + 1, h + 1)) if w > 20 else res
+    return im
+
+
+def shaded_suit(rows, suit):
+    base = SUIT_COLOR[suit]
+    if base == "ink":
+        im = bitmap(rows, "ink")
+        px = im.load()
+        w, h = im.size
+        # brillo dusk arriba a la izquierda en los palos negros
+        for y in range(h):
+            for x in range(w):
+                if px[x, y][3] and (y == 0 or px[x, y - 1][3] == 0) and (x == 0 or px[x - 1, y][3] == 0):
+                    px[x, y] = C["dusk"]
+                    if x + 1 < w and px[x + 1, y][3]:
+                        px[x + 1, y] = C["dusk"]
+                    break
+        return im
+    return polish(bitmap(rows, base), outline=False)
+
+
+def card_front_v2():
+    im = Image.new("RGBA", (CARD_W, CARD_H), CLEAR)
+    rounded_rect(im, 0, 0, CARD_W - 1, CARD_H - 1, C["cream"], C["ink"])
+    d = ImageDraw.Draw(im)
+    px = im.load()
+    # textura de papel: puntitos regulares muy suaves
+    for y in range(3, CARD_H - 3):
+        for x in range(3, CARD_W - 3):
+            if (x * 7 + y * 13) % 29 == 0:
+                px[x, y] = C["parchment"]
+    # filete interior con esquinas en escalera
+    d.rectangle([2, 2, CARD_W - 3, CARD_H - 3], outline=C["parchment"])
+    for cx, cy, sx, sy in ((2, 2, 1, 1), (CARD_W - 3, 2, -1, 1), (2, CARD_H - 3, 1, -1), (CARD_W - 3, CARD_H - 3, -1, -1)):
+        px[cx, cy] = C["cream"]
+        px[cx + sx, cy + sy] = C["parchment"]
+    d.line([(2, CARD_H - 2), (CARD_W - 3, CARD_H - 2)], fill=C["parchment"])
+    d.line([(CARD_W - 2, 2), (CARD_W - 2, CARD_H - 3)], fill=C["parchment"])
+    d.line([(2, 1), (CARD_W - 3, 1)], fill=(255, 255, 255, 255))
+    d.line([(1, 2), (1, CARD_H - 4)], fill=(255, 255, 255, 255))
+    return im
+
+
+def _mono(d, x, y, text, col):
+    """Letras de 3x5 para el monograma."""
+    glyphs = {
+        "S": ["XXX", "X..", "XXX", "..X", "XXX"],
+        "P": ["XXX", "X.X", "XXX", "X..", "X.."],
+    }
+    for ch in text:
+        for j, row in enumerate(glyphs[ch]):
+            for i, c in enumerate(row):
+                if c == "X":
+                    d.point([(x + i, y + j)], fill=col)
+        x += 4
+
+
+def card_back_v2():
+    im = Image.new("RGBA", (CARD_W, CARD_H), CLEAR)
+    rounded_rect(im, 0, 0, CARD_W - 1, CARD_H - 1, C["plum"], C["ink"])
+    d = ImageDraw.Draw(im)
+    px = im.load()
+    # celosía de rombos a dos tonos con puntos dorados en los cruces
+    for y in range(5, CARD_H - 5):
+        for x in range(5, CARD_W - 5):
+            a, b = (x + y) % 8, (x - y) % 8
+            if a == 0 or b == 0:
+                px[x, y] = C["violet"]
+            elif ((x + y) // 8 + (x - y) // 8) % 2 == 0:
+                px[x, y] = C["night"]
+            if a == 0 and b == 0:
+                px[x, y] = C["gold"]
+    # marco doble dorado
+    d.rectangle([2, 2, CARD_W - 3, CARD_H - 3], outline=C["amber"])
+    d.rectangle([3, 3, CARD_W - 4, CARD_H - 4], outline=C["gold"])
+    d.rectangle([4, 4, CARD_W - 5, CARD_H - 5], outline=C["ink"])
+    # adornos de esquina
+    for cx, cy, sx, sy in ((5, 5, 1, 1), (CARD_W - 6, 5, -1, 1), (5, CARD_H - 6, 1, -1), (CARD_W - 6, CARD_H - 6, -1, -1)):
+        for i in range(4):
+            px[cx + sx * i, cy] = C["gold"]
+            px[cx, cy + sy * i] = C["gold"]
+        px[cx + sx, cy + sy] = C["magenta"]
+    # medallón central
+    cx, cy = CARD_W // 2, CARD_H // 2
+    d.ellipse([cx - 11, cy - 13, cx + 10, cy + 12], fill=C["ink"])
+    d.ellipse([cx - 10, cy - 12, cx + 9, cy + 11], fill=C["magenta"])
+    d.ellipse([cx - 8, cy - 10, cx + 7, cy + 9], fill=C["gold"])
+    d.ellipse([cx - 7, cy - 9, cx + 6, cy + 8], fill=C["plum"])
+    d.arc([cx - 7, cy - 9, cx + 6, cy + 8], 200, 290, fill=C["orchid"])
+    _mono(d, cx - 4, cy - 3, "SP", C["cream"])
+    d.point([(cx - 9, cy - 6), (cx - 8, cy - 8)], fill=C["pink"])
+    return im
+
+
+def _half_figure(suit, rank):
+    """Mitad superior (28 x 23) de una figura de baraja de doble cabeza."""
+    W, H = 28, 23
+    im = Image.new("RGBA", (W, H), CLEAR)
+    d = ImageDraw.Draw(im)
+    dark, light = SUIT_ACCENT[suit]
+    # fondo con rayas diagonales
+    d.rectangle([0, 0, W - 1, H - 1], fill=C[light])
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            if (x + y) % 5 == 0:
+                px[x, y] = C["cream"]
+    cx = W // 2
+    # túnica con ribetes
+    d.polygon([(2, H - 1), (5, 15), (cx - 3, 14), (cx + 2, 14), (W - 6, 15), (W - 3, H - 1)], fill=C[dark])
+    d.line([(cx - 1, 15), (cx - 1, H - 1)], fill=C["gold"])
+    d.line([(cx, 15), (cx, H - 1)], fill=C["gold"])
+    d.line([(5, 16), (W - 6, 16)], fill=C["gold"])
+    for x in range(6, W - 6, 3):
+        d.point([(x, 18)], fill=C["cream"])
+    blit(im, bitmap(SUITS_5[suit], "cream" if SUIT_COLOR[suit] == "ink" else "red", "ink"), cx - 7, 17)
+    # pelo largo (reina) detrás
+    if rank == "Q":
+        d.rectangle([cx - 7, 5, cx + 6, 16], fill=C["brown"])
+        d.line([(cx - 7, 8), (cx - 7, 15)], fill=C["maroon"])
+    # cara
+    d.rectangle([cx - 5, 5, cx + 4, 14], fill=C["skin"])
+    d.line([(cx + 4, 6), (cx + 4, 14)], fill=C["amber"])
+    d.point([(cx - 3, 9), (cx + 2, 9)], fill=C["ink"])
+    d.point([(cx - 3, 8), (cx + 2, 8)], fill=C["brown"])
+    d.point([(cx - 1, 11)], fill=C["amber"])
+    d.point([(cx - 4, 11), (cx + 3, 11)], fill=C["pink"])
+    if rank == "K":
+        d.rectangle([cx - 5, 12, cx + 4, 16], fill=C["brown"])
+        d.line([(cx - 2, 12), (cx + 1, 12)], fill=C["maroon"])
+        d.point([(cx - 4, 15), (cx + 3, 15)], fill=C["maroon"])
+        # corona
+        d.rectangle([cx - 6, 2, cx + 5, 4], fill=C["gold"])
+        for x in (cx - 6, cx - 1, cx + 4):
+            d.rectangle([x, 0, x + 1, 2], fill=C["gold"])
+        d.line([(cx - 6, 4), (cx + 5, 4)], fill=C["amber"])
+        d.point([(cx - 3, 3), (cx + 2, 3)], fill=C["red"])
+        d.point([(cx - 1, 3), (cx, 3)], fill=C["cyan"])
+        # espada
+        d.line([(3, 1), (3, 13)], fill=C["cream"])
+        d.line([(4, 1), (4, 13)], fill=C["stone"])
+        d.line([(1, 13), (6, 13)], fill=C["gold"])
+        d.line([(3, 14), (4, 14)], fill=C["brown"])
+    elif rank == "Q":
+        d.line([(cx - 2, 14), (cx + 1, 14)], fill=C["red"])
+        d.point([(cx - 1, 13)], fill=C["red"])
+        # diadema
+        d.rectangle([cx - 5, 3, cx + 4, 4], fill=C["gold"])
+        d.rectangle([cx - 1, 1, cx, 3], fill=C["gold"])
+        d.point([(cx - 1, 2)], fill=C["sky"])
+        d.point([(cx - 4, 3), (cx + 3, 3)], fill=C["cream"])
+        # flor
+        d.line([(W - 4, 6), (W - 4, 14)], fill=C["teal"])
+        d.point([(W - 5, 10)], fill=C["mint"])
+        d.rectangle([W - 6, 3, W - 2, 6], fill=C["pink"])
+        d.point([(W - 4, 4)], fill=C["gold"])
+    else:  # J
+        d.line([(cx - 2, 13), (cx + 1, 13)], fill=C["brown"])
+        d.point([(cx - 3, 12), (cx + 2, 12)], fill=C["brown"])
+        d.rectangle([cx - 5, 4, cx + 4, 5], fill=C["brown"])
+        # gorra con pluma
+        d.rectangle([cx - 6, 1, cx + 5, 4], fill=C[dark])
+        d.line([(cx - 7, 4), (cx + 6, 4)], fill=C["ink"])
+        d.line([(cx - 5, 2), (cx + 3, 2)], fill=C[light])
+        d.line([(cx + 4, 1), (cx + 9, -2)], fill=C["cream"])
+        d.line([(cx + 5, 2), (cx + 10, -1)], fill=C["sky"])
+        # alabarda
+        d.line([(W - 4, 0), (W - 4, 14)], fill=C["brown"])
+        d.polygon([(W - 6, 1), (W - 3, 0), (W - 2, 3), (W - 4, 4)], fill=C["stone"])
+    return im
+
+
+def figure_v2(suit, rank):
+    """Figura de doble cabeza 28 x 47, con marco y la mitad inferior girada."""
+    top = polish(_half_figure(suit, rank), outline=False)
+    W, H = 28, 47
+    im = Image.new("RGBA", (W, H), CLEAR)
+    im.alpha_composite(top, (0, 0))
+    im.alpha_composite(top.rotate(180), (0, 24))
+    d = ImageDraw.Draw(im)
+    dark, _ = SUIT_ACCENT[suit]
+    d.line([(0, 23), (W - 1, 23)], fill=C[dark])
+    # pequeño palo en el centro de la línea
+    d.rectangle([0, 0, W - 1, H - 1], outline=C["ink"])
+    d.rectangle([1, 1, W - 2, H - 2], outline=C["gold"])
+    return im
+
+
+def special_frame(kind):
+    """Marco superpuesto de 48 x 64 para las cartas especiales."""
+    im = Image.new("RGBA", (CARD_W, CARD_H), CLEAR)
+    d = ImageDraw.Draw(im)
+    px = im.load()
+    def frame(c1, c2):
+        d.rectangle([1, 1, CARD_W - 2, CARD_H - 2], outline=C[c1])
+        d.rectangle([2, 2, CARD_W - 3, CARD_H - 3], outline=C[c2])
+    if kind == "gold":
+        frame("gold", "amber")
+        for (x, y) in ((6, 20), (40, 44), (12, 52), (36, 10)):
+            px[x, y] = C["cream"]
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                px[x + dx, y + dy] = C["gold"]
+    elif kind == "glass":
+        frame("cyan", "sky")
+        for i in range(-20, 40, 14):
+            for t in range(0, 60):
+                x, y = i + t // 2, 4 + t
+                if 3 <= x < CARD_W - 3 and 3 <= y < CARD_H - 3 and t % 2 == 0:
+                    px[x, y] = (196, 240, 255, 150)
+                    if 3 <= x + 1 < CARD_W - 3:
+                        px[x + 1, y] = (196, 240, 255, 90)
+    elif kind == "clock":
+        frame("parchment", "brown")
+        for cx, cy in ((5, 5), (CARD_W - 6, 5), (5, CARD_H - 6), (CARD_W - 6, CARD_H - 6)):
+            d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=C["amber"], outline=C["ink"])
+            px[cx, cy] = C["ink"]
+            for dx, dy in ((0, -4), (4, 0), (0, 4), (-4, 0)):
+                if 0 <= cx + dx < CARD_W and 0 <= cy + dy < CARD_H:
+                    px[cx + dx, cy + dy] = C["amber"]
+    elif kind == "bomb":
+        frame("orange", "ink")
+        for t in range(0, CARD_W - 4):
+            col = C["gold"] if (t // 3) % 2 == 0 else C["ink"]
+            px[2 + t, 1] = col
+            px[2 + t, CARD_H - 2] = col
+    elif kind == "steel":
+        frame("stone", "dusk")
+        for cx, cy in ((4, 4), (CARD_W - 5, 4), (4, CARD_H - 5), (CARD_W - 5, CARD_H - 5), (4, CARD_H // 2), (CARD_W - 5, CARD_H // 2)):
+            d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=C["stone"], outline=C["ink"])
+            px[cx - 1, cy - 1] = C["cream"]
+    elif kind == "lucky":
+        frame("mint", "teal")
+        for cx, cy in ((6, 6), (CARD_W - 7, CARD_H - 7)):
+            for ox, oy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                d.rectangle([cx + ox * 2 - 1, cy + oy * 2 - 1, cx + ox * 2, cy + oy * 2], fill=C["mint"])
+            px[cx, cy] = C["gold"]
+    elif kind == "frozen":
+        frame("sky", "cyan")
+        for x in range(3, CARD_W - 3, 4):
+            L = 2 + (x * 7) % 5
+            for t in range(L):
+                px[x, 2 + t] = C["sky"] if t < L - 1 else C["cyan"]
+        for y in range(CARD_H - 5, CARD_H - 2):
+            for x in range(3, CARD_W - 3):
+                if (x + y) % 3 == 0:
+                    px[x, y] = (196, 240, 255, 170)
+    return im
+
+
+def badge_v2(kind):
+    im = Image.new("RGBA", (9, 9), CLEAR)
+    d = ImageDraw.Draw(im)
+    if kind in ("gold", "glass", "clock", "bomb"):
+        return badge(kind)
+    if kind == "steel":
+        d.polygon([(4, 0), (8, 2), (8, 6), (4, 8), (0, 6), (0, 2)], fill=C["stone"], outline=C["ink"])
+        d.point([(3, 2), (2, 3)], fill=C["cream"])
+    elif kind == "lucky":
+        for ox, oy in ((2, 2), (6, 2), (2, 6), (6, 6)):
+            d.ellipse([ox - 2, oy - 2, ox + 1, oy + 1], fill=C["mint"], outline=C["ink"])
+        d.point([(4, 4)], fill=C["gold"])
+    elif kind == "frozen":
+        d.line([(4, 0), (4, 8)], fill=C["sky"])
+        d.line([(0, 4), (8, 4)], fill=C["sky"])
+        d.line([(1, 1), (7, 7)], fill=C["cyan"])
+        d.line([(7, 1), (1, 7)], fill=C["cyan"])
+        d.point([(4, 4)], fill=C["cream"])
+    return im
+
+
+def joker_frame_v2(rarity):
+    border = {"common": "teal", "uncommon": "blue", "rare": "magenta"}[rarity]
+    im = Image.new("RGBA", (CARD_W, CARD_H), CLEAR)
+    rounded_rect(im, 0, 0, CARD_W - 1, CARD_H - 1, C["night"], C["ink"])
+    d = ImageDraw.Draw(im)
+    px = im.load()
+    # fondo con rombos tenues
+    for y in range(4, CARD_H - 4):
+        for x in range(4, CARD_W - 4):
+            if (x + y) % 6 == 0 and (x - y) % 6 == 0:
+                px[x, y] = C["plum"]
+    d.rectangle([2, 2, CARD_W - 3, CARD_H - 3], outline=C[border])
+    d.rectangle([3, 3, CARD_W - 4, CARD_H - 4], outline=C[SHADE[border]])
+    # remaches en las esquinas
+    for cx, cy in ((3, 3), (CARD_W - 4, 3), (3, CARD_H - 4), (CARD_W - 4, CARD_H - 4)):
+        d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=C["gold"], outline=C["ink"])
+        px[cx - 1, cy - 1] = C["cream"]
+    # ventana del icono con bisel
+    d.rectangle([7, 8, CARD_W - 8, 38], fill=C["plum"], outline=C["ink"])
+    d.line([(8, 9), (CARD_W - 9, 9)], fill=C["violet"])
+    d.line([(8, 37), (CARD_W - 9, 37)], fill=C["night"])
+    # placa inferior y gemas
+    d.rectangle([9, 42, CARD_W - 10, 51], fill=C["ink"])
+    gem = {"common": 1, "uncommon": 2, "rare": 3}[rarity]
+    for i in range(gem):
+        x = CARD_W // 2 - (gem * 6) // 2 + i * 6 + 1
+        d.polygon([(x + 2, 43), (x + 4, 46), (x + 2, 49), (x, 46)], fill=C[border])
+        px[x + 2, 44] = C[LIGHT[border]]
+    return im
+
+
+def locked_frame():
+    im = Image.new("RGBA", (CARD_W, CARD_H), CLEAR)
+    rounded_rect(im, 0, 0, CARD_W - 1, CARD_H - 1, C["night"], C["ink"])
+    d = ImageDraw.Draw(im)
+    d.rectangle([2, 2, CARD_W - 3, CARD_H - 3], outline=C["dusk"])
+    # candado
+    cx = CARD_W // 2
+    d.arc([cx - 6, 16, cx + 5, 30], 180, 360, fill=C["stone"], width=2)
+    d.rectangle([cx - 8, 23, cx + 7, 38], fill=C["stone"], outline=C["ink"])
+    d.line([(cx - 7, 24), (cx + 6, 24)], fill=C["parchment"])
+    d.rectangle([cx - 1, 28, cx, 33], fill=C["ink"])
+    return im
+
+
+def panel_v2():
+    """Marco 24x24 (márgenes 6): borde crema con bisel y remaches dorados."""
+    im = Image.new("RGBA", (24, 24), CLEAR)
+    rounded_rect(im, 0, 0, 23, 23, C["cream"], C["ink"], corner=3)
+    d = ImageDraw.Draw(im)
+    px = im.load()
+    d.line([(3, 1), (20, 1)], fill=(255, 255, 255, 255))
+    d.line([(3, 22), (20, 22)], fill=C["parchment"])
+    d.line([(22, 3), (22, 20)], fill=C["parchment"])
+    d.rectangle([4, 4, 19, 19], fill=C["night"], outline=C["ink"])
+    d.line([(5, 5), (18, 5)], fill=C["plum"])
+    for cx, cy in ((2, 2), (21, 2), (2, 21), (21, 21)):
+        px[cx, cy] = C["gold"]
+    return im
+
+
+def button_v2(state):
+    fills = {
+        "normal": ("magenta", "pink", "maroon"),
+        "hover": ("pink", "cream", "magenta"),
+        "pressed": ("maroon", "magenta", "ink"),
+        "disabled": ("stone", "parchment", "dusk"),
+    }[state]
+    face, hi, shadow = fills
+    im = Image.new("RGBA", (16, 16), CLEAR)
+    top = 2 if state == "pressed" else 0
+    rounded_rect(im, 0, 0, 15, 15, C[shadow], C["ink"])
+    bottom = 12 + top if top else 12
+    rounded_rect(im, 0, top, 15, bottom, C[face], C["ink"])
+    d = ImageDraw.Draw(im)
+    d.line([(2, top + 1), (13, top + 1)], fill=C[hi])
+    d.point([(1, top + 2)], fill=C[hi])
+    d.line([(2, bottom - 1), (13, bottom - 1)], fill=C[SHADE.get(face, "ink")])
+    return im
+
+
+def chip_v2():
+    im = Image.new("RGBA", (9, 9), CLEAR)
+    d = ImageDraw.Draw(im)
+    d.ellipse([0, 0, 8, 8], fill=C["gold"], outline=C["ink"])
+    d.ellipse([2, 2, 6, 6], outline=C["amber"])
+    d.point([(4, 4)], fill=C["amber"])
+    d.point([(2, 1), (1, 2), (3, 1)], fill=C["cream"])
+    d.point([(6, 7), (7, 6)], fill=C["amber"])
+    return im
+
+
+
+def figure_v3(suit, rank):
+    """Figura de doble cabeza 30 x 51 a partir de los retratos de portraits.py."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from portraits import PORTRAITS
+    dark, light = SUIT_ACCENT[suit]
+    cmap = {
+        "k": "ink", "K": "dusk", "s": "skin", "S": "amber", "p": "pink", "h": "brown", "H": "maroon",
+        "g": "gold", "G": "amber", "c": "cream", "C": "parchment", "A": dark, "a": light,
+        "L": LIGHT[light], "r": "red", "y": "sky", "b": "blue", "t": "stone", "T": "dusk",
+        "n": "mint", "N": "teal",
+    }
+    W, HH = 30, 25
+    half = Image.new("RGBA", (W, HH), CLEAR)
+    px = half.load()
+    for y, (l, h, r) in enumerate(PORTRAITS[rank]):
+        row = l + h + r
+        for x, ch in enumerate(row):
+            if ch == ".":
+                # fondo crema con rayas finas del color del palo
+                px[x, y] = C[light] if (x + y) % 3 == 0 else C["cream"]
+                if (x - y) % 6 == 0:
+                    px[x, y] = C["parchment"]
+            else:
+                px[x, y] = C[cmap[ch]]
+    # emblema del palo en el pecho
+    emblem = bitmap(SUITS_5[suit], "red" if SUIT_COLOR[suit] == "red" else "ink", "cream")
+    half.alpha_composite(emblem, (12, 15))
+    im = Image.new("RGBA", (W, HH * 2 + 1), CLEAR)
+    im.alpha_composite(half, (0, 0))
+    im.alpha_composite(half.rotate(180), (0, HH + 1))
+    d = ImageDraw.Draw(im)
+    d.line([(0, HH), (W - 1, HH)], fill=C[dark])
+    for x in range(1, W, 4):
+        d.point([(x, HH)], fill=C["gold"])
+    d.rectangle([0, 0, W - 1, HH * 2], outline=C["ink"])
+    return im
+
+
+def ace_emblem(suit):
+    """As: palo grande (22 x 22, sombreado) dentro de una corona de laurel."""
+    big = bitmap(SUITS_11[suit], SUIT_COLOR[suit]).resize((22, 22), Image.NEAREST)
+    if SUIT_COLOR[suit] == "ink":
+        px = big.load()
+        for y in range(22):
+            for x in range(22):
+                if px[x, y][3] and x + y < 16 and (x + y) % 3 == 0:
+                    px[x, y] = C["dusk"]
+    else:
+        big = polish(big, outline=False)
+    W = 34
+    im = Image.new("RGBA", (W, W), CLEAR)
+    d = ImageDraw.Draw(im)
+    dark, light = SUIT_ACCENT[suit]
+    d.ellipse([0, 0, W - 1, W - 1], outline=C["gold"])
+    d.ellipse([1, 1, W - 2, W - 2], outline=C["amber"])
+    # hojas de laurel alrededor
+    import math
+    for i in range(16):
+        a = i / 16 * 2 * math.pi
+        if 0.75 * math.pi < a < 1.25 * math.pi:
+            continue
+        x = round(W / 2 - 0.5 + (W / 2 - 1.5) * math.sin(a))
+        y = round(W / 2 - 0.5 - (W / 2 - 1.5) * math.cos(a))
+        d.point([(x, y)], fill=C[light])
+        d.point([(x + (1 if math.sin(a) > 0 else -1), y)], fill=C[dark])
+    im.alpha_composite(big, (6, 6))
+    return im
+
+
 def main():
     for sub in ("cards", "suits", "figures", "icons", "jokers", "ui", "jokers/icons", "bosses"):
         (OUT / sub).mkdir(parents=True, exist_ok=True)
 
-    card_front().save(OUT / "cards" / "card_front.png")
-    card_back().save(OUT / "cards" / "card_back.png")
+    card_front_v2().save(OUT / "cards" / "card_front.png")
+    card_back_v2().save(OUT / "cards" / "card_back.png")
     for s in "HDSC":
         bitmap(SUITS_5[s], SUIT_COLOR[s]).save(OUT / "suits" / f"{s}_5.png")
-        bitmap(SUITS_7[s], SUIT_COLOR[s]).save(OUT / "suits" / f"{s}_7.png")
-        bitmap(SUITS_11[s], SUIT_COLOR[s]).save(OUT / "suits" / f"{s}_11.png")
+        shaded_suit(SUITS_7[s], s).save(OUT / "suits" / f"{s}_7.png")
+        shaded_suit(SUITS_11[s], s).save(OUT / "suits" / f"{s}_11.png")
         for r in "JQK":
-            figure(s, r).save(OUT / "figures" / f"{s}{r}.png")
-    for k in ("gold", "glass", "clock", "bomb"):
-        badge(k).save(OUT / "icons" / f"badge_{k}.png")
-    chip().save(OUT / "icons" / "chip.png")
+            figure_v3(s, r).save(OUT / "figures" / f"{s}{r}.png")
+        ace_emblem(s).save(OUT / "suits" / f"{s}_ace.png")
+    for k in SPECIAL_IDS:
+        badge_v2(k).save(OUT / "icons" / f"badge_{k}.png")
+        special_frame(k).save(OUT / "cards" / f"special_{k}.png")
+    chip_v2().save(OUT / "icons" / "chip.png")
     clock_frames().save(OUT / "icons" / "clock_strip.png")
     for r in ("common", "uncommon", "rare"):
-        joker_frame(r).save(OUT / "jokers" / f"joker_{r}.png")
+        joker_frame_v2(r).save(OUT / "jokers" / f"joker_{r}.png")
+    locked_frame().save(OUT / "jokers" / "locked.png")
     for j in JOKER_IDS + BUFF_IDS:
-        icon(j).save(OUT / "jokers" / "icons" / f"{j}.png")
+        polish(icon(j)).save(OUT / "jokers" / "icons" / f"{j}.png")
     for b in BOSS_IDS:
-        icon(b).save(OUT / "bosses" / f"{b}.png")
+        polish(icon(b)).save(OUT / "bosses" / f"{b}.png")
     buff_frame().save(OUT / "jokers" / "buff.png")
-    panel().save(OUT / "ui" / "panel.png")
+    panel_v2().save(OUT / "ui" / "panel.png")
     for st in ("normal", "hover", "pressed", "disabled"):
-        button(st).save(OUT / "ui" / f"button_{st}.png")
+        button_v2(st).save(OUT / "ui" / f"button_{st}.png")
     strip, swatch = palette_png()
     strip.save(OUT / "palette.png")
     swatch.save(OUT / "palette_swatch.png")

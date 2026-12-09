@@ -33,6 +33,19 @@ static func make(p_kind: String, p_id: String) -> JokerView:
 	return v
 
 
+## Versión bloqueada: candado y, en el tooltip, cómo se consigue.
+static func make_locked(p_id: String) -> JokerView:
+	var v := JokerView.new()
+	v.kind = "locked"
+	v.id = p_id
+	v.floating = false
+	var u: Dictionary = Catalog.UNLOCKS[p_id]
+	var have: int = Progress.stats.get(u["stat"], 0)
+	v.tooltip_text = "BLOQUEADO\n%s (%d/%d)" % [u["text"], mini(have, u["goal"]), u["goal"]]
+	v._frame_tex = load(ART + "jokers/locked.png")
+	return v
+
+
 func _init() -> void:
 	custom_minimum_size = SIZE
 	size = SIZE
@@ -66,7 +79,8 @@ func _draw() -> void:
 	if _frame_tex == null:
 		return
 	draw_texture(_frame_tex, off)
-	draw_texture(_icon_tex, Vector2(9, 10) + off)
+	if _icon_tex:
+		draw_texture(_icon_tex, Vector2(9, 10) + off)
 
 
 func _make_custom_tooltip(for_text: String) -> Object:

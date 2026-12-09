@@ -19,6 +19,17 @@ const JOKERS := {
 	"bargain_hunter": {"name": "Bargain Hunter", "rarity": "rare", "desc": "Tienda un 25 % más barata"},
 	"second_chance": {"name": "Second Chance", "rarity": "rare", "desc": "Una vez por run, al agotarse el tiempo, +15 s"},
 	"four_leaf_clover": {"name": "Four-Leaf Clover", "rarity": "rare", "desc": "Parejas de ♣: +2 s y +1 ficha"},
+	# desbloqueables (ver UNLOCKS)
+	"lucky_seven": {"name": "Lucky Seven", "rarity": "common", "desc": "Parejas de 7: +7 s"},
+	"night_owl": {"name": "Night Owl", "rarity": "common", "desc": "Parejas de ♠: +2 s y +1 ficha"},
+	"twin_flames": {"name": "Twin Flames", "rarity": "uncommon", "desc": "Al cerrar un combo CRAZY o mayor: +4 s"},
+	"fortune_teller": {"name": "Fortune Teller", "rarity": "uncommon", "desc": "Al empezar cada mesa enseña 4 cartas"},
+	"insurance": {"name": "Insurance", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no resta tiempo"},
+	"pawn_shop": {"name": "Pawn Shop", "rarity": "uncommon", "desc": "Vender un comodín devuelve su precio entero"},
+	"alchemist": {"name": "Alchemist", "rarity": "rare", "desc": "Cartas de la tienda a mitad de precio"},
+	"snowball": {"name": "Snowball", "rarity": "rare", "desc": "Combos ×(1 + 0,1 por mesa ganada en la run)"},
+	"boss_hunter": {"name": "Boss Hunter", "rarity": "rare", "desc": "+8 fichas al derrotar a un jefe"},
+	"midas": {"name": "Midas", "rarity": "rare", "desc": "Las cartas Gold dan además +3 s"},
 }
 
 const BUFFS := {
@@ -45,6 +56,27 @@ const SPECIAL_CARDS := {
 	"glass": {"name": "Glass", "desc": "+8 s; después se rompe y sale del mazo", "price": 3, "weight": 3},
 	"clock": {"name": "Clock", "desc": "+4 s cada vez", "price": 4, "weight": 3},
 	"bomb": {"name": "Bomb", "desc": "Enseña un momento las cartas tapadas vecinas", "price": 4, "weight": 2},
+	# desbloqueables
+	"steel": {"name": "Steel", "desc": "Su pareja suma +1 extra al combo", "price": 5, "weight": 2},
+	"lucky": {"name": "Lucky", "desc": "1 de cada 3 veces: +5 fichas", "price": 4, "weight": 2},
+	"frozen": {"name": "Frozen", "desc": "Congela el reloj 5 s", "price": 5, "weight": 2},
+}
+
+## Qué desbloquea cada logro. `stat` y `goal` se comprueban en Progress.
+const UNLOCKS := {
+	"lucky_seven": {"kind": "joker", "stat": "max_combo", "goal": 7, "text": "Haz un combo SEER (7 parejas seguidas)"},
+	"night_owl": {"kind": "joker", "stat": "flawless_boards", "goal": 1, "text": "Limpia una mesa sin fallar"},
+	"twin_flames": {"kind": "joker", "stat": "combos_closed", "goal": 25, "text": "Cierra 25 combos"},
+	"fortune_teller": {"kind": "joker", "stat": "boss_fog", "goal": 1, "text": "Derrota a The Fog"},
+	"insurance": {"kind": "joker", "stat": "runs_lost", "goal": 1, "text": "Pierde una run"},
+	"pawn_shop": {"kind": "joker", "stat": "jokers_sold", "goal": 3, "text": "Vende 3 comodines"},
+	"alchemist": {"kind": "joker", "stat": "specials_bought", "goal": 10, "text": "Compra 10 cartas en la tienda"},
+	"snowball": {"kind": "joker", "stat": "runs_won", "goal": 1, "text": "Gana una run"},
+	"boss_hunter": {"kind": "joker", "stat": "bosses_beaten", "goal": 5, "text": "Derrota a 5 jefes"},
+	"midas": {"kind": "joker", "stat": "gold_matched", "goal": 10, "text": "Empareja 10 cartas Gold"},
+	"steel": {"kind": "special", "stat": "max_combo", "goal": 8, "text": "Haz un combo GODLIKE (8 seguidas)"},
+	"lucky": {"kind": "special", "stat": "chips_total", "goal": 150, "text": "Gana 150 fichas en total"},
+	"frozen": {"kind": "special", "stat": "boss_broken_clock", "goal": 1, "text": "Derrota a Broken Clock"},
 }
 
 const RARITY_PRICE := {"common": 5, "uncommon": 7, "rare": 9}
@@ -79,6 +111,20 @@ static func joker_modifier(id: String, run: RefCounted) -> GameModifier:
 			m = Clairvoyant.new()
 		"second_chance":
 			m = SecondChance.new(run)
+		"lucky_seven":
+			m = CardTime.new(func(c: CardData): return c.value == "7", 7.0)
+		"night_owl":
+			m = SuitChips.new(["S"], 1, 2.0)
+		"twin_flames":
+			m = TwinFlames.new()
+		"fortune_teller":
+			m = FortuneTeller.new()
+		"insurance":
+			m = Insurance.new()
+		"snowball":
+			m = Snowball.new(run)
+		"midas":
+			m = CardTime.new(func(c: CardData): return c.special == "gold", 3.0)
 		_:
 			return null
 	m.id = id
@@ -138,6 +184,13 @@ class SpecialCards extends GameModifier:
 					e.broken_cards.append(c)
 			"clock":
 				e.add_time(4.0, "Clock")
+			"steel":
+				e.boost_combo(1, "Steel")
+			"lucky":
+				if e.rng.next_int(3) == 0:
+					e.award_chips(5, "Lucky")
+			"frozen":
+				e.freeze(5, "Frozen")
 			"bomb":
 				var hidden := e.hidden_indices()
 				var show: Array[int] = []
@@ -157,6 +210,15 @@ class SpecialCards extends GameModifier:
 						e.broken_cards.append(c2)
 				"clock":
 					e.add_time(4.0, "Clock")
+				"lucky":
+					if e.rng.next_int(3) == 0:
+						e.award_chips(5, "Lucky")
+				"frozen":
+					e.freeze(5, "Frozen")
+
+
+static func is_locked_by_default(id: String) -> bool:
+	return UNLOCKS.has(id)
 
 
 static func _either(e: GameEngine, a: int, b: int, pred: Callable) -> bool:
@@ -300,3 +362,37 @@ class Mirror extends GameModifier:
 			var c := i % GameEngine.COLS
 			perm.append(r * GameEngine.COLS + (GameEngine.COLS - 1 - c))
 		e.rearrange(perm)
+
+
+class TwinFlames extends GameModifier:
+	func on_combo_banked(e: GameEngine, level: int) -> void:
+		if level >= 4:
+			e.add_time(4.0, id)
+
+
+class FortuneTeller extends GameModifier:
+	func on_start(e: GameEngine) -> void:
+		var show: Array[int] = []
+		for i in e.rng.shuffled(e.hidden_indices()).slice(0, 4):
+			show.append(i)
+		e.peek(show, id)
+
+
+class Insurance extends GameModifier:
+	var used := false
+
+	func miss_cost_factor(_e: GameEngine) -> float:
+		if used:
+			return 1.0
+		used = true
+		return 0.0
+
+
+class Snowball extends GameModifier:
+	var run: RefCounted
+
+	func _init(p_run: RefCounted) -> void:
+		run = p_run
+
+	func combo_multiplier() -> float:
+		return 1.0 + 0.1 * (run.boards_won if run else 0)

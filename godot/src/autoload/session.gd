@@ -13,7 +13,7 @@ var result := {}
 ## Estadísticas acumuladas del modo Zen.
 var zen := {}
 
-var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true}
+var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "fullscreen": false, "shake": true, "crt": false}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
 
@@ -36,8 +36,21 @@ func start_zen() -> void:
 
 func start_run(seed_value := -1) -> void:
 	mode = Mode.RUN
-	run = RoguelikeRun.new(seed_value)
+	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate())
 	Scenes.go("res://scenes/run/hall.tscn")
+
+
+## Vuelve a la run guardada (hall o elección pendiente).
+func continue_run() -> void:
+	mode = Mode.RUN
+	if run.phase == RoguelikeRun.Phase.PICK_JOKER or run.phase == RoguelikeRun.Phase.PICK_BUFF:
+		Scenes.go("res://scenes/run/picker.tscn")
+	else:
+		Scenes.go("res://scenes/run/hall.tscn")
+
+
+func has_run() -> bool:
+	return run != null and run.phase in [RoguelikeRun.Phase.HALL, RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF]
 
 
 func play_run_board() -> void:
@@ -86,6 +99,9 @@ func apply_settings() -> void:
 	_bus("Music", settings["music"])
 	_bus("SFX", settings["sfx"])
 	_bus("Voice", settings["voice"])
+	var fx := get_node_or_null("/root/PostFx")
+	if fx:
+		fx.refresh()
 	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != want:

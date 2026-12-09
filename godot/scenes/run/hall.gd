@@ -214,13 +214,20 @@ func _build_shop() -> void:
 		var desc := UI.text(sp["desc"], Palette.PARCHMENT)
 		_wrap(desc)
 		col.add_child(desc)
-		col.add_child(_shop_button(item, run.price(item["price"]), run.buy_card.bind(i), false))
+		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
 		row.add_child(col)
 		i += 1
 	if run.discount() > 0:
 		var d := UI.text("DESCUENTO -%d%%" % int(run.discount() * 100), Palette.MINT)
 		d.position = Vector2(0, 186)
 		_content.add_child(d)
+
+
+func _buy_card(i: int) -> bool:
+	var ok := run.buy_card(i)
+	if ok:
+		Progress.add("specials_bought")
+	return ok
 
 
 func _shop_column() -> VBoxContainer:
@@ -312,7 +319,11 @@ func _build_jokers() -> void:
 		var n := UI.text(Catalog.JOKERS[id]["name"].to_upper(), Palette.RARITY[Catalog.JOKERS[id]["rarity"]])
 		_wrap(n)
 		col.add_child(n)
-		var sell := UI.button("VENDER +%d" % (Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]] / 2), func(): _buy(run.sell_joker(id)))
+		var sell := UI.button("VENDER +%d" % run.sell_price(id), func():
+			var ok := run.sell_joker(id)
+			if ok:
+				Progress.add("jokers_sold")
+			_buy(ok))
 		col.add_child(sell)
 		row.add_child(col)
 	if run.jokers.is_empty():
@@ -328,3 +339,16 @@ func _build_jokers() -> void:
 		brow.add_child(icon)
 	if run.buffs.is_empty():
 		brow.add_child(UI.text("SE CONSIGUEN AL DERROTAR A UN JEFE.", Palette.STONE))
+
+
+## Clic derecho: cancela la quema pendiente o vuelve al menú (la run se guarda).
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if _burn_target:
+		_burn_target = null
+		Audio.play_sfx("click", -6.0)
+		_rebuild()
+	else:
+		Session.to_menu()

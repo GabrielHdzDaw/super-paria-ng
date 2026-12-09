@@ -57,8 +57,13 @@ var engine: GameEngine
 var stats := {"pairs": 0, "attempts": 0, "misses": 0, "best_combo": 0, "boards": 0}
 
 
-func _init(p_seed: int = -1) -> void:
+## Ids desbloqueados (comodines y cartas especiales). Por defecto, todo.
+var unlocked: Array = []
+
+
+func _init(p_seed: int = -1, p_unlocked: Variant = null) -> void:
 	seed_value = p_seed if p_seed >= 0 else randi()
+	unlocked = Catalog.UNLOCKS.keys() if p_unlocked == null else p_unlocked
 	rng = SeededRng.new(seed_value)
 	deck = CardData.suits_deck(["H", "S"])
 	var all_bosses: Array = Catalog.BOSSES.keys()
@@ -193,6 +198,8 @@ func finish_board() -> Phase:
 	_earn(4, "Mesa superada")
 	if boss:
 		_earn(6, "Jefe derrotado")
+		if jokers.has("boss_hunter"):
+			_earn(8, "Boss Hunter")
 	_earn(mini(int(e.time_left) / 10, 5), "Tiempo sobrante")
 	var combo_chips := 0
 	for b in e.banked:
@@ -302,9 +309,13 @@ func _available_jokers() -> Array:
 	var keys: Array = Catalog.JOKERS.keys()
 	keys.sort()
 	for k in keys:
-		if not jokers.has(k):
+		if not jokers.has(k) and is_available(k):
 			pool.append(k)
 	return pool
+
+
+func is_available(id: String) -> bool:
+	return not Catalog.is_locked_by_default(id) or unlocked.has(id)
 
 
 func _weighted_joker(pool: Array) -> String:
@@ -329,7 +340,10 @@ func _roll_shop() -> void:
 	for c in deck:
 		if c.special == "":
 			normals.append(c)
-	var specials: Array = Catalog.SPECIAL_CARDS.keys()
+	var specials: Array = []
+	for k in Catalog.SPECIAL_CARDS.keys():
+		if is_available(k):
+			specials.append(k)
 	specials.sort()
 	var weights := []
 	for s in specials:
@@ -377,7 +391,7 @@ func buy_card(i: int) -> bool:
 	if i < 0 or i >= shop_cards.size():
 		return false
 	var item := shop_cards[i]
-	var cost := price(item["price"])
+	var cost := card_price(item)
 	if item["sold"] or chips < cost:
 		return false
 	chips -= cost
@@ -387,6 +401,13 @@ func buy_card(i: int) -> bool:
 	else:
 		(item["card"] as CardData).special = item["special"]
 	return true
+
+
+func card_price(item: Dictionary) -> int:
+	var base: int = item["price"]
+	if jokers.has("alchemist"):
+		base = int(ceil(base / 2.0))
+	return price(base)
 
 
 func buy_time() -> bool:
@@ -421,9 +442,16 @@ func burn(card: CardData) -> bool:
 func sell_joker(id: String) -> bool:
 	if not jokers.has(id):
 		return false
+	var gain := sell_price(id)
 	jokers.erase(id)
-	chips += Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]] / 2
+	chips += gain
 	return true
+
+
+func sell_price(id: String) -> int:
+	var full: int = Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]]
+	# con Pawn Shop (aunque sea el que se vende) se recupera el precio entero
+	return full if jokers.has("pawn_shop") else full / 2
 
 
 func accuracy() -> float:

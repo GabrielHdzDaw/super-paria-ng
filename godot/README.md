@@ -9,7 +9,13 @@ Migración de Super Paria NG (Angular) a Godot 4.7, en pixel art.
 3. F5 para jugar. Modos ARCADE, RUN y ZEN, más OPCIONES (volúmenes, pantalla completa, vibración).
    *GALERIA (DEV)* enseña todas las cartas.
 
-Atajos: **Esc** pausa la partida. En Zen, **TERMINAR** cierra la sesión y enseña el resumen.
+Se juega solo con el ratón: **clic izquierdo** acepta y **clic derecho** cancela o vuelve
+(en partida, pausa; en el hall, cancela la quema o vuelve al menú guardando la run;
+en el resumen, acelera el recuento con el izquierdo). Esc hace lo mismo que el derecho.
+
+**COLECCION** enseña los 25 comodines, 7 cartas especiales, mejoras y jefes. 10 comodines y
+3 cartas (Steel, Lucky, Frozen) se desbloquean con logros (`Catalog.UNLOCKS`); el progreso
+se guarda en `user://progress.cfg`.
 
 ## Estructura
 
@@ -18,7 +24,7 @@ Atajos: **Esc** pausa la partida. En Zen, **TERMINAR** cierra la sesión y ense�
 | `assets/art/placeholder/` | Arte provisional generado por `tools/gen_placeholders.py` |
 | `assets/audio/` | Música (ogg), efectos y voces de combo del juego original |
 | `assets/fonts/` | Jersey 10 y Silkscreen (licencia OFL, incluida) |
-| `src/autoload/` | `Palette` (colores), `Audio` (música y efectos), `Scenes` (transiciones), `Session` (modo, run en curso, ajustes y récords) |
+| `src/autoload/` | `Palette` (colores), `Audio` (música y efectos), `Scenes` (transiciones), `Session` (modo, run en curso, ajustes y récords), `Parallax` (ratón), `Progress` (logros y desbloqueos) |
 | `src/engine/` | Reglas puras, sin nodos: `GameEngine`, `RoguelikeRun`, `Catalog` (comodines, mejoras, jefes, cartas especiales), `SeededRng` |
 | `src/cards/` | `CardView`: carta compuesta por código |
 | `src/ui/` | Tema, `BattleBackground` (fondo psicodélico propio), `JokerView`, `ClockIcon`, utilidades de *juice* (`UI`) |
@@ -37,7 +43,7 @@ python3 godot/tools/gen_placeholders.py   # requiere Pillow
 ## Tests
 
 ```bash
-# 79 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
+# 240 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
 godot --headless --path godot -s res://tests/run_tests.gd
 
 # capturas de todas las pantallas en user://shots (o SHOTS_DIR)

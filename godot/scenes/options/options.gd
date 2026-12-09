@@ -24,6 +24,7 @@ func _ready() -> void:
 	_slider(v, "VOCES", "voice")
 	_check(v, "PANTALLA COMPLETA", "fullscreen")
 	_check(v, "VIBRACION DE PANTALLA", "shake")
+	_check(v, "FILTRO CRT", "crt")
 	v.add_child(UI.button("VOLVER", func():
 		Session.save_settings()
 		Session.to_menu()))
@@ -57,3 +58,11 @@ func _check(parent: Control, label: String, key: String) -> void:
 		Session.settings[key] = on
 		Session.apply_settings())
 	parent.add_child(c)
+
+
+## Clic derecho: guarda y vuelve.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		Session.save_settings()
+		Session.to_menu()

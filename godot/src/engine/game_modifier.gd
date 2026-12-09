@@ -39,6 +39,11 @@ func combo_multiplier() -> float:
 	return 1.0
 
 
+## Multiplica el coste en tiempo de un fallo (0 = gratis).
+func miss_cost_factor(_e: GameEngine) -> float:
+	return 1.0
+
+
 ## Devuelve true para que un fallo no rompa el combo.
 func protect_combo(_e: GameEngine) -> bool:
 	return false
