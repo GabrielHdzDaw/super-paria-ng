@@ -30,7 +30,7 @@ func _ready() -> void:
 	var t := UI.title("VERSUS ONLINE", 40, Palette.GOLD, 6)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var sub := UI.text("LA MISMA MESA A LA VEZ. GANA QUIEN MAS PUNTOS HAGA.", Palette.PARCHMENT)
+	var sub := UI.text("LAS MISMAS CARTAS A LA VEZ. GANA QUIEN MAS PAREJAS HAGA.", Palette.PARCHMENT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 

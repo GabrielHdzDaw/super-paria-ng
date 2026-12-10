@@ -1,5 +1,6 @@
 extends Control
-## Resultado del versus: espera a que el rival termine, dice quién gana y
+## Resultado del versus: espera a que el rival termine, dice quién gana
+## (más parejas; desempata la puntuación y luego el tiempo sobrante) y
 ## deja pedir la revancha (empieza cuando los dos la piden).
 
 var _box: VBoxContainer
@@ -36,8 +37,12 @@ func outcome() -> int:
 		return 1
 	if not r.get("done", false):
 		return 2
-	if me["score"] != r["score"]:
-		return 1 if me["score"] > r["score"] else -1
+	# gana quien más parejas haga; si empatan a parejas, más puntos y luego más tiempo
+	for k in ["pairs", "score", "time"]:
+		var a: int = int(me.get(k, 0))
+		var b: int = int(r.get(k, 0))
+		if a != b:
+			return 1 if a > b else -1
 	return 0
 
 
