@@ -32,6 +32,8 @@ var combo_name: Label
 var combo_list: VBoxContainer
 var jokers_grid: GridContainer
 var stats_label: Label
+var rival_label: Label
+var rival_bar: ProgressBar
 var flash: ColorRect
 var pause_layer: CanvasLayer
 var tick_timer := Timer.new()
@@ -59,9 +61,12 @@ func _ready() -> void:
 	tick_timer.timeout.connect(_on_tick)
 	add_child(tick_timer)
 	match Session.mode:
-		Session.Mode.ARCADE:
+		Session.Mode.ARCADE, Session.Mode.VERSUS:
 			bg.set_preset("arcade", false)
 			Audio.play_music("game")
+			if Session.mode == Session.Mode.VERSUS:
+				Net.message.connect(_on_net)
+				Net.rival_left.connect(_on_rival_left)
 		Session.Mode.ZEN:
 			bg.set_preset("zen", false)
 			Audio.play_music("zen")
@@ -167,6 +172,25 @@ func _build_ui() -> void:
 	else:
 		stats_label = UI.text("", Palette.PARCHMENT)
 		left.add_child(stats_label)
+	if Session.mode == Session.Mode.VERSUS:
+		# el rival, en directo
+		left.add_child(UI.text("RIVAL", Palette.STONE))
+		left.add_child(UI.title(Net.rival_name if Net.rival_name != "" else "RIVAL", 20, Palette.PINK))
+		rival_bar = ProgressBar.new()
+		rival_bar.max_value = 8
+		rival_bar.show_percentage = false
+		rival_bar.custom_minimum_size = Vector2(120, 8)
+		var bg_sb := StyleBoxFlat.new()
+		bg_sb.bg_color = Color(Palette.INK, 0.8)
+		bg_sb.set_border_width_all(1)
+		bg_sb.border_color = Palette.PARCHMENT
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Palette.PINK
+		rival_bar.add_theme_stylebox_override("background", bg_sb)
+		rival_bar.add_theme_stylebox_override("fill", fill)
+		left.add_child(rival_bar)
+		rival_label = UI.text("", Palette.PARCHMENT)
+		left.add_child(rival_label)
 
 	# columna derecha: combo
 	var right := VBoxContainer.new()
@@ -244,6 +268,9 @@ func _new_board() -> void:
 	match Session.mode:
 		Session.Mode.ARCADE:
 			engine = GameEngine.new({"time": Session.ARCADE_TIME})
+		Session.Mode.VERSUS:
+			# misma semilla en los dos lados: la misma mesa exacta
+			engine = GameEngine.new({"time": Session.ARCADE_TIME, "seed": Session.versus["seed"]})
 		Session.Mode.ZEN:
 			var seed_value: int = (Session.zen["seed"] + Session.zen["boards"] * 7919) & 0xFFFFFFFF
 			engine = GameEngine.new({"timed": false, "seed": seed_value})
@@ -601,6 +628,12 @@ func _refresh_hud() -> void:
 			lbl_left.text = "ARCADE"
 			chips_box.visible = false
 			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.attempts, int(engine.accuracy() * 100)]
+		Session.Mode.VERSUS:
+			lbl_left.text = "VERSUS"
+			chips_box.visible = false
+			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d") % [engine.pairs, engine.attempts]
+			_send_progress()
+			_refresh_rival()
 		Session.Mode.ZEN:
 			lbl_left.text = tr("ZEN · MESA %d") % (Session.zen["boards"] + 1)
 			chips_box.visible = false
@@ -722,6 +755,16 @@ func _after_board(won: bool) -> void:
 				"score": engine.arcade_score() if won else engine.combo_score(),
 				"pairs": engine.pairs, "accuracy": engine.accuracy(),
 			})
+		Session.Mode.VERSUS:
+			var me: Dictionary = Session.versus["me"]
+			me["pairs"] = engine.pairs
+			me["score"] = engine.arcade_score() if won else engine.combo_score()
+			me["time"] = int(floor(engine.time_left)) if won else 0
+			me["best_combo"] = engine.best_combo
+			me["won"] = won
+			me["done"] = true
+			Net.send({"t": "done", "pairs": me["pairs"], "score": me["score"], "time": me["time"], "won": won, "best_combo": me["best_combo"]})
+			Scenes.go("res://scenes/versus/versus_result.tscn")
 		Session.Mode.ZEN:
 			_accumulate_zen()
 			_new_board()
@@ -829,3 +872,53 @@ func _toggle_pause() -> void:
 		get_tree().paused = false
 		Session.to_menu()))
 	UI.pop_in(p)
+
+
+# --- Versus ----------------------------------------------------------------------
+
+func _send_progress() -> void:
+	if engine == null:
+		return
+	Net.send({"t": "progress", "pairs": engine.pairs, "score": engine.combo_score(), "combo": engine.combo})
+
+
+func _on_net(msg: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	var r: Dictionary = Session.versus["rival"]
+	match msg.get("t", ""):
+		"progress":
+			var before: int = r.get("pairs", 0)
+			r["pairs"] = int(msg.get("pairs", 0))
+			r["score"] = int(msg.get("score", 0))
+			r["combo"] = int(msg.get("combo", 0))
+			if r["pairs"] > before and rival_bar:
+				UI.pop_in(rival_bar)
+		"done":
+			for k in ["pairs", "score", "time", "won", "best_combo"]:
+				r[k] = msg.get(k, r.get(k, 0))
+			r["done"] = true
+			Toast.say(tr("%s HA TERMINADO") % Net.rival_name)
+	_refresh_rival()
+
+
+func _on_rival_left() -> void:
+	if not is_inside_tree():
+		return
+	Session.versus["rival"]["left"] = true
+	_refresh_rival()
+
+
+func _refresh_rival() -> void:
+	if rival_label == null:
+		return
+	var r: Dictionary = Session.versus["rival"]
+	rival_bar.value = r.get("pairs", 0)
+	var txt := tr("PAREJAS  %d/8") % r.get("pairs", 0)
+	if r.get("combo", 0) >= 2 and not r.get("done", false):
+		txt += "\nCOMBO x%d" % r["combo"]
+	if r.get("left", false):
+		txt += "\n" + tr("SE HA DESCONECTADO")
+	elif r.get("done", false):
+		txt += "\n" + (tr("HA LIMPIADO LA MESA") if r.get("won", false) else tr("SE LE ACABO EL TIEMPO"))
+	rival_label.text = txt

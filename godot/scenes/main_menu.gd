@@ -17,6 +17,12 @@ func _ready() -> void:
 	b.get_node("Run").pressed.connect(Session.setup_run)
 	b.get_node("Zen").pressed.connect(Session.start_zen)
 	b.get_node("Options").pressed.connect(func(): Scenes.go("res://scenes/options/options.tscn"))
+	if not Session.demo:
+		var vs := Button.new()
+		vs.text = tr("VERSUS")
+		vs.pressed.connect(func(): Scenes.go("res://scenes/versus/lobby.tscn"))
+		b.add_child(vs)
+		b.move_child(vs, b.get_node("Zen").get_index() + 1)
 	var coll := Button.new()
 	coll.text = tr("COLECCION")
 	coll.pressed.connect(func(): Scenes.go("res://scenes/collection/collection.tscn"))

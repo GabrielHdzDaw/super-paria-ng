@@ -1,7 +1,7 @@
 extends Node
 ## Estado compartido entre escenas: modo actual, run en curso, resultados y ajustes.
 
-enum Mode { ARCADE, RUN, ZEN }
+enum Mode { ARCADE, RUN, ZEN, VERSUS }
 
 const SETTINGS_PATH := "user://settings.cfg"
 const ARCADE_TIME := 90.0
@@ -24,7 +24,7 @@ var zen := {}
 ## Móvil o tablet (Android/iOS). SP_MOBILE=1 lo simula en PC para probar.
 static var mobile := OS.has_feature("mobile") or OS.get_environment("SP_MOBILE") == "1"
 
-var settings := {"music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
+var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
 	"four_color": false, "parallax": true, "flashes": true,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
@@ -50,6 +50,19 @@ func _migrate_user_dir() -> void:
 		var src := old.path_join(f)
 		if FileAccess.file_exists(src) and not FileAccess.file_exists("user://" + f):
 			DirAccess.copy_absolute(src, ProjectSettings.globalize_path("user://" + f))
+
+
+## Versus online: misma semilla para los dos (la elige quien crea la partida).
+## me / rival: {"pairs", "score", "combo", "time", "done", "won"}.
+var versus := {}
+
+
+func start_versus(seed_value: int) -> void:
+	mode = Mode.VERSUS
+	versus = {"seed": seed_value, "me": {"pairs": 0, "score": 0, "combo": 0, "done": false},
+		"rival": {"pairs": 0, "score": 0, "combo": 0, "done": false}}
+	result = {}
+	Scenes.go("res://scenes/game/game_screen.tscn")
 
 
 func start_arcade() -> void:
@@ -204,6 +217,8 @@ func show_summary(data: Dictionary) -> void:
 
 func to_menu() -> void:
 	autoplay = false
+	if mode == Mode.VERSUS:
+		Net.close()
 	Scenes.go("res://scenes/main_menu.tscn")
 
 
