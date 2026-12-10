@@ -5,6 +5,8 @@ extends Control
 const CARD := Vector2(48, 64)
 const GAP := Vector2(6, 5)
 const BOARD_POS := Vector2(215, 56)
+## Versus: dos mesas a tamaño normal, P1 (quien crea la partida) a la izquierda.
+const VS_POS := [Vector2(90, 56), Vector2(340, 56)]
 const DEAL_DELAY := 0.08
 const MISS_SHOW := 0.6
 const PEEK_TIME := 0.8
@@ -32,8 +34,10 @@ var combo_name: Label
 var combo_list: VBoxContainer
 var jokers_grid: GridContainer
 var stats_label: Label
-var rival_label: Label
-var rival_bar: ProgressBar
+var rival_board: Control
+var lbl_right: Label
+var _board_pos := BOARD_POS
+var rival_views: Array[CardView] = []
 var flash: ColorRect
 var pause_layer: CanvasLayer
 var tick_timer := Timer.new()
@@ -99,7 +103,9 @@ func _build_ui() -> void:
 	frame.patch_margin_right = 6
 	frame.patch_margin_bottom = 6
 	var board_size := Vector2(CARD.x * 4 + GAP.x * 3, CARD.y * 4 + GAP.y * 3)
-	frame.position = BOARD_POS - Vector2(10, 10)
+	if Session.mode == Session.Mode.VERSUS:
+		_board_pos = VS_POS[_my_side()]
+	frame.position = _board_pos - Vector2(10, 10)
 	frame.size = board_size + Vector2(20, 20)
 	# capa de la mesa: el parallax mueve la capa y el shake mueve el tablero
 	var table := Control.new()
@@ -108,9 +114,20 @@ func _build_ui() -> void:
 	table.add_child(frame)
 
 	board = Control.new()
-	board.position = BOARD_POS
+	board.position = _board_pos
 	board.size = board_size
 	table.add_child(board)
+	if Session.mode == Session.Mode.VERSUS:
+		# la mesa del rival, igual de grande, al otro lado
+		var rf := frame.duplicate() as NinePatchRect
+		rf.position = VS_POS[1 - _my_side()] - Vector2(10, 10)
+		rf.modulate = Color(1, 0.85, 0.9)
+		table.add_child(rf)
+		rival_board = Control.new()
+		rival_board.position = VS_POS[1 - _my_side()]
+		rival_board.size = board_size
+		rival_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		table.add_child(rival_board)
 	Parallax.register(table, 3.0)
 
 	# HUD
@@ -173,24 +190,13 @@ func _build_ui() -> void:
 		stats_label = UI.text("", Palette.PARCHMENT)
 		left.add_child(stats_label)
 	if Session.mode == Session.Mode.VERSUS:
-		# el rival, en directo
-		left.add_child(UI.text("RIVAL", Palette.STONE))
-		left.add_child(UI.title(Net.rival_name if Net.rival_name != "" else "RIVAL", 20, Palette.PINK))
-		rival_bar = ProgressBar.new()
-		rival_bar.max_value = 8
-		rival_bar.show_percentage = false
-		rival_bar.custom_minimum_size = Vector2(120, 8)
-		var bg_sb := StyleBoxFlat.new()
-		bg_sb.bg_color = Color(Palette.INK, 0.8)
-		bg_sb.set_border_width_all(1)
-		bg_sb.border_color = Palette.PARCHMENT
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Palette.PINK
-		rival_bar.add_theme_stylebox_override("background", bg_sb)
-		rival_bar.add_theme_stylebox_override("fill", fill)
-		left.add_child(rival_bar)
-		rival_label = UI.text("", Palette.PARCHMENT)
-		left.add_child(rival_label)
+		# sin columnas: las dos mesas ocupan el centro
+		left.visible = false
+		lbl_right = UI.title("", 20, Palette.PINK)
+		lbl_right.custom_minimum_size = Vector2(220, 0)
+		lbl_right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		lbl_right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		chips_box.get_parent().add_child(lbl_right)
 
 	# columna derecha: combo
 	var right := VBoxContainer.new()
@@ -208,6 +214,7 @@ func _build_ui() -> void:
 	combo_list = VBoxContainer.new()
 	combo_list.add_theme_constant_override("separation", 2)
 	right.add_child(combo_list)
+	right.visible = Session.mode != Session.Mode.VERSUS
 
 	# puntuación que crece al cerrar combos
 	var score_box := VBoxContainer.new()
@@ -218,6 +225,7 @@ func _build_ui() -> void:
 	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
 	lbl_score = UI.title("0", 20, Palette.CREAM)
 	score_box.add_child(lbl_score)
+	score_box.visible = Session.mode != Session.Mode.VERSUS
 
 	if Session.mode == Session.Mode.ZEN:
 		var fin := UI.button("TERMINAR", _finish_zen)
@@ -264,19 +272,22 @@ func _new_board() -> void:
 		v.queue_free()
 	views.clear()
 	board.modulate = Color.WHITE
-	board.position = BOARD_POS
+	board.position = _board_pos
 	match Session.mode:
 		Session.Mode.ARCADE:
 			engine = GameEngine.new({"time": Session.ARCADE_TIME})
 		Session.Mode.VERSUS:
 			# misma semilla en los dos lados: la misma mesa exacta
-			engine = GameEngine.new({"time": Session.ARCADE_TIME, "seed": Session.versus["seed"]})
+			# mismas cartas para los dos, colocadas distinto en cada mesa
+			engine = _versus_engine(_my_side())
 		Session.Mode.ZEN:
 			var seed_value: int = (Session.zen["seed"] + Session.zen["boards"] * 7919) & 0xFFFFFFFF
 			engine = GameEngine.new({"timed": false, "seed": seed_value})
 		Session.Mode.RUN:
 			engine = Session.run.start_board()
 	engine.event.connect(_on_event)
+	if Session.mode == Session.Mode.VERSUS:
+		_build_rival_board()
 	for i in engine.cards.size():
 		var v := CardView.from_data(engine.cards[i], false)
 		v.hide_suit = engine.hide_suits
@@ -403,7 +414,11 @@ func _on_event(type: String, d: Dictionary) -> void:
 		"flip":
 			Audio.play_sfx("flip", -4.0)
 			views[d["index"]].flip(true)
+			if Session.mode == Session.Mode.VERSUS:
+				Net.send({"t": "flip", "i": d["index"]})
 		"match":
+			if Session.mode == Session.Mode.VERSUS:
+				Net.send({"t": "match", "a": d["a"], "b": d["b"]})
 			_on_match(d)
 		"miss":
 			_tut("miss")
@@ -419,6 +434,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 				_reset_combo_ui()
 			get_tree().create_timer(miss_show, false).timeout.connect(engine.hide_miss)
 		"miss_hidden":
+			if Session.mode == Session.Mode.VERSUS:
+				Net.send({"t": "hide", "a": d["a"], "b": d["b"]})
 			Audio.play_sfx("flip", -6.0)
 			views[d["a"]].flip(false)
 			views[d["b"]].flip(false)
@@ -629,9 +646,7 @@ func _refresh_hud() -> void:
 			chips_box.visible = false
 			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.attempts, int(engine.accuracy() * 100)]
 		Session.Mode.VERSUS:
-			lbl_left.text = "VERSUS"
 			chips_box.visible = false
-			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d") % [engine.pairs, engine.attempts]
 			_send_progress()
 			_refresh_rival()
 		Session.Mode.ZEN:
@@ -892,8 +907,22 @@ func _on_net(msg: Dictionary) -> void:
 			r["pairs"] = int(msg.get("pairs", 0))
 			r["score"] = int(msg.get("score", 0))
 			r["combo"] = int(msg.get("combo", 0))
-			if r["pairs"] > before and rival_bar:
-				UI.pop_in(rival_bar)
+			if r["pairs"] > before and lbl_right:
+				UI.pop_in(lbl_right if _my_side() == 0 else lbl_left)
+		"flip":
+			var i := int(msg.get("i", -1))
+			if i >= 0 and i < rival_views.size():
+				rival_views[i].flip(true)
+		"match":
+			for k in ["a", "b"]:
+				var i := int(msg.get(k, -1))
+				if i >= 0 and i < rival_views.size():
+					rival_views[i].matched = true
+		"hide":
+			for k in ["a", "b"]:
+				var i := int(msg.get(k, -1))
+				if i >= 0 and i < rival_views.size():
+					rival_views[i].flip(false)
 		"done":
 			for k in ["pairs", "score", "time", "won", "best_combo"]:
 				r[k] = msg.get(k, r.get(k, 0))
@@ -910,15 +939,56 @@ func _on_rival_left() -> void:
 
 
 func _refresh_rival() -> void:
-	if rival_label == null:
+	if lbl_right == null or engine == null:
 		return
 	var r: Dictionary = Session.versus["rival"]
-	rival_bar.value = r.get("pairs", 0)
-	var txt := tr("PAREJAS  %d/8") % r.get("pairs", 0)
-	if r.get("combo", 0) >= 2 and not r.get("done", false):
-		txt += "\nCOMBO x%d" % r["combo"]
+	var me_txt := "%s  %d/8" % [Net.my_name, engine.pairs]
+	var rv_txt := "%s  %d/8" % [Net.rival_name if Net.rival_name != "" else tr("RIVAL"), r.get("pairs", 0)]
 	if r.get("left", false):
-		txt += "\n" + tr("SE HA DESCONECTADO")
+		rv_txt += "  · " + tr("SE HA IDO")
 	elif r.get("done", false):
-		txt += "\n" + (tr("HA LIMPIADO LA MESA") if r.get("won", false) else tr("SE LE ACABO EL TIEMPO"))
-	rival_label.text = txt
+		rv_txt += "  · " + (tr("¡LIMPIA!") if r.get("won", false) else tr("SIN TIEMPO"))
+	elif r.get("combo", 0) >= 2:
+		rv_txt += "  x%d" % r["combo"]
+	var mine := lbl_left if _my_side() == 0 else lbl_right
+	var theirs := lbl_right if _my_side() == 0 else lbl_left
+	mine.text = me_txt
+	theirs.text = rv_txt
+	mine.label_settings.font_color = Palette.CYAN
+	theirs.label_settings.font_color = Palette.PINK
+
+
+func _my_side() -> int:
+	return 0 if Net.is_host else 1
+
+
+## Motor de la mesa de un lado: misma semilla (mismas cartas) y un orden
+## propio de cada lado, así ver la mesa del rival no chiva tus parejas.
+func _versus_engine(side: int) -> GameEngine:
+	var seed_value: int = Session.versus["seed"]
+	var e := GameEngine.new({"time": Session.ARCADE_TIME, "seed": seed_value})
+	var perm: Array[int] = []
+	for i in e.cards.size():
+		perm.append(i)
+	var rng := SeededRng.new((seed_value + 7919 * (side + 1)) & 0x7FFFFFFF)
+	perm.assign(rng.shuffled(perm))
+	e.rearrange(perm)
+	return e
+
+
+## La mesa del rival: sus cartas en su orden real; se voltean en directo.
+func _build_rival_board() -> void:
+	if rival_board == null:
+		return
+	for v in rival_views:
+		v.queue_free()
+	rival_views.clear()
+	var re := _versus_engine(1 - _my_side())
+	for i in re.cards.size():
+		var v := CardView.from_data(re.cards[i], false)
+		v.interactive = false
+		v.tilt_enabled = false
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.position = _slot(i)
+		rival_board.add_child(v)
+		rival_views.append(v)
