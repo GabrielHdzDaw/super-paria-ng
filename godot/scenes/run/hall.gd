@@ -75,11 +75,6 @@ func _rebuild() -> void:
 	_root.add_child(next)
 	if true:
 		next.add_child(UI.title(tr("TIENDA") if _in_shop() else tr("TU MAZO Y TUS COMODINES"), 20, Palette.GOLD if _in_shop() else Palette.CREAM))
-		var boss_hint := UI.text(tr("   JEFE DEL ANTE: ") + tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper(), Palette.STONE)
-		boss_hint.tooltip_text = tr(Catalog.BOSSES[run.current_boss()]["desc"])
-		boss_hint.mouse_filter = Control.MOUSE_FILTER_PASS
-		boss_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		next.add_child(boss_hint)
 
 	# desglose de la última mesa
 	var side := VBoxContainer.new()

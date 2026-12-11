@@ -108,10 +108,6 @@ func _build() -> void:
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
-	var boss := run.current_boss()
-	var bl := UI.text(tr("JEFE DEL ANTE: ") + tr(Catalog.BOSSES[boss]["name"]).to_upper(), Palette.PINK)
-	bl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(bl)
 	foot.add_child(UI.button("MAZO Y COMODINES", func(): Scenes.go("res://scenes/run/hall.tscn")))
 
 
