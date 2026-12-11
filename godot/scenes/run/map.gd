@@ -630,9 +630,8 @@ class Tower extends Control:
 		draw_rect(Rect2(x0 - 1, wall_top - 13, x1 - x0 + 2, 14), OUTLINE)
 		_bricks(Rect2(x0, wall_top - 12, x1 - x0, 12))
 		match variant:
-			0:  # tejado a dos aguas, roto por un lado
+			0:  # sin tejado: solo almenas
 				_merlons(x0, x1, wall_top - 12, 10)
-				_roof(Vector2(MID_X - 20, wall_top - 22), 150.0, 64.0, Color("#8a4a2a"), true)
 			1:  # almenas y torrecilla en la esquina
 				_merlons(x0, x1, wall_top - 12, 10)
 				var tx := LEFT + 4
