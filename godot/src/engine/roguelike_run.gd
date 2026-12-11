@@ -7,13 +7,13 @@ extends RefCounted
 ## -> elegir comodín (mesa normal) o mejora (jefe) -> [evento] -> hall ...
 ## -> won / lost. Tras la 1.ª mesa de cada ante hay un evento.
 
-const ANTES := 3
+const ANTES := 5
 const BOARDS_PER_ANTE := 3
 const START_TIME := 50.0
 const START_CHIPS := 4
 const TIME_PER_PAIR := 2.0
-const ANTE_BONUS := [10.0, 6.0, 3.0]
-const MISS_COST := [1.0, 2.0, 3.0]
+const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
+const MISS_COST := [1.0, 1.5, 2.0, 2.5, 3.0]
 const BOARD_POINTS := 5000
 const BASE_SLOTS := 5
 const BASE_INTEREST_CAP := 2
@@ -34,8 +34,10 @@ const EXTRA_BOSSES := ["broken_clock", "mirror", "poltergeist", "shuffler", "tax
 ## mapa del ante. SHOP = dentro de una tienda del mapa.
 enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, EVENT, WON, LOST, MAP, SHOP }
 
-## Mapa: filas de destinos entre el inicio del ante y el jefe.
-const MAP_ROWS := 5
+## Mapa: plantas de la torre entre la puerta y el jefe. Cada torre tiene una
+## planta más que la anterior (3 en la primera), hasta MAX_MAP_ROWS.
+const BASE_MAP_ROWS := 2
+const MAX_MAP_ROWS := 9
 const NODE_KINDS := ["board", "elite", "event", "shop", "joker", "card", "upgrade", "mystery"]
 const NODE_WEIGHTS := [26, 10, 14, 12, 10, 10, 6, 12]
 ## En qué puede convertirse la interrogación (los legendarios, poco probables).
@@ -62,7 +64,7 @@ var actions: Array = []
 var rng: SeededRng
 var phase := Phase.HALL
 
-var ante := 1           # 1..3
+var ante := 1           # torre actual, 1..ANTES
 var board_in_ante := 1  # mesas jugadas en este ante + 1 (para mostrar)
 var boards_won := 0
 var chips := START_CHIPS
@@ -174,6 +176,11 @@ func asc(n: int) -> bool:
 func _roll_extra(boss: String) -> String:
 	var pool := EXTRA_BOSSES.filter(func(b): return b != boss)
 	return rng.pick(pool)
+
+
+## Plantas de la torre actual (sin contar la azotea del jefe).
+func map_rows() -> int:
+	return mini(BASE_MAP_ROWS + ante, MAX_MAP_ROWS)
 
 
 func ante_bonus(a: int) -> float:
@@ -398,7 +405,7 @@ func finish_board() -> Phase:
 func _gen_map() -> void:
 	var mr := SeededRng.new(posmod(hash([seed_value, ante, endless, "map"]), 2147483647))
 	map = []
-	for r in MAP_ROWS:
+	for r in map_rows():
 		var row: Array = []
 		var used := {}
 		var width := 2 + mr.next_int(2)
@@ -451,7 +458,7 @@ func _roll_kind(mr: SeededRng, row: int) -> String:
 	var w := NODE_WEIGHTS.duplicate()
 	if row == 0:
 		w[NODE_KINDS.find("elite")] = 0
-	if row == MAP_ROWS - 1:
+	if row == map_rows() - 1:
 		w[NODE_KINDS.find("shop")] = 30  # descanso antes del jefe
 	return mr.weighted(NODE_KINDS, w)
 
@@ -592,7 +599,7 @@ func _ensure_boss() -> void:
 		keys.sort()
 		var b: String = rng.pick(keys)
 		bosses.append(b)
-		boss_extras.append(_roll_extra(b) if asc(5) or bosses.size() >= 5 else "")
+		boss_extras.append(_roll_extra(b) if asc(5) or bosses.size() > ANTES else "")
 
 
 func _earn(n: int, label: String) -> void:

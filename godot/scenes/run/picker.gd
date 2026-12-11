@@ -11,7 +11,7 @@ var _first := true
 func _ready() -> void:
 	run = Session.run
 	var buff := run.phase == RoguelikeRun.Phase.PICK_BUFF
-	add_child(BattleBackground.new("win" if buff else "ante%d" % run.ante))
+	add_child(BattleBackground.new("win" if buff else "ante%d" % ((run.ante - 1) % 3 + 1)))
 	Audio.play_music("hall")
 	_build()
 

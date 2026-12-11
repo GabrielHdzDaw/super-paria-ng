@@ -80,7 +80,7 @@ func _ready() -> void:
 			Audio.play_music("zen")
 		Session.Mode.RUN:
 			var run := Session.run
-			bg.set_preset("boss" if run.is_boss_next() or run.is_elite_next() else "ante%d" % run.ante, false)
+			bg.set_preset("boss" if run.is_boss_next() or run.is_elite_next() else "ante%d" % ((run.ante - 1) % 3 + 1), false)
 			Audio.play_music("boss" if run.is_boss_next() else "run")
 			preview_time = run.preview_time()
 			miss_show = run.miss_show_time()
@@ -660,13 +660,13 @@ func _refresh_hud() -> void:
 		Session.Mode.RUN:
 			var run := Session.run
 			if run.is_boss_next():
-				lbl_left.text = "PISO %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
+				lbl_left.text = "TORRE %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
 				lbl_left.label_settings.font_color = Palette.RED
 			elif run.is_elite_next():
-				lbl_left.text = tr("PISO %d · MESA DIFICIL") % run.ante
+				lbl_left.text = tr("TORRE %d · MESA DIFICIL") % run.ante
 				lbl_left.label_settings.font_color = Palette.ORANGE
 			else:
-				lbl_left.text = tr("PISO %d · MESA %d") % [run.ante, run.board_in_ante]
+				lbl_left.text = tr("TORRE %d · MESA %d") % [run.ante, run.board_in_ante]
 			lbl_chips.text = str(run.chips + engine.chips_earned)
 	if engine.timed:
 		var t := int(ceil(engine.time_left))
@@ -1014,4 +1014,4 @@ func _process(delta: float) -> void:
 	var k := clampf(1.0 - engine.time_left / TICK_FROM, 0.0, 1.0)  # 0 al empezar, 1 en el último segundo
 	Audio.play_sfx("clock_tock" if _tock else "clock_tick", lerpf(-18.0, -6.0, k), 1.0 + 0.15 * k)
 	_tock = not _tock
-	_tick_wait = lerpf(0.4, 0.06, k * k)
+	_tick_wait = lerpf(0.28, 0.04, k)

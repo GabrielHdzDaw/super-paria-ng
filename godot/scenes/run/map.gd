@@ -5,8 +5,10 @@ extends Control
 
 const MID_X := 320.0
 const STEP_X := 66.0
-const Y0 := 304.0
 const STEP_Y := 40.0
+const TOP_PAD := 100.0   # cielo y tejado por encima del jefe
+const BASE_PAD := 26.0   # de la puerta al suelo
+const VIEW_BOTTOM := 338.0
 const NODE := 26.0
 const ICONS := "res://assets/art/map/"
 const CHIP: Texture2D = preload("res://assets/art/placeholder/icons/chip.png")
@@ -20,7 +22,7 @@ const INFO := {
 	"card": ["CARTA SORPRESA", "UNA CARTA ESPECIAL NUEVA O UNA EDICION PARA TU MAZO."],
 	"upgrade": ["MEJORA", "ELIGE 1 DE 3 MEJORAS PERMANENTES."],
 	"mystery": ["MISTERIO", "CASI SIEMPRE UN EVENTO O UNA MESA DIFICIL. A VECES, UN COMODIN O UNA MEJORA LEGENDARIOS."],
-	"start": ["INICIO", "AQUI EMPIEZA EL PISO."],
+	"start": ["INICIO", "AQUI EMPIEZA LA TORRE."],
 }
 const RESULT_NAMES := {"event": "UN EVENTO", "elite": "UNA MESA DIFICIL",
 	"legend_joker": "¡UN COMODIN LEGENDARIO!", "legend_buff": "¡UNA MEJORA LEGENDARIA!"}
@@ -29,18 +31,25 @@ var run: RoguelikeRun
 var _links: Control
 var _t := 0.0
 var _busy := false
+var _world: Control
+var _ground := 0.0
+var _world_h := 0.0
+var _scroll := 0.0
+var _dragging := false
+var _dragged := 0.0
+var _intro := true
 
 
 func _ready() -> void:
 	run = Session.run
-	add_child(BattleBackground.new("ante%d" % mini(run.ante, 3)))
+	add_child(MapSky.new())
 	Audio.play_music("hall")
 	_build()
 
 
 func _build() -> void:
 	for c in get_children():
-		if not c is BattleBackground:
+		if not c is MapSky:
 			c.queue_free()
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -54,7 +63,7 @@ func _build() -> void:
 	head.size = Vector2(600, 28)
 	head.add_theme_constant_override("separation", 12)
 	root.add_child(head)
-	head.add_child(UI.title((tr("PISO %d · INFINITO") % run.ante) if run.endless else ("PISO %d/%d" % [run.ante, run.max_antes]), 20, Palette.GOLD))
+	head.add_child(UI.title((tr("TORRE %d · INFINITO") % run.ante) if run.endless else ("TORRE %d/%d" % [run.ante, run.max_antes]), 20, Palette.GOLD))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -66,21 +75,33 @@ func _build() -> void:
 	head.add_child(ClockIcon.new(2))
 	head.add_child(UI.title("%d s" % int(run.carried_time), 20, Palette.MINT))
 
-	# la torre, detrás de los destinos
+	# el mundo que se desplaza: la torre, los caminos y los destinos
+	var rows: int = run.map.size() - 1
+	_ground = TOP_PAD + (rows + 1) * STEP_Y + BASE_PAD
+	_world_h = _ground + 36.0
+	_world = Control.new()
+	_world.size = Vector2(640, _world_h)
+	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_world)
+	root.move_child(_world, 0)
 	var tower := Tower.new()
-	tower.floors = run.map.size()
+	tower.rows = rows
+	tower.ground = _ground
 	tower.reached = run.map_row + 1
-	root.add_child(tower)
+	tower.variant = (run.ante - 1) % 5
+	tower.seed_value = hash([run.seed_value, run.ante])
+	tower.size = _world.size
+	_world.add_child(tower)
 
 	_links = Control.new()
-	_links.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_links.size = _world.size
 	_links.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_links.draw.connect(_draw_links)
-	root.add_child(_links)
+	_world.add_child(_links)
 
 	# destinos
 	var avail := run.choices()
-	_add_node(root, "start", _pos(-1, 0), "visited" if run.map_row >= 0 else "current", -1, -1)
+	_add_node(_world, "start", _pos(-1, 0), "visited" if run.map_row >= 0 else "current", -1, -1)
 	for r in run.map.size():
 		for c in run.map[r].size():
 			var state := "future"
@@ -90,7 +111,16 @@ func _build() -> void:
 				state = "available"
 			elif r <= run.map_row:
 				state = "skipped"
-			_add_node(root, run.map[r][c]["kind"], _pos(r, c), state, r, c)
+			_add_node(_world, run.map[r][c]["kind"], _pos(r, c), state, r, c)
+
+	# franja oscura bajo la cabecera para que se lea sobre el cielo
+	var band := ColorRect.new()
+	band.color = Color(Palette.INK, 0.55)
+	band.size = Vector2(640, 34)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
+	root.move_child(band, 1)
+	_place_camera()
 
 	# pie
 	var foot := HBoxContainer.new()
@@ -107,7 +137,35 @@ func _build() -> void:
 
 func _pos(r: int, c: int) -> Vector2:
 	var n: int = 1 if r < 0 else run.map[r].size()
-	return Vector2(MID_X + (c - (n - 1) / 2.0) * STEP_X, Y0 - (r + 1) * STEP_Y).round()
+	return Vector2(MID_X + (c - (n - 1) / 2.0) * STEP_X, _ground - BASE_PAD - (r + 1) * STEP_Y).round()
+
+
+## Límites del desplazamiento: si la torre cabe, queda apoyada abajo.
+func _scroll_range() -> Vector2:
+	var lo := VIEW_BOTTOM - _world_h
+	return Vector2(lo, maxf(lo, 0.0))
+
+
+func _set_scroll(v: float) -> void:
+	var lim := _scroll_range()
+	_scroll = clampf(v, lim.x, lim.y)
+	if _world:
+		_world.position.y = round(_scroll)
+
+
+## Al entrar en una torre nueva la cámara baja del jefe a la puerta; si no,
+## se centra en la planta donde estás.
+func _place_camera() -> void:
+	var here := _pos(run.map_row, run.map_col if run.map_row >= 0 else 0)
+	var target := 190.0 - here.y
+	if _intro and run.map_row < 0 and _scroll_range().x < _scroll_range().y:
+		_set_scroll(_scroll_range().y)
+		var tw := create_tween()
+		tw.tween_interval(0.35)
+		tw.tween_method(_set_scroll, _scroll, target, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		_set_scroll(target)
+	_intro = false
 
 
 func _add_node(root: Control, kind: String, at: Vector2, state: String, r: int, c: int) -> void:
@@ -138,6 +196,8 @@ func _info(kind: String, state: String) -> Array:
 
 
 func _choose(c: int) -> void:
+	if _dragged > 6.0:
+		return
 	if _busy or not run.choose_node(c):
 		return
 	_busy = true
@@ -243,6 +303,23 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		Session.to_menu()
+		return
+	# subir y bajar por la torre: rueda o arrastrar
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_set_scroll(_scroll + 24.0)
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_set_scroll(_scroll - 24.0)
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+			if mb.pressed:
+				_dragged = 0.0
+	elif event is InputEventMouseMotion and _dragging:
+		var mm := event as InputEventMouseMotion
+		var dy := mm.relative.y
+		_dragged += absf(dy)
+		_set_scroll(_scroll + dy)
 
 
 ## Un destino del mapa: disco con su icono. Los disponibles laten.
@@ -277,7 +354,7 @@ class MapNode extends Control:
 		queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
-		if state == "available" and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if state == "available" and event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			accept_event()
 			pressed.emit()
 
@@ -310,79 +387,323 @@ class MapNode extends Control:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r + y - 6), c + Vector2(3, -r + y - 3), c + Vector2(0, -r + y), c + Vector2(-3, -r + y - 3)]), Palette.GOLD)
 
 
-## La torre en pixel art: muro de ladrillo, una cornisa por planta, ventanas
-## (encendidas en las plantas que ya has subido), puerta abajo y almenas arriba.
-class Tower extends Control:
-	const LEFT := 206.0
-	const RIGHT := 434.0
-	const GROUND := 324.0
-	var floors := 6
-	var reached := 0
 
+## Cielo de día con nubes, montes y pinos al fondo (fijo, no se desplaza).
+class MapSky extends Control:
 	func _init() -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func _floor_y(level: int) -> float:  # 0 = planta del inicio
-		return Y0 - level * STEP_Y
+	func _draw() -> void:
+		var top := Color("#7d9fa8")
+		var low := Color("#c8d5c6")
+		for y in range(0, 360, 4):
+			draw_rect(Rect2(0, y, 640, 4), top.lerp(low, clampf(y / 280.0, 0.0, 1.0)))
+		var r := RandomNumberGenerator.new()
+		r.seed = 7
+		for i in 7:  # nubes: montones de círculos
+			var c := Vector2(r.randf_range(0, 640), r.randf_range(40, 190))
+			var w := r.randf_range(30, 70)
+			for j in 6:
+				var o := Vector2(r.randf_range(-w, w), r.randf_range(-6, 4))
+				var rad := r.randf_range(8, 16)
+				draw_circle(c + o + Vector2(0, 3), rad, Color("#a9bcbc", 0.5))
+				draw_circle(c + o, rad, Color("#eef2e6", 0.75))
+		_hills(250.0, Color("#8fa5a6"), 3, 40.0, r)
+		_hills(282.0, Color("#6f8c6a"), 5, 26.0, r)
+		for i in 18:  # pinos
+			var x := r.randf_range(0, 640)
+			if x > 180 and x < 460:
+				continue
+			_pine(Vector2(x, r.randf_range(282, 300)), r.randf_range(14, 26), Color("#3f5f45"))
+		draw_rect(Rect2(0, 300, 640, 60), Color("#5d7d50"))
+
+	func _hills(base: float, col: Color, n: int, amp: float, r: RandomNumberGenerator) -> void:
+		var pts := PackedVector2Array([Vector2(0, 360)])
+		var ph := r.randf() * TAU
+		for x in range(0, 644, 4):
+			pts.append(Vector2(x, base - amp * (0.5 + 0.5 * sin(x / 640.0 * TAU * n * 0.5 + ph)) * (0.6 + 0.4 * sin(x * 0.031 + ph))))
+		pts.append(Vector2(640, 360))
+		draw_colored_polygon(pts, col)
+
+	func _pine(at: Vector2, h: float, col: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -h), at + Vector2(h * 0.32, 0), at + Vector2(-h * 0.32, 0)]), col)
+		draw_rect(Rect2(at.x - 1, at.y, 2, 3), Color("#4a3b2c"))
+
+
+## La torre de frente, en pixel art: sillares de piedra de varios tonos,
+## hiedra, ventanas con arco (encendidas en las plantas que ya has subido),
+## cornisas, puerta de madera con herrajes y una azotea distinta en cada torre.
+class Tower extends Control:
+	const LEFT := 212.0
+	const RIGHT := 428.0
+	const STONES := ["#9c9584", "#a8a08c", "#8d877a", "#b3a88f", "#958c78", "#a39a86", "#877f70"]
+	const MORTAR := Color("#4b4640")
+	const OUTLINE := Color("#2a2420")
+	const LEAF := [Color("#3e6b2e"), Color("#58873a"), Color("#77a34a"), Color("#2f5226")]
+	var rows := 3
+	var ground := 300.0
+	var reached := 0
+	var variant := 0
+	var seed_value := 1
+	var _r := RandomNumberGenerator.new()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func level_y(l: int) -> float:  # 0 = puerta, rows + 1 = azotea
+		return ground - BASE_PAD - l * STEP_Y
 
 	func _draw() -> void:
-		var top := _floor_y(floors) + 22.0  # la azotea, donde espera el jefe
-		var wall := Color("#4a3a5e")
-		var mortar := Palette.NIGHT
-		var light := Color("#5d4a74")
-		# suelo
-		draw_rect(Rect2(LEFT - 70, GROUND, RIGHT - LEFT + 140, 6), Palette.INK)
-		draw_rect(Rect2(LEFT - 70, GROUND, RIGHT - LEFT + 140, 2), Palette.DUSK)
+		_r.seed = seed_value
+		var boss_y := level_y(rows + 1)
+		var wall_top := boss_y + 16.0
+		_ground_strip()
 		# muro
-		draw_rect(Rect2(LEFT - 2, top - 2, RIGHT - LEFT + 4, GROUND - top + 2), Palette.INK)
-		draw_rect(Rect2(LEFT, top, RIGHT - LEFT, GROUND - top), wall)
+		draw_rect(Rect2(LEFT - 1, wall_top, RIGHT - LEFT + 2, ground - wall_top), OUTLINE)
+		_bricks(Rect2(LEFT, wall_top, RIGHT - LEFT, ground - wall_top))
+		# volumen: luz a la izquierda, sombra a la derecha
+		draw_rect(Rect2(LEFT, wall_top, 3, ground - wall_top), Color(1, 1, 0.9, 0.10))
+		for i in 4:
+			draw_rect(Rect2(RIGHT - 6 * (i + 1), wall_top, 6, ground - wall_top), Color(0.1, 0.05, 0.1, 0.07))
+		_cracks(wall_top)
+		# cornisas entre plantas
+		for l in rows + 1:
+			var cy := level_y(l) - STEP_Y / 2.0
+			_ledge(cy, LEFT - 4, RIGHT + 4)
+		# ventanas
+		for l in range(1, rows + 1):
+			var y := level_y(l) - 11
+			var lit := l <= reached
+			var side := _r.randi_range(0, 2)
+			if side != 1:
+				_window(Vector2(LEFT + 10, y), lit, _r.randi_range(0, 2))
+			if side != 0:
+				_window(Vector2(RIGHT - 22, y), lit, _r.randi_range(0, 2))
+		_door()
+		_top(wall_top)
+		_ivy(wall_top)
+
+	# --- piezas ---
+
+	func _stone_col() -> Color:
+		return Color(STONES[_r.randi_range(0, STONES.size() - 1)]).darkened(_r.randf_range(0.0, 0.08))
+
+	func _bricks(area: Rect2) -> void:
+		draw_rect(area, MORTAR)
+		var y := area.position.y
 		var row := 0
-		var y := top
-		while y < GROUND:
-			draw_line(Vector2(LEFT, y), Vector2(RIGHT, y), mortar, 1.0)
-			draw_line(Vector2(LEFT, y + 1), Vector2(RIGHT, y + 1), light, 1.0)
-			var x := LEFT + (0.0 if row % 2 == 0 else 8.0)
-			while x < RIGHT:
-				draw_line(Vector2(x, y), Vector2(x, minf(y + 8, GROUND)), mortar, 1.0)
-				x += 16.0
+		while y < area.end.y:
+			var h := minf(8.0, area.end.y - y)
+			var x := area.position.x - (0.0 if row % 2 == 0 else 7.0)
+			while x < area.end.x:
+				var w := float(_r.randi_range(10, 20))
+				var bx := maxf(x, area.position.x)
+				var bw := minf(x + w, area.end.x) - bx - 1.0
+				if bw > 1.0:
+					var col := _stone_col()
+					draw_rect(Rect2(bx, y, bw, h - 1.0), col)
+					draw_rect(Rect2(bx, y, bw, 1), col.lightened(0.18))
+					draw_rect(Rect2(bx, y + h - 2.0, bw, 1), col.darkened(0.18))
+					if _r.randf() < 0.08:  # musgo
+						draw_rect(Rect2(bx + _r.randi_range(0, int(bw) - 1), y + h - 3.0, 3, 2), LEAF[3].lightened(0.1))
+				x += w
 			y += 8.0
 			row += 1
-		# sombra a la derecha, luz a la izquierda
-		draw_rect(Rect2(RIGHT - 10, top, 10, GROUND - top), Color(Palette.INK, 0.35))
-		draw_rect(Rect2(LEFT, top, 4, GROUND - top), Color(Palette.CREAM, 0.08))
-		# cornisas entre plantas y ventanas
-		for level in floors:
-			var cy := _floor_y(level) - STEP_Y / 2.0 + 2.0
-			draw_rect(Rect2(LEFT - 6, cy, RIGHT - LEFT + 12, 4), Palette.INK)
-			draw_rect(Rect2(LEFT - 5, cy, RIGHT - LEFT + 10, 2), Palette.STONE.darkened(0.35))
-			var lit := level <= reached
-			for wx in [LEFT + 12.0, RIGHT - 22.0]:
-				_window(Vector2(wx, _floor_y(level) - 10), lit)
-		# puerta de entrada, detrás del inicio
-		var dx := MID_X - 15.0
-		draw_rect(Rect2(dx - 2, GROUND - 30, 34, 30), Palette.INK)
-		draw_circle(Vector2(MID_X, GROUND - 30), 17.0, Palette.INK)
-		draw_rect(Rect2(dx, GROUND - 28, 30, 28), Palette.BROWN.darkened(0.45))
-		draw_circle(Vector2(MID_X, GROUND - 28), 15.0, Palette.BROWN.darkened(0.45))
-		# almenas
-		var mw := 16.0
-		var x2 := LEFT - 6.0
-		draw_rect(Rect2(LEFT - 6, top - 4, RIGHT - LEFT + 12, 6), Palette.INK)
-		draw_rect(Rect2(LEFT - 5, top - 3, RIGHT - LEFT + 10, 3), Palette.STONE.darkened(0.3))
+
+	func _cracks(wall_top: float) -> void:
+		for i in 2 + variant:
+			var p := Vector2(_r.randf_range(LEFT + 30, RIGHT - 30), _r.randf_range(wall_top + 10, ground - 40))
+			for j in _r.randi_range(6, 12):
+				var q := p + Vector2(_r.randi_range(-3, 3), _r.randi_range(2, 5))
+				draw_line(p, q, OUTLINE, 1.0)
+				p = q
+
+	func _ledge(y: float, x0: float, x1: float) -> void:
+		draw_rect(Rect2(x0, y - 1, x1 - x0, 6), OUTLINE)
+		var x := x0 + 1
+		while x < x1 - 1:
+			var w := minf(float(_r.randi_range(12, 22)), x1 - 1 - x)
+			var col := Color(STONES[3]).lightened(_r.randf_range(0.0, 0.12))
+			draw_rect(Rect2(x, y, w - 1, 4), col)
+			draw_rect(Rect2(x, y, w - 1, 1), col.lightened(0.2))
+			x += w
+		draw_rect(Rect2(x0 + 1, y + 5, x1 - x0 - 2, 2), Color(0, 0, 0, 0.22))
+
+	func _arch(c: Vector2, w: float, h: float, col: Color) -> void:
+		draw_rect(Rect2(c.x - w / 2, c.y, w, h), col)
+		draw_circle(Vector2(c.x, c.y), w / 2, col)
+
+	func _window(at: Vector2, lit: bool, kind: int) -> void:
+		var c := at + Vector2(6, 4)
+		# marco de piedra
+		_arch(c, 16, 14, Color(STONES[3]).lightened(0.05))
+		_arch(c, 14, 13, OUTLINE)
+		var glass := Color("#ffcf6b") if lit else Color("#1b1622")
+		_arch(c + Vector2(0, 1), 10, 11, glass)
+		if lit:
+			_arch(c + Vector2(0, 3), 6, 8, Color("#fff0b8"))
+		match kind:
+			0:  # rejas
+				for i in 3:
+					draw_line(Vector2(c.x - 3 + i * 3, c.y - 4), Vector2(c.x - 3 + i * 3, c.y + 12), Color("#3a3530"), 1.0)
+				draw_line(Vector2(c.x - 5, c.y + 4), Vector2(c.x + 5, c.y + 4), Color("#3a3530"), 1.0)
+			1:  # contraventana de madera medio abierta
+				draw_rect(Rect2(c.x - 5, c.y - 2, 4, 14), Color("#6b4a2c"))
+				draw_line(Vector2(c.x - 4, c.y - 1), Vector2(c.x - 4, c.y + 11), Color("#4f341d"), 1.0)
+			_:
+				draw_line(Vector2(c.x, c.y - 5), Vector2(c.x, c.y + 12), OUTLINE, 1.0)
+		draw_rect(Rect2(c.x - 9, c.y + 13, 18, 3), Color(STONES[3]).lightened(0.1))
+		draw_rect(Rect2(c.x - 9, c.y + 16, 18, 1), Color(0, 0, 0, 0.3))
+
+	func _door() -> void:
+		var c := Vector2(MID_X, ground - 28)
+		_arch(c, 38, 28, OUTLINE)
+		# dovelas del arco
+		for i in 9:
+			var a := PI + PI * i / 8.0
+			var p := c + Vector2(cos(a), sin(a)) * 17.0
+			draw_rect(Rect2(p.x - 3, p.y - 3, 6, 6), Color(STONES[i % STONES.size()]).lightened(0.08))
+			draw_rect(Rect2(p.x - 3, p.y - 3, 6, 6), OUTLINE, false, 1.0)
+		var wood := Color("#7a5232")
+		_arch(c + Vector2(0, 1), 28, 27, wood)
+		for i in 4:
+			draw_line(Vector2(c.x - 10 + i * 7, c.y - 12), Vector2(c.x - 10 + i * 7, ground), Color("#5a3a20"), 1.0)
+		for hy in [c.y - 4, c.y + 16]:
+			draw_rect(Rect2(c.x - 14, hy, 22, 3), Color("#3b3838"))
+			draw_rect(Rect2(c.x - 14, hy, 22, 1), Color("#5b5856"))
+		draw_arc(Vector2(c.x + 8, c.y + 8), 2.5, 0, TAU, 10, Color("#3b3838"), 1.0)
+		# escalones
+		draw_rect(Rect2(c.x - 24, ground - 2, 48, 4), Color(STONES[1]))
+		draw_rect(Rect2(c.x - 28, ground + 2, 56, 4), Color(STONES[4]))
+		draw_rect(Rect2(c.x - 28, ground + 6, 56, 1), Color(0, 0, 0, 0.25))
+
+	func _ground_strip() -> void:
+		var g := ground
+		draw_rect(Rect2(0, g, 640, 36), Color("#5d7d50"))
+		draw_rect(Rect2(0, g, 640, 3), Color("#77a34a"))
+		# camino de losas desde la puerta
+		for i in 6:
+			var y := g + 8 + i * 5
+			var w := 14 + i * 3
+			draw_rect(Rect2(MID_X - w / 2.0 + _r.randi_range(-2, 2), y, w, 4), Color("#b8ad95").darkened(_r.randf_range(0, 0.15)))
+		# hierba y piedras
+		for i in 70:
+			var x := _r.randf_range(0, 640)
+			draw_rect(Rect2(x, g - _r.randi_range(1, 5), 1, 5), LEAF[_r.randi_range(0, 3)])
+		for i in 10:
+			var x := _r.randf_range(LEFT - 70, RIGHT + 70)
+			if absf(x - MID_X) < 34:
+				continue
+			var rr := _r.randf_range(4, 9)
+			var p := Vector2(x, g + _r.randf_range(-2, 6))
+			var rc := Color(STONES[_r.randi_range(0, 6)]).darkened(0.1)
+			var box := Rect2(p.x - rr, p.y - rr * 0.7, rr * 2, rr * 1.2).abs()
+			draw_rect(box.grow(1), OUTLINE)
+			draw_rect(box, rc)
+			draw_rect(Rect2(box.position.x + 1, box.position.y, box.size.x - 2, 2), rc.lightened(0.2))
+			draw_rect(Rect2(box.position.x + 2, box.position.y, box.size.x * 0.5, 2), LEAF[1])
+			draw_rect(Rect2(box.position.x, box.end.y - 2, box.size.x, 2), rc.darkened(0.25))
+
+	func _merlons(x0: float, x1: float, y: float, h: float) -> void:
+		var w := 14.0
+		var x := x0
 		var i := 0
-		while x2 + mw <= RIGHT + 6.0 + 0.5:
+		while x + w <= x1 + 0.5:
 			if i % 2 == 0:
-				draw_rect(Rect2(x2, top - 14, mw, 11), Palette.INK)
-				draw_rect(Rect2(x2 + 1, top - 13, mw - 2, 9), wall)
-				draw_rect(Rect2(x2 + 1, top - 13, mw - 2, 2), light)
-			x2 += mw
+				draw_rect(Rect2(x - 1, y - h - 1, w + 2, h + 1), OUTLINE)
+				_bricks(Rect2(x, y - h, w, h))
+			x += w
 			i += 1
 
-	func _window(at: Vector2, lit: bool) -> void:
-		draw_rect(Rect2(at.x - 1, at.y - 1, 12, 16), Palette.INK)
-		draw_circle(at + Vector2(5, 2), 6.0, Palette.INK)
-		var glass := Palette.GOLD.darkened(0.1) if lit else Palette.NIGHT
-		draw_rect(Rect2(at.x + 1, at.y + 2, 8, 12), glass)
-		draw_circle(at + Vector2(5, 2), 4.0, glass)
-		draw_line(at + Vector2(5, -2), at + Vector2(5, 14), Palette.INK, 1.0)
+	func _top(wall_top: float) -> void:
+		var x0 := LEFT - 10
+		var x1 := RIGHT + 10
+		# matacanes: ménsulas bajo el parapeto
+		var x := x0 + 4
+		while x < x1 - 8:
+			draw_rect(Rect2(x - 1, wall_top - 1, 8, 9), OUTLINE)
+			draw_rect(Rect2(x, wall_top, 6, 7), Color(STONES[2]))
+			draw_rect(Rect2(x, wall_top, 6, 1), Color(STONES[3]))
+			x += 14
+		# parapeto
+		draw_rect(Rect2(x0 - 1, wall_top - 13, x1 - x0 + 2, 14), OUTLINE)
+		_bricks(Rect2(x0, wall_top - 12, x1 - x0, 12))
+		match variant:
+			0:  # tejado a dos aguas, roto por un lado
+				_merlons(x0, x1, wall_top - 12, 10)
+				_roof(Vector2(MID_X - 20, wall_top - 22), 150.0, 64.0, Color("#8a4a2a"), true)
+			1:  # almenas y torrecilla en la esquina
+				_merlons(x0, x1, wall_top - 12, 10)
+				var tx := LEFT + 4
+				draw_rect(Rect2(tx - 1, wall_top - 52, 46, 41), OUTLINE)
+				_bricks(Rect2(tx, wall_top - 51, 44, 40))
+				_window(Vector2(tx + 16, wall_top - 44), reached > rows, 2)
+				_merlons(tx - 4, tx + 48, wall_top - 52, 9)
+			2:  # tejado cónico
+				_roof(Vector2(MID_X, wall_top - 12), 210.0, 78.0, Color("#7a3f2a"), false)
+			3:  # almenas con bandera
+				_merlons(x0, x1, wall_top - 12, 10)
+				draw_rect(Rect2(RIGHT - 30, wall_top - 74, 2, 62), Color("#4a3b2c"))
+				var fy := wall_top - 74 + sin(Time.get_ticks_msec() * 0.0) * 0.0
+				draw_colored_polygon(PackedVector2Array([Vector2(RIGHT - 28, fy), Vector2(RIGHT + 4, fy + 6), Vector2(RIGHT - 28, fy + 14)]), Palette.RED)
+				draw_rect(Rect2(RIGHT - 28, fy + 6, 10, 2), Palette.GOLD)
+			_:  # torre del final: cono de pizarra con aguja dorada
+				_roof(Vector2(MID_X, wall_top - 12), 214.0, 96.0, Color("#3d4757"), false)
+				draw_rect(Rect2(MID_X - 1, wall_top - 124, 2, 18), Palette.GOLD)
+				draw_circle(Vector2(MID_X, wall_top - 125), 2.5, Palette.GOLD)
+
+	## Tejado de tejas. Si "broken", la mitad derecha deja ver las vigas.
+	func _roof(base: Vector2, w: float, h: float, col: Color, broken: bool) -> void:
+		var apex := Vector2(base.x, base.y - h)
+		var l := Vector2(base.x - w / 2, base.y)
+		var rr := Vector2(base.x + w / 2, base.y)
+		draw_colored_polygon(PackedVector2Array([apex + Vector2(0, -2), l + Vector2(-3, 1), rr + Vector2(3, 1)]), OUTLINE)
+		draw_colored_polygon(PackedVector2Array([apex, l, rr]), col.darkened(0.35))
+		# hileras de tejas
+		var rows_n := int(h / 5)
+		for i in rows_n:
+			var t := float(i + 1) / rows_n
+			var y := apex.y + h * t
+			var half := w / 2 * t
+			var x := base.x - half
+			var off := 0.0 if i % 2 == 0 else 3.0
+			x += off
+			while x < base.x + half - 2:
+				if broken and x > base.x + 6 and _r.randf() < 0.55 + 0.4 * (1.0 - t):
+					x += 6
+					continue
+				var c := col.darkened(_r.randf_range(0.0, 0.2)).lightened(0.12 * (1.0 - t))
+				draw_rect(Rect2(x, y - 4, 5, 4), c)
+				draw_rect(Rect2(x, y - 1, 5, 1), c.darkened(0.3))
+				x += 6
+		if broken:  # vigas a la vista
+			var beam := Color("#6b4a2c")
+			for i in 4:
+				var t := 0.3 + i * 0.22
+				draw_line(apex.lerp(rr, t * 0.2), Vector2(base.x + w * 0.12 * (i + 1), base.y), beam, 2.0)
+			draw_line(apex, rr, beam, 3.0)
+			draw_line(apex + Vector2(4, 14), apex + Vector2(46, 4), beam, 2.0)
+		draw_line(apex, l, col.darkened(0.5), 2.0)
+		draw_rect(Rect2(apex.x - 3, apex.y - 6, 6, 6), Color("#5a5a5a"))
+
+	func _ivy(wall_top: float) -> void:
+		for i in 4 + variant:
+			var x := _r.randf_range(LEFT + 4, RIGHT - 4)
+			var from_top := _r.randf() < 0.6
+			var y := wall_top - 8 if from_top else ground
+			var len := _r.randf_range(50, 150)
+			var step := 3.0 if from_top else -3.0
+			var walked := 0.0
+			while walked < len:
+				var nx := clampf(x + _r.randi_range(-1, 1), LEFT + 2, RIGHT - 2)
+				draw_line(Vector2(x, y), Vector2(nx, y + step), LEAF[3], 1.0)
+				for k in 2:
+					if _r.randf() < 0.8:
+						var lc: Color = LEAF[_r.randi_range(0, 2)]
+						var side := -4.0 if k == 0 else 1.0
+						draw_rect(Rect2(nx + side, y - 1, 3, 3), lc)
+						draw_rect(Rect2(nx + side, y - 1, 1, 1), lc.lightened(0.25))
+				x = nx
+				y += step
+				walked += 3.0

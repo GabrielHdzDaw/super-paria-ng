@@ -279,11 +279,11 @@ func test_run_setup() -> void:
 	var run := RoguelikeRun.new(123)
 	eq(run.deck.size(), 26, "mazo inicial ♥ ♠")
 	eq(run.chips, 4, "fichas iniciales")
-	eq(run.bosses.size(), 3, "3 jefes")
+	eq(run.bosses.size(), RoguelikeRun.ANTES, "un jefe por torre")
 	var uniq := {}
 	for b in run.bosses:
 		uniq[b] = true
-	eq(uniq.size(), 3, "jefes sin repetir")
+	eq(uniq.size(), RoguelikeRun.ANTES, "jefes sin repetir")
 	eq(run.shop_jokers.size(), 2, "2 comodines en tienda")
 	eq(run.shop_cards.size(), 4, "3 cartas + 1 edición en tienda")
 	eq(run.shop_cards[3]["kind"], "edition", "la 4.ª es una edición")
@@ -318,7 +318,7 @@ func test_run_board_rewards() -> void:
 func test_map_structure() -> void:
 	for sd in [1, 2, 3, 40, 500]:
 		var run := RoguelikeRun.new(sd)
-		eq(run.map.size(), RoguelikeRun.MAP_ROWS + 1, "filas + jefe (semilla %d)" % sd)
+		eq(run.map.size(), run.map_rows() + 1, "filas + jefe (semilla %d)" % sd)
 		eq(run.map[run.map.size() - 1][0]["kind"], "boss", "la última fila es el jefe")
 		for r in run.map.size() - 1:
 			var reached := {}
@@ -772,9 +772,9 @@ func test_endless() -> void:
 				_map_step(run, guard)
 	eq(run.phase, RoguelikeRun.Phase.WON, "gana la run")
 	check(run.go_endless(), "sigue en infinito")
-	eq(run.ante, 4, "ante 4")
+	eq(run.ante, RoguelikeRun.ANTES + 1, "torre extra")
 	eq(run.phase, RoguelikeRun.Phase.PICK_BUFF, "elige mejora del jefe")
-	eq(run.bosses.size(), 4, "jefe nuevo")
+	eq(run.bosses.size(), RoguelikeRun.ANTES + 1, "jefe nuevo")
 	var saved_buffs := run.buffs.duplicate()
 	var saved_jokers := run.jokers.duplicate()
 	run.buffs.clear()
@@ -799,7 +799,7 @@ func test_endless() -> void:
 			_:
 				_map_step(run, guard)
 	check(run.phase != RoguelikeRun.Phase.WON, "en infinito no se vuelve a ganar")
-	check(run.ante >= 4, "avanza")
+	check(run.ante >= RoguelikeRun.ANTES + 1, "avanza")
 
 
 func test_daily_setup_stable() -> void:

@@ -16,7 +16,7 @@ func _ready() -> void:
 	# fuera de una tienda del mapa, el hall solo enseña el mazo y los comodines
 	if not _in_shop() and tab == "shop":
 		tab = "deck"
-	var bg := BattleBackground.new("ante%d" % mini(run.ante, 3))
+	var bg := BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1))
 	add_child(bg)
 	Audio.play_music("hall")
 	_rebuild()
@@ -46,9 +46,9 @@ func _rebuild() -> void:
 	head.add_theme_constant_override("separation", 16)
 	_root.add_child(head)
 	if run.endless:
-		head.add_child(UI.title(tr("PISO %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
+		head.add_child(UI.title(tr("TORRE %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
 	else:
-		head.add_child(UI.title("PISO %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
+		head.add_child(UI.title("TORRE %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
 		head.add_child(UI.title(tr("MESA %d") % run.board_number(), 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))

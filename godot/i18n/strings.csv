@@ -18,8 +18,8 @@ ASCENSION %d,ASCENSION %d,ASCENSION %d
 MODO INFINITO,MODO INFINITO,ENDLESS MODE
 LOCAL (SIN STEAM),LOCAL (SIN STEAM),LOCAL (NO STEAM)
 TU,TU,YOU
-PISO %d/%d,PISO %d/%d,FLOOR %d/%d
-PISO %d · %s,PISO %d · %s,FLOOR %d · %s
+TORRE %d/%d,TORRE %d/%d,TOWER %d/%d
+TORRE %d · %s,TORRE %d · %s,TOWER %d · %s
 ¿QUEMAR %s? · %d FICHAS,¿QUEMAR %s? · %d FICHAS,BURN %s? · %d CHIPS
 TODAVIA NO HAY PUNTUACIONES.,TODAVIA NO HAY PUNTUACIONES.,NO SCORES YET.
 SE HA IDO,SE HA IDO,LEFT
@@ -67,9 +67,9 @@ Haz un combo de 12 con las cartas del menú principal. Desbloquea la galería,Ha
 VENDE UNO PARA HACER HUECO,VENDE UNO PARA HACER HUECO,SELL ONE TO FREE A SLOT
 TODAVIA NINGUNO,TODAVIA NINGUNO,NONE YET
 ALGO PASA EN EL CAMINO. DECIDE BIEN.,ALGO PASA EN EL CAMINO. DECIDE BIEN.,SOMETHING HAPPENS ON THE ROAD. CHOOSE WISELY.
-PISO %d · MESA %d,PISO %d · MESA %d,FLOOR %d · BOARD %d
-PISO %d · MESA DIFICIL,PISO %d · MESA DIFICIL,FLOOR %d · HARD BOARD
-AQUI EMPIEZA EL PISO.,AQUI EMPIEZA EL PISO.,THE FLOOR STARTS HERE.
+TORRE %d · MESA %d,TORRE %d · MESA %d,TOWER %d · BOARD %d
+TORRE %d · MESA DIFICIL,TORRE %d · MESA DIFICIL,TOWER %d · HARD BOARD
+AQUI EMPIEZA LA TORRE.,AQUI EMPIEZA LA TORRE.,THE TOWER STARTS HERE.
 CARTA SORPRESA,CARTA SORPRESA,SURPRISE CARD
 "CASI SIEMPRE UN EVENTO O UNA MESA DIFICIL. A VECES, UN COMODIN O UNA MEJORA LEGENDARIOS.","CASI SIEMPRE UN EVENTO O UNA MESA DIFICIL. A VECES, UN COMODIN O UNA MEJORA LEGENDARIOS.",USUALLY AN EVENT OR A HARD BOARD. SOMETIMES A LEGENDARY JOKER OR UPGRADE.
 CLIC PARA IR,CLIC PARA IR,CLICK TO GO
@@ -79,7 +79,7 @@ ELIGE 1 DE 3 COMODINES GRATIS.,ELIGE 1 DE 3 COMODINES GRATIS.,PICK 1 OF 3 JOKERS
 ELIGE 1 DE 3 MEJORAS PERMANENTES.,ELIGE 1 DE 3 MEJORAS PERMANENTES.,PICK 1 OF 3 PERMANENT UPGRADES.
 ELIGE TU CAMINO,ELIGE TU CAMINO,CHOOSE YOUR PATH
 INICIO,INICIO,START
-JEFE DEL PISO: ,JEFE DEL PISO: ,FLOOR BOSS: 
+JEFE DE LA TORRE: ,JEFE DE LA TORRE: ,TOWER BOSS: 
 LA ? ERA ,LA ? ERA ,THE ? WAS 
 LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +2 FICHAS.,LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +2 FICHAS.,THE ? HID A TREASURE. OR SKIP AND TAKE +2 CHIPS.
 LA MEJORA ES PERMANENTE,LA MEJORA ES PERMANENTE,THE UPGRADE IS PERMANENT
@@ -170,7 +170,7 @@ ENGLISH,ENGLISH,ENGLISH
 CONSEGUIDO,CONSEGUIDO,UNLOCKED
 MEJORAS:,MEJORAS:,UPGRADES:
 PRESENTA,PRESENTA,PRESENTS
-PISO %d · MESA %d/%d,PISO %d · MESA %d/%d,FLOOR %d · BOARD %d/%d
+TORRE %d · MESA %d/%d,TORRE %d · MESA %d/%d,TOWER %d · BOARD %d/%d
 JEFE DERROTADO!,JEFE DERROTADO!,BOSS DEFEATED!
 MESA SUPERADA!,MESA SUPERADA!,BOARD CLEARED!
 FICHAS,FICHAS,CHIPS
@@ -182,7 +182,7 @@ CLIC: VOLTEAR · DERECHO: MENU,CLIC: VOLTEAR · DERECHO: MENU,CLICK: FLIP · RIG
 CARGANDO...,CARGANDO...,LOADING...
 TODAVIA NO HAY PUNTUACIONES. SOLO CUENTAN LAS RUNS VERIFICADAS.,TODAVIA NO HAY PUNTUACIONES. SOLO CUENTAN LAS RUNS VERIFICADAS.,NO SCORES YET. ONLY VERIFIED RUNS COUNT.
 TODAVIA NO HAS TERMINADO NINGUNA RUN.,TODAVIA NO HAS TERMINADO NINGUNA RUN.,YOU HAVEN'T FINISHED A RUN YET.
-ASCENSION MAXIMA A%d   ·   MEJOR PISO INFINITO %d,ASCENSION MAXIMA A%d   ·   MEJOR PISO INFINITO %d,MAX ASCENSION A%d   ·   BEST ENDLESS FLOOR %d
+ASCENSION MAXIMA A%d   ·   MEJOR TORRE INFINITA %d,ASCENSION MAXIMA A%d   ·   MEJOR TORRE INFINITA %d,MAX ASCENSION A%d   ·   BEST ENDLESS TOWER %d
 INFINITO A%d,INFINITO A%d,ENDLESS A%d
 DIARIA ,DIARIA ,DAILY 
 %d PTS,%d PTS,%d PTS
@@ -231,7 +231,7 @@ ZEN · MESA %d,ZEN · MESA %d,ZEN · BOARD %d
 MESAS    %d","PAREJAS  %d
 MESAS    %d","PAIRS    %d
 BOARDS   %d"
-PISO %d · MESA %d/2,PISO %d · MESA %d/2,FLOOR %d · BOARD %d/2
+TORRE %d · MESA %d/2,TORRE %d · MESA %d/2,TOWER %d · BOARD %d/2
 ¡LIMPIO!,¡LIMPIO!,FLAWLESS!
 MESA %d,MESA %d,BOARD %d
 PAUSA,PAUSA,PAUSED
@@ -260,11 +260,11 @@ GALERIA,GALERIA,GALLERY
 ARTE,ARTE,ART
 EVENTO,EVENTO,EVENT
 FICHAS %d   TIEMPO %d s   COMODINES %d/%d,FICHAS %d   TIEMPO %d s   COMODINES %d/%d,CHIPS %d   TIME %d s   JOKERS %d/%d
-PISO %d · INFINITO,PISO %d · INFINITO,FLOOR %d · ENDLESS
+TORRE %d · INFINITO,TORRE %d · INFINITO,TOWER %d · ENDLESS
 MESA %d/%d,MESA %d/%d,BOARD %d/%d
 DIARIA,DIARIA,DAILY
 PROXIMA: JEFE ,PROXIMA: JEFE ,NEXT: BOSS 
-PROXIMA: MESA %d DEL PISO %d,PROXIMA: MESA %d DEL PISO %d,NEXT: BOARD %d OF FLOOR %d
+PROXIMA: MESA %d DE LA TORRE %d,PROXIMA: MESA %d DE LA TORRE %d,NEXT: BOARD %d OF TOWER %d
    JEFE DEL ANTE: ,   JEFE DEL ANTE: ,   ANTE BOSS: 
 ULTIMA MESA,ULTIMA MESA,LAST BOARD
 TOTAL      +%d,TOTAL      +%d,TOTAL      +%d
@@ -318,11 +318,11 @@ SESION ZEN,SESION ZEN,ZEN SESSION
 LISTA DE DESEADOS,LISTA DE DESEADOS,WISHLIST
 REINTENTAR,REINTENTAR,RETRY
 OTRA SESION,OTRA SESION,ANOTHER SESSION
-"Gracias por jugar. El juego completo tiene 3 pisos, Ascension, diaria y modo infinito.","Gracias por jugar. El juego completo tiene 3 pisos, Ascension, diaria y modo infinito.","Thanks for playing. The full game has 3 floors, Ascension, daily runs and endless mode."
-Sigue jugando pisos cada vez más duros hasta perder,Sigue jugando pisos cada vez más duros hasta perder,Keep playing ever harder floors until you fall
+"Gracias por jugar. El juego completo tiene 5 torres, Ascension, diaria y modo infinito.","Gracias por jugar. El juego completo tiene 5 torres, Ascension, diaria y modo infinito.","Thanks for playing. The full game has 5 towers, Ascension, daily runs and endless mode."
+Sigue jugando torres cada vez más altas hasta perder,Sigue jugando torres cada vez más altas hasta perder,Keep playing ever taller towers until you fall
 NUEVA RUN,NUEVA RUN,NEW RUN
 TIEMPO %d x 1000,TIEMPO %d x 1000,TIME %d x 1000
-PISO ALCANZADO,PISO ALCANZADO,FLOOR REACHED
+TORRE ALCANZADA,TORRE ALCANZADA,TOWER REACHED
 MESAS,MESAS,BOARDS
 PAREJAS,PAREJAS,PAIRS
 PRECISION,PRECISION,ACCURACY
@@ -384,7 +384,7 @@ Run normal,Run normal,Normal run
 Empiezas con 2 fichas menos,Empiezas con 2 fichas menos,Start with 2 fewer chips
 La tienda es un 20 % más cara,La tienda es un 20 % más cara,The shop is 20% more expensive
 Los fallos cuestan 1 s más,Los fallos cuestan 1 s más,Misses cost 1 s more
-El bonus de tiempo de cada piso se reduce a la mitad,El bonus de tiempo de cada piso se reduce a la mitad,Each floor's time bonus is halved
+El bonus de tiempo de cada torre se reduce a la mitad,El bonus de tiempo de cada torre se reduce a la mitad,Each tower's time bonus is halved
 Cada jefe tiene un segundo efecto,Cada jefe tiene un segundo efecto,Every boss has a second effect
 Tope de interés −1,Tope de interés −1,Interest cap −1
 "Las parejas dan 1,5 s en vez de 2","Las parejas dan 1,5 s en vez de 2",Pairs give 1.5 s instead of 2
@@ -491,7 +491,7 @@ Derrota a cada jefe al menos una vez,Derrota a cada jefe al menos una vez,Defeat
 Coleccionista,Coleccionista,Collector
 Desbloquéalo todo,Desbloquéalo todo,Unlock everything
 Sin final,Sin final,No end
-Llega al piso 6 en el modo infinito,Llega al piso 6 en el modo infinito,Reach floor 6 in endless mode
+Llega a la torre 6 en el modo infinito,Llega a la torre 6 en el modo infinito,Reach tower 6 in endless mode
 Rutina,Rutina,Routine
 Termina 7 runs diarias,Termina 7 runs diarias,Finish 7 daily runs
 Trotamundos,Trotamundos,Globetrotter
