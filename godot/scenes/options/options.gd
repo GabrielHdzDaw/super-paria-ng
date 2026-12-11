@@ -101,9 +101,6 @@ func _show(i: int) -> void:
 				_check("CURSOR DE GUANTE", "custom_cursor", grid)
 			_check("DESTELLOS", "flashes", grid)
 			_check("BARAJA DE 4 COLORES", "four_color", grid)
-			var note := UI.text("ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.", Palette.STONE)
-			note.autowrap_mode = TextServer.AUTOWRAP_WORD
-			_body.add_child(note)
 			_text_cycle()
 			_cycle("IDIOMA", ["ESPAÑOL", "ENGLISH"], 0 if Session.settings["locale"] == "es" else 1, func(n):
 				Session.settings["locale"] = "es" if n == 0 else "en"

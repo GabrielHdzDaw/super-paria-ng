@@ -287,10 +287,13 @@ func _build_deck() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	_content.add_child(v)
-	var msg := tr("TOCA UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS." if Session.mobile else "CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.") % [run.burn_price(), RoguelikeRun.MIN_DECK]
+	# quemar se descubre al pulsar una carta; solo se confirma
+	var msg := ""
 	if _burn_target:
-		msg = tr("TOCA OTRA VEZ %s PARA QUEMARLA" if Session.mobile else "CLIC OTRA VEZ EN %s PARA QUEMARLA") % _burn_target.key()
-	v.add_child(UI.text(msg, Palette.PARCHMENT))
+		msg = tr("¿QUEMAR %s? · %d FICHAS") % [_burn_target.key(), run.burn_price()]
+	var ml := UI.text(msg, Palette.ORANGE)
+	ml.custom_minimum_size = Vector2(0, 12)
+	v.add_child(ml)
 	var grid := GridContainer.new()
 	grid.columns = 13
 	grid.add_theme_constant_override("h_separation", 3)
@@ -349,8 +352,6 @@ func _build_jokers() -> void:
 			_buy(ok))
 		col.add_child(sell)
 		row.add_child(col)
-	if run.jokers.is_empty():
-		row.add_child(UI.text("TODAVIA NINGUNO. COMPRALOS EN LA TIENDA.", Palette.STONE))
 	var sets := Catalog.active_sets(run.jokers)
 	# solo los sets activos, uno por línea: "SET TIEMPO · +5 s al empezar cada mesa"
 	for tg in sets:
@@ -361,14 +362,13 @@ func _build_jokers() -> void:
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 6)
 	v.add_child(brow)
+	brow.visible = not run.buffs.is_empty()
 	brow.add_child(UI.text("MEJORAS:", Palette.PARCHMENT))
 	for b in run.buffs:
 		var icon := _icon(load("res://assets/art/placeholder/jokers/icons/%s.png" % b), 0)
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
 		InfoPopup.attach(icon, InfoPopup.buff_info.bind(b))
 		brow.add_child(icon)
-	if run.buffs.is_empty():
-		brow.add_child(UI.text("SE CONSIGUEN AL DERROTAR A UN JEFE.", Palette.STONE))
 
 
 ## Clic derecho: cancela la quema pendiente o vuelve al menú (la run se guarda).

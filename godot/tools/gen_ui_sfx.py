@@ -57,4 +57,7 @@ save("ui_toggle_off", mix((0, click(0.004, 0.4, 0.7)), (0, tone(1200, 1200, 0.04
 save("ui_tab", mix((0, click(0.005, 0.35, 0.8)), (0, tone(1600, 1500, 0.05, 0.012, (1, 0.5, 0.25)))), 0.7)
 # botón desactivado: golpe sordo
 save("ui_deny", mix((0, click(0.008, 0.12, 0.9)), (0, tone(220, 180, 0.09, 0.03, (1, 0.5)))), 0.7)
+# reloj con poco tiempo: "tic" seco y "tac" algo más grave, de madera
+save("clock_tick", mix((0, click(0.005, 0.45, 1.0)), (0, tone(2300, 2100, 0.05, 0.010, (1, 0.45, 0.2)))), 0.8)
+save("clock_tock", mix((0, click(0.005, 0.35, 1.0)), (0, tone(1500, 1380, 0.06, 0.013, (1, 0.45, 0.2)))), 0.8)
 print("ok")

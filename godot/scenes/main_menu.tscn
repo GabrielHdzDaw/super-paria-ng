@@ -63,7 +63,8 @@ autowrap_mode = 0
 
 [node name="Subtitle" type="Label" parent="Center"]
 layout_mode = 2
-text = "ENCUENTRA LAS PAREJAS. VENCE AL RELOJ."
+text = ""
+visible = false
 horizontal_alignment = 1
 
 [node name="Spacer" type="Control" parent="Center"]

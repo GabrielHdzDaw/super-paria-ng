@@ -26,6 +26,10 @@ const Z_FX := 100
 const Z_FLASH := 200
 var lbl_left: Label
 var lbl_time: Label
+## Tic tac de los últimos segundos (ver _process).
+const TICK_FROM := 10.0
+var _tick_wait := 0.0
+var _tock := false
 var lbl_chips: Label
 var chips_box: HBoxContainer
 var clock: ClockIcon
@@ -992,3 +996,22 @@ func _build_rival_board() -> void:
 		v.position = _slot(i)
 		rival_board.add_child(v)
 		rival_views.append(v)
+
+
+# --- Tic tac -----------------------------------------------------------------------
+
+## Con el reloj en rojo suena un tic tac que acelera y sube un poco de volumen
+## según se acerca a 0 (de 1 golpe/s y -18 dB a 4 golpes/s y -6 dB).
+func _process(delta: float) -> void:
+	if engine == null or not engine.timed or engine.status != GameEngine.Status.PLAYING \
+			or engine.freeze_ticks > 0 or engine.time_left > TICK_FROM or engine.time_left <= 0.0 \
+			or tick_timer.is_stopped():
+		_tick_wait = 0.0
+		return
+	_tick_wait -= delta
+	if _tick_wait > 0.0:
+		return
+	var k := clampf(1.0 - engine.time_left / TICK_FROM, 0.0, 1.0)  # 0 al empezar, 1 en el último segundo
+	Audio.play_sfx("clock_tock" if _tock else "clock_tick", lerpf(-18.0, -6.0, k), 1.0 + 0.08 * k)
+	_tock = not _tock
+	_tick_wait = lerpf(1.0, 0.25, k * k)

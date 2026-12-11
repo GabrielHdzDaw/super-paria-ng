@@ -39,32 +39,23 @@ func _build() -> void:
 	v.custom_minimum_size = Vector2(420, 0)
 	panel.add_child(v)
 	var title := tr("ELIGE UNA MEJORA") if buff else tr("ELIGE UN COMODIN")
-	var subtitle := tr("GRATIS. O SALTA Y COBRA +2 FICHAS.")
+	var subtitle := ""  # solo cuando cambia algo que no se ve
 	var tcol := Palette.GOLD
 	match run.mystery_result:
 		"legend_joker":
 			title = tr("¡COMODIN LEGENDARIO!")
-			subtitle = tr("LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +2 FICHAS.")
 			tcol = Palette.ORCHID
 		"legend_buff":
 			title = tr("¡MEJORA LEGENDARIA!")
 			subtitle = tr("LA QUE ELIJAS CUENTA DOBLE.")
 			tcol = Palette.ORCHID
-		_:
-			if buff:
-				subtitle = tr("JEFE DERROTADO: LA MEJORA ES PERMANENTE") if run.map_row < 0 else tr("LA MEJORA ES PERMANENTE")
-			elif run.map_row >= 0 and run.map[run.map_row][run.map_col]["kind"] == "elite":
-				subtitle = tr("MESA DIFICIL SUPERADA. O SALTA Y COBRA +2 FICHAS.")
 	var t := UI.title(title, 40 if buff else 24, tcol, 5)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var sub := UI.text(subtitle, Palette.PARCHMENT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(sub)
-	if buff:
-		var hint := UI.text("TOCA UNA CARTA PARA VER QUE HACE" if Session.mobile else "PASA EL RATON POR UNA CARTA PARA VER QUE HACE", Palette.STONE)
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(hint)
+	if subtitle != "":
+		var sub := UI.text(subtitle, Palette.PARCHMENT)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(sub)
 
 	# comodines (o mejoras) que se ofrecen; más pequeños al elegir comodín
 	# para que quepan debajo los que ya tienes
@@ -108,8 +99,6 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 	head.add_theme_constant_override("separation", 8)
 	v.add_child(head)
 	var htxt := tr("TUS COMODINES (%d/%d)") % [run.jokers.size(), run.slots()]
-	if full:
-		htxt += "  ·  " + tr("VENDE UNO PARA HACER HUECO")
 	head.add_child(UI.text(htxt, Palette.RED if full else Palette.PARCHMENT))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL

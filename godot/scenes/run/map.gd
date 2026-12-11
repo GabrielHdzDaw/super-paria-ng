@@ -54,7 +54,6 @@ func _build() -> void:
 	head.add_theme_constant_override("separation", 12)
 	root.add_child(head)
 	head.add_child(UI.title((tr("ANTE %d · INFINITO") % run.ante) if run.endless else ("ANTE %d/%d" % [run.ante, run.max_antes]), 20, Palette.GOLD))
-	head.add_child(UI.title("ELIGE TU CAMINO", 20, Palette.CREAM))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -98,25 +97,6 @@ func _build() -> void:
 			elif r <= run.map_row:
 				state = "skipped"
 			_add_node(root, run.map[r][c]["kind"], _pos(r, c), state, r, c)
-
-	# leyenda
-	var legend := HFlowContainer.new()
-	legend.position = Vector2(14, 300)
-	legend.size = Vector2(616, 0)
-	legend.add_theme_constant_override("h_separation", 5)
-	legend.add_theme_constant_override("v_separation", 2)
-	root.add_child(legend)
-	for k in ["board", "elite", "event", "shop", "joker", "card", "upgrade", "mystery"]:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 3)
-		var ic := TextureRect.new()
-		ic.texture = load(ICONS + k + ".png")
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		h.add_child(ic)
-		var l := UI.text(INFO[k][0], Palette.PARCHMENT)
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(l)
-		legend.add_child(h)
 
 	# pie
 	var foot := HBoxContainer.new()

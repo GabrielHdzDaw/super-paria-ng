@@ -135,9 +135,9 @@ func _rebuild() -> void:
 	info.custom_minimum_size = Vector2(470, 0)
 	info.add_theme_constant_override("separation", -1)
 	_root.add_child(info)
-	_info_title = UI.title("TOCA UNA CARTA" if Session.mobile else "PASA EL RATON POR ENCIMA", 20, Palette.GOLD)
+	_info_title = UI.title("", 20, Palette.GOLD)
 	info.add_child(_info_title)
-	_info_desc = UI.text("DE UNA CARTA PARA VER SUS DETALLES", Palette.CREAM)
+	_info_desc = UI.text("", Palette.CREAM)
 	_info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_info_desc.custom_minimum_size = Vector2(470, 0)
 	info.add_child(_info_desc)
@@ -236,7 +236,7 @@ func _build_ranking(grid: GridContainer) -> void:
 		for c in list.get_children():
 			c.queue_free()
 		if entries.is_empty():
-			list.add_child(UI.text("TODAVIA NO HAY PUNTUACIONES. SOLO CUENTAN LAS RUNS VERIFICADAS.", Palette.STONE))
+			list.add_child(UI.text("TODAVIA NO HAY PUNTUACIONES.", Palette.STONE))
 		var n := 1
 		for e in entries:
 			var row := HBoxContainer.new()

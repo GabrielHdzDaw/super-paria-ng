@@ -37,6 +37,8 @@ const SFX := {
 	"blip": "res://assets/audio/sfx/menu_blip.ogg",
 	# interfaz (sintetizados con tools/gen_ui_sfx.py)
 	"ui_hover": "res://assets/audio/sfx/ui_hover.wav",
+	"clock_tick": "res://assets/audio/sfx/clock_tick.wav",
+	"clock_tock": "res://assets/audio/sfx/clock_tock.wav",
 	"ui_select": "res://assets/audio/sfx/ui_select.wav",
 	"ui_back": "res://assets/audio/sfx/ui_back.wav",
 	"ui_toggle_on": "res://assets/audio/sfx/ui_toggle_on.wav",
