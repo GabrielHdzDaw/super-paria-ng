@@ -62,11 +62,11 @@ func _ready() -> void:
 		"run":
 			if r.get("demo_end", false):
 				var wl := UI.button("LISTA DE DESEADOS", func(): OS.shell_open(Session.STEAM_URL))
-				wl.tooltip_text = tr("Gracias por jugar. El juego completo tiene 3 antes, Ascension, diaria y modo infinito.")
+				wl.tooltip_text = tr("Gracias por jugar. El juego completo tiene 3 pisos, Ascension, diaria y modo infinito.")
 				buttons.add_child(wl)
 			if r.get("can_endless", false) and _run:
 				var inf := UI.button("MODO INFINITO", _go_endless)
-				inf.tooltip_text = tr("Sigue jugando antes cada vez más duros hasta perder")
+				inf.tooltip_text = tr("Sigue jugando pisos cada vez más duros hasta perder")
 				buttons.add_child(inf)
 			buttons.add_child(UI.button("NUEVA RUN", Session.setup_run))
 		"zen":
@@ -105,7 +105,7 @@ func _count() -> void:
 		_total.text = "%d" % r["score"]
 	elif kind == "run":
 		if r.get("endless", false):
-			_row("ANTE ALCANZADO", str(r["ante"]), Palette.GOLD)
+			_row("PISO ALCANZADO", str(r["ante"]), Palette.GOLD)
 			_row("MESAS", str(r["boards"]))
 		else:
 			_row("MESAS", str(r["boards"]))

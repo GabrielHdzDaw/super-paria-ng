@@ -1,11 +1,12 @@
 extends Control
-## Mapa del ante: de izquierda a derecha, del inicio al jefe. Cada columna es
-## una fila de destinos y solo puedes ir a los enlazados con donde estás.
+## Mapa del piso: una torre que se sube de abajo (inicio) a arriba (jefe, en
+## la azotea). Cada planta es una fila de destinos y solo puedes ir a los
+## enlazados con donde estás.
 
-const X0 := 46.0
-const STEP_X := 91.0
-const MID_Y := 178.0
-const STEP_Y := 70.0
+const MID_X := 320.0
+const STEP_X := 66.0
+const Y0 := 304.0
+const STEP_Y := 40.0
 const NODE := 26.0
 const ICONS := "res://assets/art/map/"
 const CHIP: Texture2D = preload("res://assets/art/placeholder/icons/chip.png")
@@ -19,7 +20,7 @@ const INFO := {
 	"card": ["CARTA SORPRESA", "UNA CARTA ESPECIAL NUEVA O UNA EDICION PARA TU MAZO."],
 	"upgrade": ["MEJORA", "ELIGE 1 DE 3 MEJORAS PERMANENTES."],
 	"mystery": ["MISTERIO", "CASI SIEMPRE UN EVENTO O UNA MESA DIFICIL. A VECES, UN COMODIN O UNA MEJORA LEGENDARIOS."],
-	"start": ["INICIO", "AQUI EMPIEZA EL ANTE."],
+	"start": ["INICIO", "AQUI EMPIEZA EL PISO."],
 }
 const RESULT_NAMES := {"event": "UN EVENTO", "elite": "UNA MESA DIFICIL",
 	"legend_joker": "¡UN COMODIN LEGENDARIO!", "legend_buff": "¡UNA MEJORA LEGENDARIA!"}
@@ -53,7 +54,7 @@ func _build() -> void:
 	head.size = Vector2(600, 28)
 	head.add_theme_constant_override("separation", 12)
 	root.add_child(head)
-	head.add_child(UI.title((tr("ANTE %d · INFINITO") % run.ante) if run.endless else ("ANTE %d/%d" % [run.ante, run.max_antes]), 20, Palette.GOLD))
+	head.add_child(UI.title((tr("PISO %d · INFINITO") % run.ante) if run.endless else ("PISO %d/%d" % [run.ante, run.max_antes]), 20, Palette.GOLD))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -65,18 +66,11 @@ func _build() -> void:
 	head.add_child(ClockIcon.new(2))
 	head.add_child(UI.title("%d s" % int(run.carried_time), 20, Palette.MINT))
 
-	# tablero oscuro detras del mapa para que se lean los destinos
-	var board := Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(Palette.INK, 0.82)
-	sb.border_color = Color(Palette.PARCHMENT, 0.55)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
-	board.add_theme_stylebox_override("panel", sb)
-	board.position = Vector2(14, 40)
-	board.size = Vector2(612, 254)
-	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(board)
+	# la torre, detrás de los destinos
+	var tower := Tower.new()
+	tower.floors = run.map.size()
+	tower.reached = run.map_row + 1
+	root.add_child(tower)
 
 	_links = Control.new()
 	_links.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -113,7 +107,7 @@ func _build() -> void:
 
 func _pos(r: int, c: int) -> Vector2:
 	var n: int = 1 if r < 0 else run.map[r].size()
-	return Vector2(X0 + (r + 1) * STEP_X, MID_Y + (c - (n - 1) / 2.0) * STEP_Y).round()
+	return Vector2(MID_X + (c - (n - 1) / 2.0) * STEP_X, Y0 - (r + 1) * STEP_Y).round()
 
 
 func _add_node(root: Control, kind: String, at: Vector2, state: String, r: int, c: int) -> void:
@@ -314,3 +308,81 @@ class MapNode extends Control:
 			# marcador: un rombo dorado encima
 			var y: float = -4.0 + round(sin(_t * 4.0) * 1.5)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r + y - 6), c + Vector2(3, -r + y - 3), c + Vector2(0, -r + y), c + Vector2(-3, -r + y - 3)]), Palette.GOLD)
+
+
+## La torre en pixel art: muro de ladrillo, una cornisa por planta, ventanas
+## (encendidas en las plantas que ya has subido), puerta abajo y almenas arriba.
+class Tower extends Control:
+	const LEFT := 206.0
+	const RIGHT := 434.0
+	const GROUND := 324.0
+	var floors := 6
+	var reached := 0
+
+	func _init() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _floor_y(level: int) -> float:  # 0 = planta del inicio
+		return Y0 - level * STEP_Y
+
+	func _draw() -> void:
+		var top := _floor_y(floors) + 22.0  # la azotea, donde espera el jefe
+		var wall := Color("#4a3a5e")
+		var mortar := Palette.NIGHT
+		var light := Color("#5d4a74")
+		# suelo
+		draw_rect(Rect2(LEFT - 70, GROUND, RIGHT - LEFT + 140, 6), Palette.INK)
+		draw_rect(Rect2(LEFT - 70, GROUND, RIGHT - LEFT + 140, 2), Palette.DUSK)
+		# muro
+		draw_rect(Rect2(LEFT - 2, top - 2, RIGHT - LEFT + 4, GROUND - top + 2), Palette.INK)
+		draw_rect(Rect2(LEFT, top, RIGHT - LEFT, GROUND - top), wall)
+		var row := 0
+		var y := top
+		while y < GROUND:
+			draw_line(Vector2(LEFT, y), Vector2(RIGHT, y), mortar, 1.0)
+			draw_line(Vector2(LEFT, y + 1), Vector2(RIGHT, y + 1), light, 1.0)
+			var x := LEFT + (0.0 if row % 2 == 0 else 8.0)
+			while x < RIGHT:
+				draw_line(Vector2(x, y), Vector2(x, minf(y + 8, GROUND)), mortar, 1.0)
+				x += 16.0
+			y += 8.0
+			row += 1
+		# sombra a la derecha, luz a la izquierda
+		draw_rect(Rect2(RIGHT - 10, top, 10, GROUND - top), Color(Palette.INK, 0.35))
+		draw_rect(Rect2(LEFT, top, 4, GROUND - top), Color(Palette.CREAM, 0.08))
+		# cornisas entre plantas y ventanas
+		for level in floors:
+			var cy := _floor_y(level) - STEP_Y / 2.0 + 2.0
+			draw_rect(Rect2(LEFT - 6, cy, RIGHT - LEFT + 12, 4), Palette.INK)
+			draw_rect(Rect2(LEFT - 5, cy, RIGHT - LEFT + 10, 2), Palette.STONE.darkened(0.35))
+			var lit := level <= reached
+			for wx in [LEFT + 12.0, RIGHT - 22.0]:
+				_window(Vector2(wx, _floor_y(level) - 10), lit)
+		# puerta de entrada, detrás del inicio
+		var dx := MID_X - 15.0
+		draw_rect(Rect2(dx - 2, GROUND - 30, 34, 30), Palette.INK)
+		draw_circle(Vector2(MID_X, GROUND - 30), 17.0, Palette.INK)
+		draw_rect(Rect2(dx, GROUND - 28, 30, 28), Palette.BROWN.darkened(0.45))
+		draw_circle(Vector2(MID_X, GROUND - 28), 15.0, Palette.BROWN.darkened(0.45))
+		# almenas
+		var mw := 16.0
+		var x2 := LEFT - 6.0
+		draw_rect(Rect2(LEFT - 6, top - 4, RIGHT - LEFT + 12, 6), Palette.INK)
+		draw_rect(Rect2(LEFT - 5, top - 3, RIGHT - LEFT + 10, 3), Palette.STONE.darkened(0.3))
+		var i := 0
+		while x2 + mw <= RIGHT + 6.0 + 0.5:
+			if i % 2 == 0:
+				draw_rect(Rect2(x2, top - 14, mw, 11), Palette.INK)
+				draw_rect(Rect2(x2 + 1, top - 13, mw - 2, 9), wall)
+				draw_rect(Rect2(x2 + 1, top - 13, mw - 2, 2), light)
+			x2 += mw
+			i += 1
+
+	func _window(at: Vector2, lit: bool) -> void:
+		draw_rect(Rect2(at.x - 1, at.y - 1, 12, 16), Palette.INK)
+		draw_circle(at + Vector2(5, 2), 6.0, Palette.INK)
+		var glass := Palette.GOLD.darkened(0.1) if lit else Palette.NIGHT
+		draw_rect(Rect2(at.x + 1, at.y + 2, 8, 12), glass)
+		draw_circle(at + Vector2(5, 2), 4.0, glass)
+		draw_line(at + Vector2(5, -2), at + Vector2(5, 14), Palette.INK, 1.0)

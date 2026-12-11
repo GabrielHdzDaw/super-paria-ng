@@ -46,9 +46,9 @@ func _rebuild() -> void:
 	head.add_theme_constant_override("separation", 16)
 	_root.add_child(head)
 	if run.endless:
-		head.add_child(UI.title(tr("ANTE %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
+		head.add_child(UI.title(tr("PISO %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
 	else:
-		head.add_child(UI.title("ANTE %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
+		head.add_child(UI.title("PISO %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
 		head.add_child(UI.title(tr("MESA %d") % run.board_number(), 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))
@@ -75,38 +75,6 @@ func _rebuild() -> void:
 	_root.add_child(next)
 	if true:
 		next.add_child(UI.title(tr("TIENDA") if _in_shop() else tr("TU MAZO Y TUS COMODINES"), 20, Palette.GOLD if _in_shop() else Palette.CREAM))
-
-	# desglose de la última mesa
-	var side := VBoxContainer.new()
-	side.position = Vector2(478, 84)
-	side.size = Vector2(136, 200)
-	side.add_theme_constant_override("separation", 2)
-	_root.add_child(side)
-	if not run.last_breakdown.is_empty():
-		side.add_child(UI.text("ULTIMA MESA", Palette.PARCHMENT))
-		var total := 0
-		for e in run.last_breakdown:
-			var row := HBoxContainer.new()
-			var l := UI.text(tr(e["label"]).to_upper())
-			l.custom_minimum_size = Vector2(104, 0)
-			l.clip_text = true
-			row.add_child(l)
-			row.add_child(UI.text("+%d" % e["chips"], Palette.GOLD))
-			side.add_child(row)
-			total += e["chips"]
-		side.add_child(UI.text(tr("TOTAL      +%d") % total, Palette.GOLD))
-	side.add_child(UI.text(" ", Palette.CREAM))
-	side.add_child(UI.text(tr("MAZO %s: %d") % [tr(Catalog.DECKS[run.deck_id]["name"]).to_upper(), run.deck.size()], Palette.PARCHMENT))
-	side.add_child(UI.text(tr("COMODINES: %d/%d") % [run.jokers.size(), run.slots()], Palette.PARCHMENT))
-	side.add_child(UI.text(tr("PUNTOS: %d") % run.score, Palette.PARCHMENT))
-	# progreso de sets por etiqueta
-	var counts := Catalog.tag_counts(run.jokers)
-	for tag in counts:
-		var full: bool = counts[tag] >= Catalog.SET_SIZE
-		var l := UI.text(tr("SET %s %d/%d") % [tr(Catalog.TAGS[tag]["name"]).to_upper(), mini(counts[tag], Catalog.SET_SIZE), Catalog.SET_SIZE], Palette.MINT if full else Palette.CYAN)
-		l.tooltip_text = tr(Catalog.TAGS[tag]["bonus"])
-		l.mouse_filter = Control.MOUSE_FILTER_PASS
-		side.add_child(l)
 
 	# pestañas
 	var tabs := HBoxContainer.new()

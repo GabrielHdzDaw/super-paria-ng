@@ -32,7 +32,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
 
-	var head := UI.text(tr("ANTE %d · MESA %d") % [r["ante"], r["board"]], Palette.STONE)
+	var head := UI.text(tr("PISO %d · MESA %d") % [r["ante"], r["board"]], Palette.STONE)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
 	var title_text: String = tr("JEFE DERROTADO!") if r["boss"] != "" else tr("MESA SUPERADA!")

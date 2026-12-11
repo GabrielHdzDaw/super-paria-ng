@@ -255,7 +255,7 @@ func _build_history(grid: GridContainer) -> void:
 		grid.add_child(UI.text("TODAVIA NO HAS TERMINADO NINGUNA RUN.", Palette.STONE))
 		return
 	var st := Progress.stats
-	grid.add_child(UI.text(tr("ASCENSION MAXIMA A%d   ·   MEJOR ANTE INFINITO %d") % [st["ascension"], st["endless_best_ante"]], Palette.ORCHID))
+	grid.add_child(UI.text(tr("ASCENSION MAXIMA A%d   ·   MEJOR PISO INFINITO %d") % [st["ascension"], st["endless_best_ante"]], Palette.ORCHID))
 	for h in Progress.history.slice(0, 10):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
