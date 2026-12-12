@@ -185,6 +185,7 @@ func _add_node(root: Control, kind: String, at: Vector2, state: String, r: int, 
 	InfoPopup.attach(n, func(): return _info(kind, state))
 	if state == "available":
 		n.pressed.connect(_choose.bind(c))
+		n.add_to_group("gamepad_first")
 
 
 func _info(kind: String, state: String) -> Array:

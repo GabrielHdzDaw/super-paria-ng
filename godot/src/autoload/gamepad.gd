@@ -16,6 +16,13 @@ var _pos := Vector2(320, 180)
 var _free := false
 var _held := Vector2.ZERO
 var _repeat := 0.0
+# con el mando en uso, el puntero se coloca solo en la primera opción de cada
+# pantalla o ventana nueva
+var _pad_mode := false
+var _ctx := ""
+var _check := 0.0
+var _warped_at := -10.0
+var _top_veil := 0
 
 
 func _ready() -> void:
@@ -26,6 +33,11 @@ func _process(delta: float) -> void:
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty():
 		return
+	if _pad_mode:
+		_check -= delta
+		if _check <= 0.0:
+			_check = 0.15
+			_auto_place()
 	var dir := Vector2.ZERO
 	var free := Vector2.ZERO
 	for d in pads:
@@ -43,6 +55,7 @@ func _process(delta: float) -> void:
 	_directional(dir.sign(), delta)
 	if free != Vector2.ZERO:
 		var vp := get_viewport()
+		_pad_mode = true
 		if not _free:
 			_pos = vp.get_mouse_position()
 			_free = true
@@ -60,6 +73,7 @@ func _directional(dir: Vector2, delta: float) -> void:
 	if dir == Vector2.ZERO:
 		_held = Vector2.ZERO
 		return
+	_pad_mode = true
 	if dir != _held:
 		_held = dir
 		_repeat = REPEAT_FIRST
@@ -102,12 +116,63 @@ func jump(dir: Vector2) -> void:
 			best = t
 	if best == null:
 		return
-	_reveal(best)
-	_free = false
-	_pos = best.get_global_rect().get_center().round()
-	vp.warp_mouse(_pos)
+	_go(best)
 	if not Session.mobile:
 		Audio.ui("hover")
+
+
+## Lleva el puntero (deslizándose) al centro de un elemento.
+func _go(c: Control) -> void:
+	_reveal(c)
+	_free = false
+	var vp := get_viewport()
+	var from := vp.get_mouse_position()
+	_pos = c.get_global_rect().get_center().round()
+	Cursor.glide(from, _pos)
+	_warped_at = Time.get_ticks_msec() / 1000.0
+	vp.warp_mouse(_pos)
+
+
+## Pantalla o ventana nueva (otro velo encima): a la primera opción. Si lo que
+## había bajo el puntero desaparece, al elemento más cercano.
+func _auto_place() -> void:
+	var vp := get_viewport()
+	var targets := targets_in(get_tree().root, vp.get_visible_rect())
+	if targets.is_empty():
+		return
+	var scene := get_tree().current_scene
+	var ctx := "%d:%d" % [scene.get_instance_id() if scene else 0, _top_veil]
+	if ctx != _ctx:
+		_ctx = ctx
+		_go(first_of(targets))
+		return
+	var here := vp.get_mouse_position()
+	for t in targets:
+		if t.get_global_rect().has_point(here):
+			return
+	var best: Control = null
+	var bd := INF
+	for t in targets:
+		var d := t.get_global_rect().get_center().distance_to(here)
+		if d < bd:
+			bd = d
+			best = t
+	_go(best)
+
+
+## La primera opción: la que la pantalla marque (grupo "gamepad_first") o, si
+## no, la de más arriba a la izquierda, como se lee.
+func first_of(targets: Array[Control]) -> Control:
+	var pool: Array[Control] = targets.filter(func(t): return t.is_in_group("gamepad_first"))
+	if pool.is_empty():
+		pool = targets
+	var best: Control = pool[0]
+	for t in pool:
+		var a := t.get_global_rect().position
+		var b := best.get_global_rect().position
+		if roundi(a.y / 10.0) < roundi(b.y / 10.0) or (roundi(a.y / 10.0) == roundi(b.y / 10.0) and a.x < b.x):
+			best = t
+	return best
 
 
 ## Si el elemento está dentro de algo que se desplaza (la torre del mapa),
@@ -140,10 +205,12 @@ func targets_in(root: Node, view: Rect2) -> Array[Control]:
 	_collect(root, view, 0, found, veils, [0])
 	var top_layer := -1000000
 	var top_idx := -1
+	_top_veil = 0
 	for v in veils:
 		if v[0] > top_layer or (v[0] == top_layer and v[1] > top_idx):
 			top_layer = v[0]
 			top_idx = v[1]
+			_top_veil = v[2]
 	var out: Array[Control] = []
 	for f in found:
 		if f[1] > top_layer or (f[1] == top_layer and f[2] > top_idx):
@@ -164,7 +231,7 @@ func _collect(n: Node, view: Rect2, layer: int, found: Array, veils: Array, coun
 		if _is_target(c, view):
 			found.append([c, layer, counter[0]])
 		elif _is_veil(c, view):
-			veils.append([layer, counter[0]])
+			veils.append([layer, counter[0], c.get_instance_id()])
 	for ch in n.get_children():
 		_collect(ch, view, layer, found, veils, counter)
 
@@ -209,9 +276,14 @@ func _is_target(c: Control, view: Rect2) -> bool:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not event.is_echo():
 		_free = false
+		# un ratón de verdad (no el salto del puntero) devuelve el control al ratón
+		if Time.get_ticks_msec() / 1000.0 - _warped_at > 0.15 and (event as InputEventMouseMotion).relative.length() > 2.0:
+			_pad_mode = false
+			_ctx = ""
 		return
 	if not event is InputEventJoypadButton:
 		return
+	_pad_mode = true
 	var b: int = event.button_index
 	var mouse_button := MOUSE_BUTTON_NONE
 	if b == JOY_BUTTON_A:

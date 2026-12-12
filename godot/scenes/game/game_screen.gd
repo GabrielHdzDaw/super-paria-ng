@@ -294,6 +294,7 @@ func _new_board() -> void:
 		_build_rival_board()
 	for i in engine.cards.size():
 		var v := CardView.from_data(engine.cards[i], false)
+		v.add_to_group("gamepad_first")  # con mando, se empieza en las cartas
 		v.hide_suit = engine.hide_suits
 		v.position = Vector2(board.size.x / 2 - CARD.x / 2, 340)
 		v.pressed.connect(_on_card_pressed.bind(i))
