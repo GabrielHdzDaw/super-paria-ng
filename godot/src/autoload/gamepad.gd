@@ -27,6 +27,14 @@ var _top_veil := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# el mando lo maneja solo este nodo: fuera de las acciones ui_* de Godot,
+	# para que la cruceta no mueva también el foco ni B haga de "Escape"
+	for action in InputMap.get_actions():
+		if not String(action).begins_with("ui_"):
+			continue
+		for e in InputMap.action_get_events(action):
+			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				InputMap.action_erase_event(action, e)
 
 
 func _process(delta: float) -> void:
@@ -94,6 +102,15 @@ func jump(dir: Vector2) -> void:
 	var targets := targets_in(get_tree().root, view)
 	if targets.is_empty():
 		return
+	# encima de un deslizador, izquierda y derecha cambian su valor
+	var slider := _range_at(targets, here)
+	if slider and dir.y == 0.0 and dir.x != 0.0:
+		var amount := maxf(slider.step, (slider.max_value - slider.min_value) / 20.0)
+		slider.value = clampf(slider.value + amount * dir.x, slider.min_value, slider.max_value)
+		_go(slider)
+		if not Session.mobile:
+			Audio.ui("hover")
+		return
 	var on_target := false
 	for t in targets:
 		if t.get_global_rect().has_point(here):
@@ -121,13 +138,30 @@ func jump(dir: Vector2) -> void:
 		Audio.ui("hover")
 
 
-## Lleva el puntero (deslizándose) al centro de un elemento.
+func _range_at(targets: Array[Control], at: Vector2) -> Range:
+	for t in targets:
+		if t is Slider and t.get_global_rect().has_point(at):
+			return t
+	return null
+
+
+## Dónde se señala un elemento: su centro o, en un deslizador, su tirador.
+func _point_of(c: Control) -> Vector2:
+	var r := c.get_global_rect()
+	if c is HSlider:
+		var s := c as HSlider
+		var k := 0.5 if s.max_value == s.min_value else (s.value - s.min_value) / (s.max_value - s.min_value)
+		return Vector2(r.position.x + 4.0 + (r.size.x - 8.0) * k, r.get_center().y).round()
+	return r.get_center().round()
+
+
+## Lleva el puntero (deslizándose) a un elemento.
 func _go(c: Control) -> void:
 	_reveal(c)
 	_free = false
 	var vp := get_viewport()
 	var from := vp.get_mouse_position()
-	_pos = c.get_global_rect().get_center().round()
+	_pos = _point_of(c)
 	Cursor.glide(from, _pos)
 	_warped_at = Time.get_ticks_msec() / 1000.0
 	vp.warp_mouse(_pos)
@@ -281,9 +315,14 @@ func _input(event: InputEvent) -> void:
 			_pad_mode = false
 			_ctx = ""
 		return
+	if event is InputEventJoypadMotion:
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventJoypadButton:
 		return
 	_pad_mode = true
+	# la navegación propia de Godot (foco con la cruceta) chocaba con la nuestra
+	get_viewport().set_input_as_handled()
 	var b: int = event.button_index
 	var mouse_button := MOUSE_BUTTON_NONE
 	if b == JOY_BUTTON_A:
@@ -292,7 +331,8 @@ func _input(event: InputEvent) -> void:
 		mouse_button = MOUSE_BUTTON_RIGHT
 	if mouse_button == MOUSE_BUTTON_NONE:
 		return
-	get_viewport().set_input_as_handled()
+	if mouse_button == MOUSE_BUTTON_LEFT and _range_at(targets_in(get_tree().root, get_viewport().get_visible_rect()), get_viewport().get_mouse_position()):
+		return  # en un deslizador, A no lo lleva a donde está el puntero
 	# el clic se inyecta en coordenadas de ventana: con la pantalla escalada,
 	# las del viewport caían en otro sitio y los botones no se pulsaban
 	var vp := get_viewport()
