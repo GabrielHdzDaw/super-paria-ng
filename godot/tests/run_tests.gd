@@ -284,7 +284,8 @@ func test_run_setup() -> void:
 	for b in run.bosses:
 		uniq[b] = true
 	eq(uniq.size(), RoguelikeRun.ANTES, "jefes sin repetir")
-	eq(run.shop_jokers.size(), 2, "2 comodines en tienda")
+	eq(run.shop_jokers.size(), RoguelikeRun.SHOP_JOKERS, "comodines en tienda")
+	check(Catalog.JOKERS[run.shop_jokers[0]["id"]]["rarity"] in ["rare", "legendary"], "el primero es raro o mejor")
 	eq(run.shop_cards.size(), 4, "3 cartas + 1 edición en tienda")
 	eq(run.shop_cards[3]["kind"], "edition", "la 4.ª es una edición")
 	var again := RoguelikeRun.new(123)
@@ -310,7 +311,7 @@ func test_run_board_rewards() -> void:
 	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
 	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	run.skip_joker()
-	eq(run.chips, 15, "saltar da +2")
+	eq(run.chips, 14, "saltar da +1")
 	eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
 	check(not run.choose_node(99), "no se puede saltar a cualquier sitio")
 
@@ -331,6 +332,64 @@ func test_map_structure() -> void:
 			check(n["kind"] != "elite", "no hay mesa difícil en la primera fila")
 		var again := RoguelikeRun.new(sd)
 		eq(str(again.map), str(run.map), "mismo mapa con la misma semilla")
+
+
+## Miles de mapas: cualquier camino tiene sentido.
+func test_map_coherence() -> void:
+	var bad := {"seguidos": 0, "tiendas": 0, "hermanos": 0, "opciones": 0, "pelea": 0, "tienda_inicio": 0, "pocas_peleas": 0}
+	var maps := 0
+	for sd in range(1, 401):
+		var run := RoguelikeRun.new(sd)
+		for an in range(1, RoguelikeRun.ANTES + 1):
+			run.ante = an
+			run._gen_map()
+			maps += 1
+			var rows := run.map_rows()
+			for n in run.map[0]:
+				if n["kind"] == "shop":
+					bad["tienda_inicio"] += 1
+			# por cualquier camino, al menos 2 combates antes de cada tienda
+			var since: Array = []
+			for r in rows:
+				var row_s: Array = []
+				for d in run.map[r].size():
+					var best := 999
+					if r == 0:
+						best = 0 if an == 1 else 1
+					else:
+						for i in run.map[r - 1].size():
+							if (run.map[r - 1][i]["links"] as Array).has(d):
+								best = mini(best, since[r - 1][i])
+					var k: String = run.map[r][d]["kind"]
+					if k == "shop":
+						if best < 2:
+							bad["pocas_peleas"] += 1
+						row_s.append(0)
+					else:
+						row_s.append(best + (1 if k in ["board", "elite"] else 0))
+				since.append(row_s)
+			for r in rows:
+				for n in run.map[r]:
+					var kids: Array = []
+					for l in n["links"]:
+						kids.append(run.map[r + 1][l]["kind"])
+					if r < rows - 1:
+						if kids.size() < 2 and run.map[r + 1].size() > 1:
+							bad["opciones"] += 1
+						if not (kids.has("board") or kids.has("elite")):
+							bad["pelea"] += 1
+						var uniq := {}
+						for k in kids:
+							uniq[k] = true
+						if uniq.size() != kids.size():
+							bad["hermanos"] += 1
+						for k in kids:
+							if k == n["kind"] and k != "board":
+								bad["seguidos"] += 1
+							if k == "shop" and n["kind"] == "shop":
+								bad["tiendas"] += 1
+	for k in bad:
+		eq(bad[k], 0, "mapas coherentes: %s (%d mapas)" % [k, maps])
 
 
 func test_map_nodes() -> void:

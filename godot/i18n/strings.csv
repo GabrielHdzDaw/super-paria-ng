@@ -18,6 +18,8 @@ ASCENSION %d,ASCENSION %d,ASCENSION %d
 MODO INFINITO,MODO INFINITO,ENDLESS MODE
 LOCAL (SIN STEAM),LOCAL (SIN STEAM),LOCAL (NO STEAM)
 TU,TU,YOU
+SALTAR  +1 FICHA,SALTAR  +1 FICHA,SKIP  +1 CHIP
+¡Fichas! +6.,¡Fichas! +6.,Chips! +6.
 VISUAL,VISUAL,VISUAL
 BLOOM,BLOOM,BLOOM
 PARALLAX,PARALLAX,PARALLAX
@@ -429,7 +431,7 @@ No pasa nada,No pasa nada,Nothing happens
 Cofre cerrado,Cofre cerrado,Locked chest
 Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,A chest with a rusty lock. Something inside is ticking.
 Abrirlo,Abrirlo,Open it
-50 %: +10 fichas. 50 %: −8 s,50 %: +10 fichas. 50 %: −8 s,50%: +10 chips. 50%: −8 s
+50 %: +6 fichas. 50 %: −8 s,50 %: +6 fichas. 50 %: −8 s,50%: +6 chips. 50%: −8 s
 Dejarlo,Dejarlo,Leave it
 Altar de cristal,Altar de cristal,Crystal altar
 Un altar que refleja las cartas en mil colores.,Un altar que refleja las cartas en mil colores.,An altar that reflects cards in a thousand colors.

@@ -39,7 +39,9 @@ enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, EVENT, WON, LOST, MAP, SHOP }
 const BASE_MAP_ROWS := 2
 const MAX_MAP_ROWS := 9
 const NODE_KINDS := ["board", "elite", "event", "shop", "joker", "card", "upgrade", "mystery"]
-const NODE_WEIGHTS := [26, 10, 14, 12, 10, 10, 6, 12]
+const NODE_WEIGHTS := [32, 10, 14, 10, 7, 7, 5, 12]
+## Comodines a la venta en cada tienda (el primero, raro o mejor).
+const SHOP_JOKERS := 3
 ## En qué puede convertirse la interrogación (los legendarios, poco probables).
 const MYSTERY_KINDS := ["event", "elite", "legend_joker", "legend_buff"]
 const MYSTERY_WEIGHTS := [62, 22, 8, 8]
@@ -405,41 +407,31 @@ func finish_board() -> Phase:
 func _gen_map() -> void:
 	var mr := SeededRng.new(posmod(hash([seed_value, ante, endless, "map"]), 2147483647))
 	map = []
+	# 1) la forma: filas de 2 o 3 destinos y el jefe arriba
 	for r in map_rows():
 		var row: Array = []
-		var used := {}
-		var width := 2 + mr.next_int(2)
-		for c in width:
-			var k := _roll_kind(mr, r)
-			for _i in 4:  # mejor sin repetir dentro de la fila
-				if not used.has(k):
-					break
-				k = _roll_kind(mr, r)
-			used[k] = true
-			row.append({"kind": k, "links": []})
+		for c in 2 + mr.next_int(2):
+			row.append({"kind": "", "links": []})
 		map.append(row)
-	# en el primer ante siempre hay un comodín a mano al empezar
-	if ante == 1 and not endless:
-		var has_joker := false
-		for n in map[0]:
-			has_joker = has_joker or n["kind"] == "joker"
-		if not has_joker:
-			map[0][mr.next_int(map[0].size())]["kind"] = "joker"
 	map.append([{"kind": "boss", "links": []}])
-	# caminos: cada destino enlaza con los más cercanos de la fila siguiente
+	# 2) caminos: desde cada destino siempre hay dos a elegir (salvo hacia el jefe)
 	for r in map.size() - 1:
 		var a: Array = map[r]
 		var b: Array = map[r + 1]
 		for c in a.size():
 			var t := float(c) / maxf(1.0, a.size() - 1) * (b.size() - 1)
-			var links := [int(floor(t))]
-			if int(ceil(t)) != links[0]:
-				links.append(int(ceil(t)))
-			elif mr.next_int(100) < 35:
-				var extra: int = links[0] + (1 if mr.next_int(2) == 0 else -1)
-				if extra >= 0 and extra < b.size():
-					links.append(extra)
-			links.sort()
+			var links: Array = []
+			if b.size() == 1:
+				links = [0]
+			elif t <= 0.0:
+				links = [0, 1]
+			elif t >= b.size() - 1:
+				links = [b.size() - 2, b.size() - 1]
+			elif is_equal_approx(t, roundf(t)):
+				var k := int(roundf(t))
+				links = [k, k + 1] if mr.next_int(2) == 0 else [k - 1, k]
+			else:
+				links = [int(floor(t)), int(ceil(t))]
 			a[c]["links"] = links
 		for d in b.size():
 			var reached := false
@@ -449,17 +441,113 @@ func _gen_map() -> void:
 				var src := clampi(roundi(float(d) / maxf(1.0, b.size() - 1) * (a.size() - 1)), 0, a.size() - 1)
 				(a[src]["links"] as Array).append(d)
 				(a[src]["links"] as Array).sort()
+	# 3) qué hay en cada destino, con reglas para que cualquier camino tenga sentido
+	_fights = []
+	for r in map_rows():
+		for d in map[r].size():
+			map[r][d]["kind"] = _pick_kind(mr, r, d)
+		# en el primer ante siempre hay un comodín a mano al empezar
+		if r == 0 and ante == 1 and not endless:
+			var has_joker := false
+			for n in map[0]:
+				has_joker = has_joker or n["kind"] == "joker"
+			if not has_joker:
+				map[0][mr.next_int(map[0].size())]["kind"] = "joker"
+		# combates desde la última tienda, por el camino que menos lleve
+		var row_f: Array = []
+		for d in map[r].size():
+			var k: String = map[r][d]["kind"]
+			var f := _fights_before(r, d)
+			row_f.append(0 if k == "shop" else f + (1 if k in ["board", "elite"] else 0))
+		_fights.append(row_f)
+	# desde cualquier destino siempre se puede ir a una mesa normal o difícil
+	for r in map_rows() - 1:
+		for n in map[r]:
+			var kids: Array = []
+			var fight := false
+			for l in n["links"]:
+				kids.append(map[r + 1][l])
+				fight = fight or map[r + 1][l]["kind"] in ["board", "elite"]
+			if fight:
+				continue
+			for kid in kids:
+				if not "board" in _sibling_kinds(r + 1, map[r + 1].find(kid)):
+					kid["kind"] = "board"
+					break
+			if not fight and not kids.any(func(k): return k["kind"] == "board"):
+				kids[0]["kind"] = "board"
 	map_row = -1
 	map_col = 0
 	map_path = []
 
 
-func _roll_kind(mr: SeededRng, row: int) -> String:
+## Al generar el mapa: combates seguros desde la última tienda en cada destino.
+var _fights: Array = []
+## Combates que hace falta ganar entre una tienda y la siguiente.
+const FIGHTS_BEFORE_SHOP := 2
+
+
+func _fights_before(r: int, d: int) -> int:
+	if r == 0:
+		return 0 if ante == 1 and not endless else 1  # el jefe recién vencido cuenta
+	var best := 999
+	for i in map[r - 1].size():
+		if (map[r - 1][i]["links"] as Array).has(d):
+			best = mini(best, _fights[r - 1][i])
+	return best
+
+
+## Padres de un destino (los de la fila anterior que llevan a él).
+func _parents(r: int, d: int) -> Array:
+	var out: Array = []
+	if r <= 0:
+		return out
+	for n in map[r - 1]:
+		if (n["links"] as Array).has(d):
+			out.append(n)
+	return out
+
+
+## Lo que ya hay en los destinos que se eligen junto a este.
+func _sibling_kinds(r: int, d: int) -> Array:
+	var out: Array = []
+	for p in _parents(r, d):
+		for l in p["links"]:
+			if l != d and map[r][l]["kind"] != "":
+				out.append(map[r][l]["kind"])
+	if r == 0:
+		for i in map[0].size():
+			if i != d and map[0][i]["kind"] != "":
+				out.append(map[0][i]["kind"])
+	return out
+
+
+func _pick_kind(mr: SeededRng, r: int, d: int) -> String:
 	var w := NODE_WEIGHTS.duplicate()
-	if row == 0:
+	if r == 0:
 		w[NODE_KINDS.find("elite")] = 0
-	if row == map_rows() - 1:
+		w[NODE_KINDS.find("shop")] = 0  # sin fichas aún, una tienda no sirve
+	if r == map_rows() - 1:
 		w[NODE_KINDS.find("shop")] = 30  # descanso antes del jefe
+	# nunca dos cosas iguales seguidas (salvo mesas normales), ni dos tiendas en
+	# dos plantas seguidas aunque el camino dé la vuelta
+	for p in _parents(r, d):
+		var pk: String = p["kind"]
+		if pk != "board":
+			w[NODE_KINDS.find(pk)] = 0
+		if pk == "shop":
+			w[NODE_KINDS.find("shop")] = 0
+	# a la tienda solo se llega habiendo peleado: si no, no tendrías fichas
+	if _fights_before(r, d) < FIGHTS_BEFORE_SHOP:
+		w[NODE_KINDS.find("shop")] = 0
+	# entre los destinos que se ofrecen a la vez, nada repetido
+	for k in _sibling_kinds(r, d):
+		w[NODE_KINDS.find(k)] = 0
+	var total := 0
+	for x in w:
+		total += x
+	if total == 0:
+		return "board"
 	return mr.weighted(NODE_KINDS, w)
 
 
@@ -654,7 +742,7 @@ func pick_joker(id: String) -> bool:
 func skip_joker() -> void:
 	if phase != Phase.PICK_JOKER:
 		return
-	chips += 2
+	chips += 1
 	offer.clear()
 	offer_editions.clear()
 	_log(["skip"])
@@ -716,8 +804,8 @@ func resolve_event(i: int) -> bool:
 			r = tr("Te llevas %s.") % Catalog.JOKERS[j]["name"]
 		["chest", 0]:
 			if rng.next_int(2) == 0:
-				chips += 10
-				r = tr("¡Fichas! +10.")
+				chips += 6
+				r = tr("¡Fichas! +6.")
 			else:
 				carried_time = maxf(1.0, carried_time - 8.0)
 				r = tr("¡Era una bomba! −8 s.")
@@ -823,10 +911,12 @@ func _weighted_joker(pool: Array) -> String:
 func _roll_shop() -> void:
 	shop_jokers.clear()
 	var pool := _available_jokers()
-	for i in 2:
+	for i in SHOP_JOKERS:
 		if pool.is_empty():
 			break
-		var j := _weighted_joker(pool)
+		# el primero de cada tienda es raro o legendario: lo bueno se compra aquí
+		var good := pool.filter(func(k): return Catalog.JOKERS[k]["rarity"] in ["rare", "legendary"])
+		var j := _weighted_joker(good if i == 0 and not good.is_empty() else pool)
 		pool.erase(j)
 		var item := {"id": j, "price": Catalog.RARITY_PRICE[Catalog.JOKERS[j]["rarity"]], "sold": false, "edition": _joker_edition_roll(j)}
 		if item["edition"] != "":

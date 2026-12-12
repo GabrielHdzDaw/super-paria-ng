@@ -117,7 +117,7 @@ const EVENTS := {
 	"merchant": {"name": "El mercader", "text": "Un hombre con un abrigo lleno de bolsillos te ofrece algo raro.",
 		"options": [["Pagar 8 s", "Comodín raro al azar"], ["Seguir", "No pasa nada"]]},
 	"chest": {"name": "Cofre cerrado", "text": "Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.",
-		"options": [["Abrirlo", "50 %: +10 fichas. 50 %: −8 s"], ["Dejarlo", "No pasa nada"]]},
+		"options": [["Abrirlo", "50 %: +6 fichas. 50 %: −8 s"], ["Dejarlo", "No pasa nada"]]},
 	"altar": {"name": "Altar de cristal", "text": "Un altar que refleja las cartas en mil colores.",
 		"options": [["Ofrecer 4 fichas", "Una carta del mazo se vuelve Holo"], ["Rezar", "+5 s"]]},
 	"fountain": {"name": "Fuente de los deseos", "text": "El agua devuelve el reflejo de una carta que aún no has visto.",
