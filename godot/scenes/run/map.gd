@@ -153,6 +153,13 @@ func _set_scroll(v: float) -> void:
 		_world.position.y = round(_scroll)
 
 
+## El mando pide ver un destino que queda fuera: se desplaza la torre.
+func gamepad_reveal(c: Control) -> void:
+	var y := c.get_global_rect().get_center().y
+	if y < 60.0 or y > 300.0:
+		_set_scroll(_scroll + (180.0 - y))
+
+
 ## Al entrar en una torre nueva la cámara baja del jefe a la puerta; si no,
 ## se centra en la planta donde estás.
 func _place_camera() -> void:

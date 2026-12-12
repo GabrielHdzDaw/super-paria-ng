@@ -1,14 +1,21 @@
 extends Node
-## Mando (y Steam Deck): el stick izquierdo o la cruceta mueven el puntero, A es
-## clic izquierdo y B (o Start) clic derecho. Así todo el juego, pensado para
-## ratón, se maneja igual con mando sin tocar ninguna pantalla.
+## Mando (y Steam Deck). La cruceta o el stick izquierdo hacen saltar el
+## puntero al elemento seleccionable más cercano en esa dirección (botones,
+## cartas, comodines, destinos del mapa...). A pulsa, B es clic derecho.
+## El stick derecho mueve el puntero libre, para arrastrar o apuntar a mano.
+## Todo el juego, pensado para ratón, funciona así sin tocar cada pantalla.
 
-const SPEED := 240.0        # píxeles de la resolución base por segundo
+const SPEED := 240.0        # puntero libre: píxeles de la resolución base por segundo
 const FAST := 2.2           # con el gatillo derecho
 const DEADZONE := 0.18
+const FLICK := 0.55         # cuánto hay que inclinar el stick para saltar
+const REPEAT_FIRST := 0.32  # al mantener una dirección
+const REPEAT_NEXT := 0.11
 
 var _pos := Vector2(320, 180)
-var _active := false
+var _free := false
+var _held := Vector2.ZERO
+var _repeat := 0.0
 
 
 func _ready() -> void:
@@ -16,31 +23,158 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var v := Vector2.ZERO
-	for d in Input.get_connected_joypads():
-		var s := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
-		if s.length() > DEADZONE:
-			# respuesta cuadrática: precisión con poco recorrido, velocidad a fondo
-			v += s.normalized() * pow((s.length() - DEADZONE) / (1.0 - DEADZONE), 2.0)
-		v += Vector2(
-			float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_LEFT)),
-			float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_UP))) * 0.6
-		if Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT) > 0.5:
-			v *= FAST
-	if v == Vector2.ZERO:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
 		return
+	var dir := Vector2.ZERO
+	var free := Vector2.ZERO
+	for d in pads:
+		dir += Vector2(
+			float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_LEFT)),
+			float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_UP)))
+		var l := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
+		if l.length() > FLICK:
+			dir += _snap8(l)
+		var r := Vector2(Input.get_joy_axis(d, JOY_AXIS_RIGHT_X), Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y))
+		if r.length() > DEADZONE:
+			free += r.normalized() * pow((r.length() - DEADZONE) / (1.0 - DEADZONE), 2.0)
+		if Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT) > 0.5:
+			free *= FAST
+	_directional(dir.sign(), delta)
+	if free != Vector2.ZERO:
+		var vp := get_viewport()
+		if not _free:
+			_pos = vp.get_mouse_position()
+			_free = true
+		_pos = (_pos + free.limit_length(FAST) * SPEED * delta).clamp(Vector2.ZERO, vp.get_visible_rect().size - Vector2.ONE)
+		vp.warp_mouse(_pos)
+
+
+func _snap8(v: Vector2) -> Vector2:
+	var a := snappedf(v.angle(), PI / 4.0)
+	return Vector2(round(cos(a)), round(sin(a)))
+
+
+## Salto con repetición al mantener la dirección.
+func _directional(dir: Vector2, delta: float) -> void:
+	if dir == Vector2.ZERO:
+		_held = Vector2.ZERO
+		return
+	if dir != _held:
+		_held = dir
+		_repeat = REPEAT_FIRST
+		jump(dir)
+		return
+	_repeat -= delta
+	if _repeat <= 0.0:
+		_repeat = REPEAT_NEXT
+		jump(dir)
+
+
+## Lleva el puntero al elemento más cercano en esa dirección. Si el puntero no
+## está sobre ninguno, al más cercano sin más.
+func jump(dir: Vector2) -> void:
 	var vp := get_viewport()
-	if not _active:
-		_pos = vp.get_mouse_position()
-		_active = true
-	var size := vp.get_visible_rect().size
-	_pos = (_pos + v.limit_length(FAST) * SPEED * delta).clamp(Vector2.ZERO, size - Vector2.ONE)
+	var here := vp.get_mouse_position()
+	var view := vp.get_visible_rect()
+	var targets := targets_in(get_tree().root, view)
+	if targets.is_empty():
+		return
+	var on_target := false
+	for t in targets:
+		if t.get_global_rect().has_point(here):
+			on_target = true
+			break
+	var best: Control = null
+	var best_score := INF
+	for t in targets:
+		var d: Vector2 = t.get_global_rect().get_center() - here
+		var score: float
+		if on_target:
+			var along := d.dot(dir.normalized())
+			if along < 6.0 or t.get_global_rect().has_point(here):
+				continue
+			score = along + absf(d.cross(dir.normalized())) * 2.5
+		else:
+			score = d.length()
+		if score < best_score:
+			best_score = score
+			best = t
+	if best == null:
+		return
+	_reveal(best)
+	_free = false
+	_pos = best.get_global_rect().get_center().round()
 	vp.warp_mouse(_pos)
+	if not Session.mobile:
+		Audio.ui("hover")
+
+
+## Si el elemento está dentro de algo que se desplaza (la torre del mapa),
+## se le pide que lo enseñe antes de saltar.
+func _reveal(c: Control) -> void:
+	var n: Node = c.get_parent()
+	while n:
+		if n.has_method("gamepad_reveal"):
+			n.gamepad_reveal(c)
+			return
+		n = n.get_parent()
+
+
+static func _scrollable(c: Node) -> bool:
+	var n := c.get_parent()
+	while n:
+		if n.has_method("gamepad_reveal"):
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Elementos que se pueden señalar: botones, campos, deslizadores y cualquier
+## control que reaccione al ratón (cartas, comodines, destinos...).
+func targets_in(root: Node, view: Rect2) -> Array[Control]:
+	var out: Array[Control] = []
+	_collect(root, view, out)
+	return out
+
+
+func _collect(n: Node, view: Rect2, out: Array[Control]) -> void:
+	if n is CanvasItem and not (n as CanvasItem).visible:
+		return
+	if n is Control and _is_target(n as Control, view):
+		out.append(n)
+	for ch in n.get_children():
+		_collect(ch, view, out)
+
+
+func _is_target(c: Control, view: Rect2) -> bool:
+	if c.mouse_filter != Control.MOUSE_FILTER_STOP or not c.is_visible_in_tree():
+		return false
+	var r := c.get_global_rect()
+	if r.size.x < 6 or r.size.y < 6 or r.get_area() > view.get_area() * 0.5:
+		return false
+	if not view.has_point(r.get_center()) and not _scrollable(c):
+		return false
+	if c.modulate.a < 0.05 or c.get_global_transform().get_scale().x < 0.05:
+		return false
+	if c is BaseButton:
+		return not (c as BaseButton).disabled
+	if c is Range or c is LineEdit or c is TextEdit:
+		return true
+	if c.get_signal_connection_list("gui_input").size() > 0 or c.get_signal_connection_list("mouse_entered").size() > 0:
+		return true
+	var s: Script = c.get_script()
+	while s:
+		for m in s.get_script_method_list():
+			if m["name"] == "_gui_input":
+				return true
+		s = s.get_base_script()
+	return false
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not event.is_echo():
-		_active = false
+		_free = false
 		return
 	if not event is InputEventJoypadButton:
 		return
@@ -53,10 +187,14 @@ func _input(event: InputEvent) -> void:
 	if mouse_button == MOUSE_BUTTON_NONE:
 		return
 	get_viewport().set_input_as_handled()
+	# el clic se inyecta en coordenadas de ventana: con la pantalla escalada,
+	# las del viewport caían en otro sitio y los botones no se pulsaban
+	var vp := get_viewport()
+	var at := vp.get_final_transform() * vp.get_mouse_position()
 	var m := InputEventMouseButton.new()
 	m.button_index = mouse_button
 	m.pressed = event.pressed
-	m.position = get_viewport().get_mouse_position()
-	m.global_position = m.position
-	m.button_mask = MOUSE_BUTTON_MASK_LEFT if mouse_button == MOUSE_BUTTON_LEFT and event.pressed else 0
+	m.position = at
+	m.global_position = at
+	m.button_mask = (MOUSE_BUTTON_MASK_LEFT if mouse_button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT) if event.pressed else 0
 	Input.parse_input_event(m)
