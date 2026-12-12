@@ -127,18 +127,11 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var th: Dictionary = THEMES[kind]
 	var col := Color(th["color"])
-	var dark := Color(th["dark"])
-	# marco
-	draw_rect(Rect2(Vector2.ZERO, SIZE), Palette.INK)
-	for y in range(2, int(SIZE.y) - 2, 2):
-		draw_rect(Rect2(2, y, SIZE.x - 4, 2), dark.lerp(dark.lightened(0.18), float(y) / SIZE.y))
+	# sin marco: solo el dibujo sobre el fondo, con un halo muy suave al señalarlo
+	if _hover:
+		for r in [64.0, 48.0, 32.0]:
+			draw_circle(Vector2(SIZE.x / 2, ART_H / 2), r, Color(col, 0.05))
 	_art(col)
-	draw_rect(Rect2(2, ART_H, SIZE.x - 4, 1), Color(col, 0.5))
-	var border := col if not _hover else col.lightened(0.3)
-	draw_rect(Rect2(1, 1, SIZE.x - 2, SIZE.y - 2), border, false, 2.0)
-	# esquinas
-	for p in [Vector2(4, 4), Vector2(SIZE.x - 8, 4), Vector2(4, SIZE.y - 8), Vector2(SIZE.x - 8, SIZE.y - 8)]:
-		draw_rect(Rect2(p, Vector2(4, 4)), col.lightened(0.4))
 
 
 func _art(col: Color) -> void:
@@ -196,7 +189,9 @@ func _draw_tower(base: Vector2) -> void:
 	var wave := sin(_t * 6.0) * 2.0
 	draw_colored_polygon(PackedVector2Array([Vector2(fx + 1, fy), Vector2(fx + 14, fy + 3 + wave), Vector2(fx + 1, fy + 7)]), Palette.RED)
 	# hierba
-	draw_rect(Rect2(8, base.y, SIZE.x - 16, 3), Color("#4f9a3e"))
+	for i in 4:  # montículo de hierba que se difumina hacia los lados
+		var hw := 30.0 + i * 10.0
+		draw_rect(Rect2(base.x - hw, base.y, hw * 2, 3), Color("#4f9a3e", 1.0 - i * 0.28))
 	for i in 8:  # estrellas
 		var p := Vector2(20 + i * 23 + sin(i * 7.0) * 6, 10 + fmod(i * 13.0, 30.0))
 		if fmod(_t + i * 0.7, 2.0) < 1.3:

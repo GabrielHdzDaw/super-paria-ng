@@ -57,9 +57,7 @@ func _draw() -> void:
 		"left", "right":
 			var s := -1.0 if kind == "left" else 1.0
 			var bob := sin(_t * 4.0) * 1.5 * s
-			var pts := PackedVector2Array([c + Vector2(-6 * s + bob, -10), c + Vector2(7 * s + bob, 0), c + Vector2(-6 * s + bob, 10)])
-			var outline := PackedVector2Array([c + Vector2(-8 * s + bob, -13), c + Vector2(10 * s + bob, 0), c + Vector2(-8 * s + bob, 13)])
-			draw_colored_polygon(outline, ink)
+			var pts := PackedVector2Array([c + Vector2(-7 * s + bob, -12), c + Vector2(8 * s + bob, 0), c + Vector2(-7 * s + bob, 12)])
 			draw_colored_polygon(pts, fill)
 
 
