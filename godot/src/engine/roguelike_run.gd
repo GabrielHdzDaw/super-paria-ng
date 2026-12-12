@@ -39,15 +39,16 @@ enum Phase { HALL, BOARD, PICK_JOKER, PICK_BUFF, EVENT, WON, LOST, MAP, SHOP }
 const BASE_MAP_ROWS := 2
 const MAX_MAP_ROWS := 9
 const NODE_KINDS := ["board", "elite", "event", "shop", "joker", "card", "upgrade", "mystery"]
-const NODE_WEIGHTS := [32, 10, 14, 10, 7, 7, 5, 12]
+## Sin comodines gratis en el mapa: solo salen en la "?" (o se compran).
+const NODE_WEIGHTS := [32, 10, 14, 10, 0, 8, 6, 14]
 ## Comodines a la venta en cada tienda (el primero, raro o mejor).
 const SHOP_JOKERS := 3
 ## En qué puede convertirse la interrogación (los legendarios, poco probables).
-const MYSTERY_KINDS := ["event", "elite", "legend_joker", "legend_buff"]
-const MYSTERY_WEIGHTS := [62, 22, 8, 8]
+const MYSTERY_KINDS := ["event", "elite", "joker", "legend_joker", "legend_buff"]
+const MYSTERY_WEIGHTS := [46, 20, 22, 6, 6]
 ## Los comodines legendarios de la ? suelen venir con edición.
 const LEGEND_EDITION_CHANCE := 75
-const ELITE_CHIPS := 3
+const ELITE_CHIPS := 5
 
 var seed_value: int
 var deck_id := "classic"
@@ -392,9 +393,6 @@ func finish_board() -> Phase:
 		_gen_map()
 		_offer_buffs()
 		phase = Phase.PICK_BUFF
-	elif kind == "elite":
-		_offer_jokers()
-		phase = Phase.PICK_JOKER
 	else:
 		phase = Phase.MAP
 	return phase
@@ -446,13 +444,6 @@ func _gen_map() -> void:
 	for r in map_rows():
 		for d in map[r].size():
 			map[r][d]["kind"] = _pick_kind(mr, r, d)
-		# en el primer ante siempre hay un comodín a mano al empezar
-		if r == 0 and ante == 1 and not endless:
-			var has_joker := false
-			for n in map[0]:
-				has_joker = has_joker or n["kind"] == "joker"
-			if not has_joker:
-				map[0][mr.next_int(map[0].size())]["kind"] = "joker"
 		# combates desde la última tienda, por el camino que menos lleve
 		var row_f: Array = []
 		for d in map[r].size():

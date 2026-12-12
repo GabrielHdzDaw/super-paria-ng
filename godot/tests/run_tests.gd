@@ -302,12 +302,11 @@ func test_run_board_rewards() -> void:
 	# 4 iniciales + 2 mesa + 3 tiempo (66 s) + 3 combo GODLIKE (tope) = 12; interés 1 -> 13
 	eq(run.chips, 13, "fichas tras mesa perfecta")
 	eq(run.carried_time, 66.0 + 10.0, "tiempo arrastrado + bonus del ante")
-	var jcol := -1
-	for c in run.choices():
-		if run.map[0][c]["kind"] == "joker":
-			jcol = c
-	check(jcol >= 0, "en el ante 1 siempre hay un comodín al empezar")
-	check(run.choose_node(jcol), "elige el comodín")
+	for r in run.map.size():
+		for n in run.map[r]:
+			check(n["kind"] != "joker", "no hay comodines gratis en el mapa")
+	run.map[0][0]["kind"] = "joker"  # el que sale de una "?"
+	check(run.choose_node(0), "elige el comodín")
 	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
 	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	run.skip_joker()
@@ -417,7 +416,7 @@ func test_map_nodes() -> void:
 			for m in e.modifiers:
 				ids.append(m.id)
 			check(ids.has(run.elite_extra), "el motor recibe el efecto")
-			eq(run.finish_board(), RoguelikeRun.Phase.PICK_JOKER, "la mesa difícil da comodín")
+			eq(run.finish_board(), RoguelikeRun.Phase.MAP, "la mesa difícil da fichas, no comodín")
 		if k == "shop":
 			check(run.leave_shop(), "salir de la tienda")
 			eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
