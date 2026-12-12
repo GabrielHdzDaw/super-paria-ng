@@ -131,20 +131,51 @@ static func _scrollable(c: Node) -> bool:
 
 
 ## Elementos que se pueden señalar: botones, campos, deslizadores y cualquier
-## control que reaccione al ratón (cartas, comodines, destinos...).
+## control que reaccione al ratón (cartas, comodines, destinos...). Si hay un
+## velo oscuro por encima (pausa, ventanas emergentes), solo cuenta lo que está
+## encima del velo.
 func targets_in(root: Node, view: Rect2) -> Array[Control]:
+	var found: Array = []
+	var veils: Array = []
+	_collect(root, view, 0, found, veils, [0])
+	var top_layer := -1000000
+	var top_idx := -1
+	for v in veils:
+		if v[0] > top_layer or (v[0] == top_layer and v[1] > top_idx):
+			top_layer = v[0]
+			top_idx = v[1]
 	var out: Array[Control] = []
-	_collect(root, view, out)
+	for f in found:
+		if f[1] > top_layer or (f[1] == top_layer and f[2] > top_idx):
+			out.append(f[0])
 	return out
 
 
-func _collect(n: Node, view: Rect2, out: Array[Control]) -> void:
-	if n is CanvasItem and not (n as CanvasItem).visible:
+func _collect(n: Node, view: Rect2, layer: int, found: Array, veils: Array, counter: Array) -> void:
+	if n is CanvasLayer:
+		if not (n as CanvasLayer).visible:
+			return
+		layer = (n as CanvasLayer).layer
+	elif n is CanvasItem and not (n as CanvasItem).visible:
 		return
-	if n is Control and _is_target(n as Control, view):
-		out.append(n)
+	counter[0] += 1
+	if n is Control:
+		var c := n as Control
+		if _is_target(c, view):
+			found.append([c, layer, counter[0]])
+		elif _is_veil(c, view):
+			veils.append([layer, counter[0]])
 	for ch in n.get_children():
-		_collect(ch, view, out)
+		_collect(ch, view, layer, found, veils, counter)
+
+
+## Un velo: rectángulo de color que tapa casi toda la pantalla y para el ratón.
+func _is_veil(c: Control, view: Rect2) -> bool:
+	if not c is ColorRect or c.mouse_filter != Control.MOUSE_FILTER_STOP:
+		return false
+	if (c as ColorRect).color.a < 0.2 or c.modulate.a < 0.2:
+		return false
+	return c.get_global_rect().intersection(view).get_area() >= view.get_area() * 0.8
 
 
 func _is_target(c: Control, view: Rect2) -> bool:
@@ -156,6 +187,9 @@ func _is_target(c: Control, view: Rect2) -> bool:
 	if not view.has_point(r.get_center()) and not _scrollable(c):
 		return false
 	if c.modulate.a < 0.05 or c.get_global_transform().get_scale().x < 0.05:
+		return false
+	# en pausa solo cuenta lo que sigue vivo (la ventana de pausa, no la mesa)
+	if get_tree().paused and not c.can_process():
 		return false
 	if c is BaseButton:
 		return not (c as BaseButton).disabled
