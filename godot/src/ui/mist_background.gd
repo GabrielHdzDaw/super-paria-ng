@@ -2,6 +2,13 @@ class_name MistBackground
 extends Control
 ## Fondo neblinoso de degradados (mist_background.gdshader). `show_look()`
 ## cambia a otro estilo y paleta fundiendo uno encima del otro, sin cortes.
+##
+## Las capas se dibujan en un SubViewport a la mitad de la resolución lógica
+## (el tramado ya iba en "píxeles" de 2x2), así el ruido fbm, que es caro, no
+## se calcula para cada píxel de la pantalla del móvil.
+
+## La niebla se pinta en bloques de SHRINK x SHRINK píxeles del juego.
+const SHRINK := 2
 
 const SHADER: Shader = preload("res://src/ui/mist_background.gdshader")
 
@@ -10,17 +17,24 @@ var _time := 0.0
 var _tween: Tween
 
 
+var _holder := Control.new()
+
+
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(LowRes.wrap(_holder, SHRINK), false, Node.INTERNAL_MODE_FRONT)
 	for i in 2:
 		var r := ColorRect.new()
 		r.set_anchors_preset(Control.PRESET_FULL_RECT)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := ShaderMaterial.new()
 		m.shader = SHADER
+		m.set_shader_parameter("pixel", 1.0)
 		r.material = m
-		add_child(r)
+		_holder.add_child(r)
 		_layers.append(r)
 	_layers[1].visible = false
 	_time = randf() * 50.0
@@ -72,4 +86,4 @@ func _process(delta: float) -> void:
 	for r in _layers:
 		var m := r.material as ShaderMaterial
 		m.set_shader_parameter("time", _time)
-		m.set_shader_parameter("resolution", size)
+		m.set_shader_parameter("resolution", (size / SHRINK).floor())

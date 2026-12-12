@@ -50,6 +50,23 @@ godot --headless --path godot -s res://tests/run_tests.gd
 godot --path godot res://tests/screenshot_tour.tscn
 ```
 
+```bash
+# tiempo por fotograma de varias pantallas simulando un móvil 2400x1080
+SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path godot \
+  --rendering-driver opengl3 --resolution 2400x1080 res://tests/perf_bench.tscn
+```
+
+## Rendimiento en móvil
+
+- Por defecto el móvil usa el escalado **RENDIMIENTO (PIXEL)**: dibuja a la resolución del juego
+  (800x360 en un 20:9) y lo estira, en vez de a la nativa (2400x1080, 9 veces más píxeles).
+  Se puede volver a ALTA RESOLUCION en Opciones > Pantalla.
+- El bloom de móvil (`crt_mobile.gdshader`) lee la pantalla ya desenfocada por la GPU (mipmaps)
+  con 5 muestras, en vez de las 34 del de PC.
+- Los fondos (`BattleBackground`, `MistBackground`) se dibujan en un SubViewport a la resolución
+  del juego (`LowRes`): se ven igual y no dependen de la resolución de la pantalla.
+- Opciones > Pantalla > MOSTRAR FPS enseña los FPS reales en el dispositivo.
+
 El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la misma partida.
 
 ## Modo Run (v0.4)
