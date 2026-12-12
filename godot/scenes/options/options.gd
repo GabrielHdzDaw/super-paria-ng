@@ -1,7 +1,7 @@
 extends Control
 ## Opciones en tres pestañas: sonido, pantalla y juego.
 
-const TABS := ["SONIDO", "PANTALLA", "JUEGO"]
+const TABS := ["SONIDO", "PANTALLA", "VISUAL", "JUEGO"]
 const DISPLAY_MODES := ["windowed", "borderless", "fullscreen"]
 const DISPLAY_NAMES := ["VENTANA", "PANTALLA COMPLETA", "COMPLETA EXCLUSIVA"]
 const SCALING := ["hd", "fill", "pixel"]
@@ -66,7 +66,6 @@ func _show(i: int) -> void:
 		1 when Session.mobile:
 			_bg_cycle()
 			_fps_cycle()
-			_check("FILTRO CRT", "crt")
 		1:
 			var mode_i := maxi(0, DISPLAY_MODES.find(Session.settings["display"]))
 			_cycle("MODO", DISPLAY_NAMES, mode_i, func(n):
@@ -86,20 +85,22 @@ func _show(i: int) -> void:
 			checks.add_theme_constant_override("h_separation", 6)
 			_body.add_child(checks)
 			_check("VSYNC", "vsync", checks)
-			_check("FILTRO CRT", "crt", checks)
 		2:
+			_slider("BLOOM", "bloom")
+			_slider("FILTRO CRT", "crt")
+			_slider("VIBRACION DE PANTALLA", "shake")
+			_slider("DESTELLOS", "flashes")
+			_slider("PARALLAX", "parallax")
+		3:
 			var grid := GridContainer.new()
 			grid.columns = 2
 			grid.add_theme_constant_override("h_separation", 6)
 			grid.add_theme_constant_override("v_separation", 4)
 			_body.add_child(grid)
-			_check("VIBRACION DE PANTALLA", "shake", grid)
-			_check("PARALLAX CON EL RATON", "parallax", grid)
 			if Session.mobile:
 				_check("VIBRACION DEL MOVIL", "vibration", grid)
 			else:
 				_check("CURSOR DE GUANTE", "custom_cursor", grid)
-			_check("DESTELLOS", "flashes", grid)
 			_check("BARAJA DE 4 COLORES", "four_color", grid)
 			_text_cycle()
 			_cycle("IDIOMA", ["ESPAÑOL", "ENGLISH"], 0 if Session.settings["locale"] == "es" else 1, func(n):
@@ -121,7 +122,7 @@ func _slider(label: String, key: String) -> void:
 	s.min_value = 0.0
 	s.max_value = 1.0
 	s.step = 0.1
-	s.value = Session.settings[key]
+	s.value = Session.fx(key) if not key in ["music", "sfx", "voice"] else float(Session.settings[key])
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.value_changed.connect(func(x):

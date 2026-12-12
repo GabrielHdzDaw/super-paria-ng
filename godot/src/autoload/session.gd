@@ -24,8 +24,8 @@ var zen := {}
 ## Móvil o tablet (Android/iOS). SP_MOBILE=1 lo simula en PC para probar.
 static var mobile := OS.has_feature("mobile") or OS.get_environment("SP_MOBILE") == "1"
 
-var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": true, "crt": false, "last_deck": "classic", "last_ascension": 0,
-	"four_color": false, "parallax": true, "flashes": true,
+var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "last_ascension": 0,
+	"four_color": false, "parallax": 1.0, "flashes": 1.0,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
 	"big_text": true, "vibration": true, "bg_motion": "full", "custom_cursor": true,
@@ -239,7 +239,7 @@ func load_settings() -> void:
 	if mobile and not cfg.has_section_key("settings", "max_fps"):
 		settings["max_fps"] = 60  # ahorra batería
 	if mobile and not cfg.has_section_key("settings", "parallax"):
-		settings["parallax"] = false  # el dedo salta de un sitio a otro
+		settings["parallax"] = 0.0  # el dedo salta de un sitio a otro
 	apply_settings()
 
 
@@ -251,6 +251,14 @@ func save_settings() -> void:
 		cfg.set_value("records", k, records[k])
 	cfg.save(SETTINGS_PATH)
 	apply_settings()
+
+
+## Intensidad de un efecto visual de 0 a 1 (los guardados antiguos eran sí/no).
+func fx(key: String) -> float:
+	var v: Variant = settings.get(key, 0.0)
+	if v is bool:
+		return 1.0 if v else 0.0
+	return clampf(float(v), 0.0, 1.0)
 
 
 func apply_settings() -> void:

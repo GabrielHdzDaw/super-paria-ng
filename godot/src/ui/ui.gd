@@ -92,8 +92,10 @@ static func float_text(parent: Node, t: String, pos: Vector2, color := Palette.C
 
 ## Vibración tipo "rumble" sobre la posición del nodo.
 static func shake(node: CanvasItem, strength := 6.0, duration := 0.3) -> void:
-	if not Session.settings.get("shake", true):
+	var amount := Session.fx("shake")
+	if amount <= 0.0:
 		return
+	strength *= amount
 	var base: Vector2 = node.get_meta("shake_base", node.position)
 	node.set_meta("shake_base", base)
 	var tw := node.create_tween()

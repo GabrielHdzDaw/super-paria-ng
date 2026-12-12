@@ -535,9 +535,10 @@ func _punch(node: Control, amount: float) -> void:
 
 
 func _flash(color: Color, alpha: float) -> void:
-	if not Session.settings.get("flashes", true):
+	var k := Session.fx("flashes")
+	if k <= 0.0:
 		return
-	flash.color = Color(color, alpha)
+	flash.color = Color(color, alpha * k)
 	create_tween().tween_property(flash, "color:a", 0.0, 0.14).set_delay(0.05)
 
 

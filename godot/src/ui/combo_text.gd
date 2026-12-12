@@ -168,9 +168,9 @@ func _slam(last: bool) -> void:
 		flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		flash.show_behind_parent = true
 		add_child(flash)
-		if Session.settings.get("flashes", true):
+		if Session.fx("flashes") > 0.0:
 			var ft := flash.create_tween()
-			ft.tween_property(flash, "color:a", 0.35, 0.04)
+			ft.tween_property(flash, "color:a", 0.35 * Session.fx("flashes"), 0.04)
 			ft.tween_property(flash, "color:a", 0.0, 0.3)
 		var scene := get_tree().current_scene
 		if scene is CanvasItem:
