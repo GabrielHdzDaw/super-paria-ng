@@ -1,0 +1,533 @@
+keys,es,en
+COLECCION,COLECCION,COLLECTION
+COMODINES,COMODINES,JOKERS
+CARTAS,CARTAS,CARDS
+MAZOS,MAZOS,DECKS
+MEJORAS,MEJORAS,UPGRADES
+JEFES,JEFES,BOSSES
+LOGROS,LOGROS,ACHIEVEMENTS
+RANKING,RANKING,LEADERBOARD
+HISTORIAL,HISTORIAL,HISTORY
+VOLVER,VOLVER,BACK
+DESBLOQUEADO %d/%d,DESBLOQUEADO %d/%d,UNLOCKED %d/%d
+PASA EL RATON POR ENCIMA,PASA EL RATON POR ENCIMA,HOVER OVER
+DE UNA CARTA PARA VER SUS DETALLES,DE UNA CARTA PARA VER SUS DETALLES,A CARD TO SEE ITS DETAILS
+RUNS GANADAS %d   JEFES %d   MEJOR COMBO x%d   COMBOS %d,RUNS GANADAS %d   JEFES %d   MEJOR COMBO x%d   COMBOS %d,RUNS WON %d   BOSSES %d   BEST COMBO x%d   COMBOS %d
+DIARIA DE HOY,DIARIA DE HOY,TODAY'S DAILY
+ASCENSION %d,ASCENSION %d,ASCENSION %d
+MODO INFINITO,MODO INFINITO,ENDLESS MODE
+LOCAL (SIN STEAM),LOCAL (SIN STEAM),LOCAL (NO STEAM)
+TU,TU,YOU
+LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS FICHAS.,LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS FICHAS.,HAS A BOSS EFFECT. PAYS MANY MORE CHIPS.
+"UN EVENTO, UNA MESA DIFICIL O UN COMODIN. A VECES, ALGO LEGENDARIO.","UN EVENTO, UNA MESA DIFICIL O UN COMODIN. A VECES, ALGO LEGENDARIO.","AN EVENT, A HARD TABLE OR A JOKER. SOMETIMES, SOMETHING LEGENDARY."
+SALTAR  +1 FICHA,SALTAR  +1 FICHA,SKIP  +1 CHIP
+¡Fichas! +6.,¡Fichas! +6.,Chips! +6.
+VISUAL,VISUAL,VISUAL
+BLOOM,BLOOM,BLOOM
+PARALLAX,PARALLAX,PARALLAX
+TUYOS,TUYOS,YOURS
+TU PAIS,TU PAIS,YOUR COUNTRY
+MUNDIAL,MUNDIAL,WORLD
+SIN CONEXION,SIN CONEXION,OFFLINE
+AUN NADA,AUN NADA,NOTHING YET
+TU NOMBRE,TU NOMBRE,YOUR NAME
+TU PUESTO #%d  ·  %d,TU PUESTO #%d  ·  %d,YOUR RANK #%d  ·  %d
+RECORDS,RECORDS,RECORDS
+TORRE %d/%d,TORRE %d/%d,TOWER %d/%d
+TORRE %d · %s,TORRE %d · %s,TOWER %d · %s
+¿QUEMAR %s? · %d FICHAS,¿QUEMAR %s? · %d FICHAS,BURN %s? · %d CHIPS
+TODAVIA NO HAY PUNTUACIONES.,TODAVIA NO HAY PUNTUACIONES.,NO SCORES YET.
+SE HA IDO,SE HA IDO,LEFT
+VERSUS,VERSUS,VERSUS
+VERSUS ONLINE,VERSUS ONLINE,ONLINE VERSUS
+LAS MISMAS CARTAS A LA VEZ. GANA QUIEN MAS PAREJAS HAGA.,LAS MISMAS CARTAS A LA VEZ. GANA QUIEN MAS PAREJAS HAGA.,THE SAME CARDS AT THE SAME TIME. MOST PAIRS WINS.
+CREAR PARTIDA,CREAR PARTIDA,HOST GAME
+IP DEL RIVAL,IP DEL RIVAL,RIVAL'S IP
+UNIRSE,UNIRSE,JOIN
+EMPEZAR,EMPEZAR,START
+EL RIVAL SE HA IDO,EL RIVAL SE HA IDO,YOUR RIVAL LEFT
+NO SE PUDO CONECTAR,NO SE PUDO CONECTAR,COULDN'T CONNECT
+EL RIVAL TIENE OTRA VERSION DEL JUEGO,EL RIVAL TIENE OTRA VERSION DEL JUEGO,YOUR RIVAL HAS ANOTHER VERSION OF THE GAME
+NO SE PUDO CREAR LA PARTIDA (¿PUERTO %d OCUPADO?),NO SE PUDO CREAR LA PARTIDA (¿PUERTO %d OCUPADO?),COULDN'T HOST THE GAME (PORT %d IN USE?)
+ESPERANDO RIVAL… DILE TU IP: %s  ·  PUERTO %d,ESPERANDO RIVAL… DILE TU IP: %s  ·  PUERTO %d,WAITING FOR A RIVAL… TELL THEM YOUR IP: %s  ·  PORT %d
+ESCRIBE LA IP DEL RIVAL,ESCRIBE LA IP DEL RIVAL,TYPE YOUR RIVAL'S IP
+CONECTANDO…,CONECTANDO…,CONNECTING…
+RIVAL: %s. ¡PULSA EMPEZAR!,RIVAL: %s. ¡PULSA EMPEZAR!,RIVAL: %s. PRESS START!
+RIVAL: %s. ESPERANDO A QUE EMPIECE…,RIVAL: %s. ESPERANDO A QUE EMPIECE…,RIVAL: %s. WAITING FOR THE HOST…
+RIVAL,RIVAL,RIVAL
+%s HA TERMINADO,%s HA TERMINADO,%s HAS FINISHED
+SE HA DESCONECTADO,SE HA DESCONECTADO,DISCONNECTED
+HA LIMPIADO LA MESA,HA LIMPIADO LA MESA,CLEARED THE BOARD
+SE LE ACABO EL TIEMPO,SE LE ACABO EL TIEMPO,RAN OUT OF TIME
+"PAREJAS  %d/8
+INTENTOS %d","PAREJAS  %d/8
+INTENTOS %d","PAIRS    %d/8
+TRIES    %d"
+PAREJAS  %d/8,PAREJAS  %d/8,PAIRS    %d/8
+¡GANAS!,¡GANAS!,YOU WIN!
+PIERDES,PIERDES,YOU LOSE
+EMPATE,EMPATE,DRAW
+ESPERANDO AL RIVAL…,ESPERANDO AL RIVAL…,WAITING FOR YOUR RIVAL…
+EL RIVAL SE HA DESCONECTADO,EL RIVAL SE HA DESCONECTADO,YOUR RIVAL DISCONNECTED
+%s QUIERE LA REVANCHA,%s QUIERE LA REVANCHA,%s WANTS A REMATCH
+REVANCHA,REVANCHA,REMATCH
+ESPERANDO…,ESPERANDO…,WAITING…
+PAREJAS %d/8,PAREJAS %d/8,PAIRS %d/8
+LIMPIA · %d s,LIMPIA · %d s,CLEARED · %d s
+SIN TIEMPO,SIN TIEMPO,OUT OF TIME
+JUGANDO…,JUGANDO…,PLAYING…
+Malabarista,Malabarista,Juggler
+Haz un combo de 12 con las cartas del menú principal. Desbloquea la galería,Haz un combo de 12 con las cartas del menú principal. Desbloquea la galería,Make a 12 combo with the main menu cards. Unlocks the gallery
+VENDE UNO PARA HACER HUECO,VENDE UNO PARA HACER HUECO,SELL ONE TO FREE A SLOT
+TODAVIA NINGUNO,TODAVIA NINGUNO,NONE YET
+ALGO PASA EN EL CAMINO. DECIDE BIEN.,ALGO PASA EN EL CAMINO. DECIDE BIEN.,SOMETHING HAPPENS ON THE ROAD. CHOOSE WISELY.
+TORRE %d · MESA %d,TORRE %d · MESA %d,TOWER %d · BOARD %d
+TORRE %d · MESA DIFICIL,TORRE %d · MESA DIFICIL,TOWER %d · HARD BOARD
+AQUI EMPIEZA LA TORRE.,AQUI EMPIEZA LA TORRE.,THE TOWER STARTS HERE.
+CARTA SORPRESA,CARTA SORPRESA,SURPRISE CARD
+"CASI SIEMPRE UN EVENTO O UNA MESA DIFICIL. A VECES, UN COMODIN O UNA MEJORA LEGENDARIOS.","CASI SIEMPRE UN EVENTO O UNA MESA DIFICIL. A VECES, UN COMODIN O UNA MEJORA LEGENDARIOS.",USUALLY AN EVENT OR A HARD BOARD. SOMETIMES A LEGENDARY JOKER OR UPGRADE.
+CLIC PARA IR,CLIC PARA IR,CLICK TO GO
+COMODIN,COMODIN,JOKER
+"COMODINES, CARTAS, EDICIONES Y TIEMPO.","COMODINES, CARTAS, EDICIONES Y TIEMPO.","JOKERS, CARDS, EDITIONS AND TIME."
+ELIGE 1 DE 3 COMODINES GRATIS.,ELIGE 1 DE 3 COMODINES GRATIS.,PICK 1 OF 3 JOKERS FOR FREE.
+ELIGE 1 DE 3 MEJORAS PERMANENTES.,ELIGE 1 DE 3 MEJORAS PERMANENTES.,PICK 1 OF 3 PERMANENT UPGRADES.
+ELIGE TU CAMINO,ELIGE TU CAMINO,CHOOSE YOUR PATH
+INICIO,INICIO,START
+JEFE DE LA TORRE: ,JEFE DE LA TORRE: ,TOWER BOSS: 
+LA ? ERA ,LA ? ERA ,THE ? WAS 
+LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +2 FICHAS.,LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +2 FICHAS.,THE ? HID A TREASURE. OR SKIP AND TAKE +2 CHIPS.
+LA MEJORA ES PERMANENTE,LA MEJORA ES PERMANENTE,THE UPGRADE IS PERMANENT
+LA QUE ELIJAS CUENTA DOBLE.,LA QUE ELIJAS CUENTA DOBLE.,THE ONE YOU PICK COUNTS TWICE.
+LLEVA UN EFECTO DE JEFE. MAS FICHAS Y ELIGES UN COMODIN.,LLEVA UN EFECTO DE JEFE. MAS FICHAS Y ELIGES UN COMODIN.,HAS A BOSS EFFECT. MORE CHIPS AND YOU PICK A JOKER.
+MAZO Y COMODINES,MAZO Y COMODINES,DECK & JOKERS
+MEJORA,MEJORA,UPGRADE
+MESA,MESA,BOARD
+MESA DIFICIL,MESA DIFICIL,HARD BOARD
+MESA DIFICIL SUPERADA. O SALTA Y COBRA +2 FICHAS.,MESA DIFICIL SUPERADA. O SALTA Y COBRA +2 FICHAS.,HARD BOARD CLEARED. OR SKIP AND TAKE +2 CHIPS.
+MESA DIFICIL: ,MESA DIFICIL: ,HARD BOARD: 
+MISTERIO,MISTERIO,MYSTERY
+SALIR DE LA TIENDA,SALIR DE LA TIENDA,LEAVE THE SHOP
+TOCA PARA IR,TOCA PARA IR,TAP TO GO
+TU MAZO Y TUS COMODINES,TU MAZO Y TUS COMODINES,YOUR DECK AND JOKERS
+UN EVENTO,UN EVENTO,AN EVENT
+UNA CARTA ESPECIAL NUEVA O UNA EDICION PARA TU MAZO.,UNA CARTA ESPECIAL NUEVA O UNA EDICION PARA TU MAZO.,A NEW SPECIAL CARD OR AN EDITION FOR YOUR DECK.
+UNA MESA DIFICIL,UNA MESA DIFICIL,A HARD BOARD
+UNA MESA NORMAL. FICHAS AL GANARLA.,UNA MESA NORMAL. FICHAS AL GANARLA.,A NORMAL BOARD. CHIPS WHEN YOU WIN.
+VOLVER AL MAPA,VOLVER AL MAPA,BACK TO THE MAP
+¡CARTA SORPRESA!,¡CARTA SORPRESA!,SURPRISE CARD!
+¡COMODIN LEGENDARIO!,¡COMODIN LEGENDARIO!,LEGENDARY JOKER!
+¡MEJORA LEGENDARIA!,¡MEJORA LEGENDARIA!,LEGENDARY UPGRADE!
+¡UN COMODIN LEGENDARIO!,¡UN COMODIN LEGENDARIO!,A LEGENDARY JOKER!
+¡UNA MEJORA LEGENDARIA!,¡UNA MEJORA LEGENDARIA!,A LEGENDARY UPGRADE!
+CURSOR DE GUANTE,CURSOR DE GUANTE,GLOVE CURSOR
+FONDOS,FONDOS,BACKGROUNDS
+DINAMICOS,DINAMICOS,DYNAMIC
+SUAVES,SUAVES,GENTLE
+QUIETOS,QUIETOS,STILL
+II  PAUSA,II  PAUSA,II  PAUSE
+TOCA UNA CARTA PARA VER QUE HACE,TOCA UNA CARTA PARA VER QUE HACE,TAP A CARD TO SEE WHAT IT DOES
+TOCA UNA CARTA,TOCA UNA CARTA,TAP A CARD
+TOCA UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.,TOCA UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.,TAP A CARD TO BURN IT (%d CHIPS). MINIMUM %d CARDS.
+TOCA OTRA VEZ %s PARA QUEMARLA,TOCA OTRA VEZ %s PARA QUEMARLA,TAP %s AGAIN TO BURN IT
+VIBRACION DEL MOVIL,VIBRACION DEL MOVIL,PHONE VIBRATION
+ALTA RESOLUCION,ALTA RESOLUCION,HIGH RESOLUTION
+COMUN,COMUN,COMMON
+POCO COMUN,POCO COMUN,UNCOMMON
+RARO,RARO,RARE
+LEGENDARIO,LEGENDARIO,LEGENDARY
+LEGENDARIO · SOLO UNO POR RUN,LEGENDARIO · SOLO UNO POR RUN,LEGENDARY · ONLY ONE PER RUN
+SET: ,SET: ,SET: 
+SE VENDE POR %d,SE VENDE POR %d,SELLS FOR %d
+MEJORA PERMANENTE,MEJORA PERMANENTE,PERMANENT UPGRADE
+EDICION PARA UNA CARTA DE TU MAZO,EDICION PARA UNA CARTA DE TU MAZO,EDITION FOR A CARD IN YOUR DECK
+CARTA NUEVA PARA EL MAZO: ,CARTA NUEVA PARA EL MAZO: ,NEW CARD FOR YOUR DECK: 
+CONVIERTE TU ,CONVIERTE TU ,UPGRADES YOUR 
+CARTA NORMAL,CARTA NORMAL,NORMAL CARD
+PASA EL RATON POR UNA CARTA PARA VER QUE HACE,PASA EL RATON POR UNA CARTA PARA VER QUE HACE,HOVER OVER A CARD TO SEE WHAT IT DOES
+VER EDICIONES,VER EDICIONES,SHOW EDITIONS
+VER BARAJA,VER BARAJA,SHOW DECK
+EDICIONES (SHADER),EDICIONES (SHADER),EDITIONS (SHADER)
+PASA EL RATON PARA INCLINARLAS · CLIC: VOLTEAR,PASA EL RATON PARA INCLINARLAS · CLIC: VOLTEAR,HOVER TO TILT THEM · CLICK: FLIP
+NORMAL,NORMAL,NORMAL
+HOLO,HOLO,HOLO
+FANTASMA,FANTASMA,GHOST
+MARCADA,MARCADA,MARKED
+DORADO,DORADO,GOLD
+CARTAS: HOLO +1000 AL EMPAREJARLA · FANTASMA NO ROMPE EL COMBO · MARCADA ENSEÑA SU VALOR BOCA ABAJO,CARTAS: HOLO +1000 AL EMPAREJARLA · FANTASMA NO ROMPE EL COMBO · MARCADA ENSEÑA SU VALOR BOCA ABAJO,CARDS: HOLO +1000 WHEN MATCHED · GHOST DOESN'T BREAK THE COMBO · MARKED SHOWS ITS VALUE FACE DOWN
+EDICION ,EDICION ,EDITION 
+Dorado,Dorado,Gold
++1000 puntos por cada combo de 3 o más,+1000 puntos por cada combo de 3 o más,+1000 points for every combo of 3 or more
++4 s al empezar cada mesa,+4 s al empezar cada mesa,+4 s at the start of each board
++2 fichas por mesa superada y se vende por 3 más,+2 fichas por mesa superada y se vende por 3 más,+2 chips per cleared board and sells for 3 more
+Comodín dorado,Comodín dorado,Gold joker
+SONIDO,SONIDO,SOUND
+PANTALLA,PANTALLA,DISPLAY
+JUEGO,JUEGO,GAME
+MODO,MODO,MODE
+VENTANA,VENTANA,WINDOWED
+COMPLETA EXCLUSIVA,COMPLETA EXCLUSIVA,EXCLUSIVE FULLSCREEN
+TAMAÑO DE VENTANA,TAMAÑO DE VENTANA,WINDOW SIZE
+ESCALADO,ESCALADO,SCALING
+PIXEL PERFECTO,PIXEL PERFECTO,PIXEL PERFECT
+RELLENAR,RELLENAR,STRETCH
+VSYNC,VSYNC,VSYNC
+SI,SI,ON
+NO,NO,OFF
+LIMITE DE FPS,LIMITE DE FPS,FPS LIMIT
+SIN LIMITE,SIN LIMITE,UNLIMITED
+TAMAÑO DEL TEXTO,TAMAÑO DEL TEXTO,TEXT SIZE
+GRANDE,GRANDE,LARGE
+PEQUEÑO (PIXEL),PEQUEÑO (PIXEL),SMALL (PIXEL)
+IDIOMA,IDIOMA,LANGUAGE
+ESPAÑOL,ESPAÑOL,ESPAÑOL
+ENGLISH,ENGLISH,ENGLISH
+CONSEGUIDO,CONSEGUIDO,UNLOCKED
+MEJORAS:,MEJORAS:,UPGRADES:
+PRESENTA,PRESENTA,PRESENTS
+TORRE %d · MESA %d/%d,TORRE %d · MESA %d/%d,TOWER %d · BOARD %d/%d
+JEFE DERROTADO!,JEFE DERROTADO!,BOSS DEFEATED!
+MESA SUPERADA!,MESA SUPERADA!,BOARD CLEARED!
+FICHAS,FICHAS,CHIPS
+PUNTUACION DE LA RUN,PUNTUACION DE LA RUN,RUN SCORE
+Bonus,Bonus,Bonus
+Tiempo final,Tiempo final,Final time
+ENCUENTRA LAS PAREJAS. VENCE AL RELOJ.,ENCUENTRA LAS PAREJAS. VENCE AL RELOJ.,FIND THE PAIRS. BEAT THE CLOCK.
+CLIC: VOLTEAR · DERECHO: MENU,CLIC: VOLTEAR · DERECHO: MENU,CLICK: FLIP · RIGHT: MENU
+CARGANDO...,CARGANDO...,LOADING...
+TODAVIA NO HAY PUNTUACIONES. SOLO CUENTAN LAS RUNS VERIFICADAS.,TODAVIA NO HAY PUNTUACIONES. SOLO CUENTAN LAS RUNS VERIFICADAS.,NO SCORES YET. ONLY VERIFIED RUNS COUNT.
+TODAVIA NO HAS TERMINADO NINGUNA RUN.,TODAVIA NO HAS TERMINADO NINGUNA RUN.,YOU HAVEN'T FINISHED A RUN YET.
+ASCENSION MAXIMA A%d   ·   MEJOR TORRE INFINITA %d,ASCENSION MAXIMA A%d   ·   MEJOR TORRE INFINITA %d,MAX ASCENSION A%d   ·   BEST ENDLESS TOWER %d
+INFINITO A%d,INFINITO A%d,ENDLESS A%d
+DIARIA ,DIARIA ,DAILY 
+%d PTS,%d PTS,%d PTS
+%d MESAS,%d MESAS,%d BOARDS
+GANADA,GANADA,WON
+PERDIDA,PERDIDA,LOST
+REPETIR,REPETIR,REPLAY
+"Semilla %d
+Comodines: %s","Semilla %d
+Comodines: %s","Seed %d
+Jokers: %s"
+ninguno,ninguno,none
+  (LEGENDARIO: SOLO UNO POR RUN),  (LEGENDARIO: SOLO UNO POR RUN),  (LEGENDARY: ONE PER RUN)
+  (ETIQUETA %s),  (ETIQUETA %s),  (TAG %s)
+DESBLOQUEADO: ,DESBLOQUEADO: ,UNLOCKED: 
+DISPONIBLE DESDE EL PRINCIPIO,DISPONIBLE DESDE EL PRINCIPIO,AVAILABLE FROM THE START
+DESBLOQUEADO!,DESBLOQUEADO!,UNLOCKED!
+COMODIN ,COMODIN ,JOKER 
+MAZO ,MAZO ,DECK 
+CARTA ,CARTA ,CARD 
+BLOQUEADO,BLOQUEADO,LOCKED
+ETIQUETA: ,ETIQUETA: ,TAG: 
+LOGRO: ,LOGRO: ,ACHIEVEMENT: 
+LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.,LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.,FLIP TWO CARDS. IF THEY MATCH (SAME VALUE AND SUIT) THEY'RE A PAIR AND STAY FACE UP.
+PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.,PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.,PAIR! EACH ONE ADDS +2 S TO THE CLOCK. CHAIN PAIRS WITHOUT MISSING TO BUILD COMBOS.
+FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.,FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.,MISS: THEY FLIP BACK AND YOU LOSE TIME. REMEMBER WHERE THEY WERE: THAT'S THE WHOLE GAME.
+"COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS FICHAS.","COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS FICHAS.","COMBO! THE LONGER IT IS, THE MORE POINTS. CLOSING IT ALSO EARNS CHIPS."
+MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.,MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.,BOARD CLEARED. SPEND YOUR CHIPS ON JOKERS AND CARDS IN THE SHOP.
+(NINGUNO),(NINGUNO),(NONE)
+CLIC DERECHO: PAUSA,CLIC DERECHO: PAUSA,RIGHT CLICK: PAUSE
+JEFE: ,JEFE: ,BOSS: 
+Y ADEMAS: ,Y ADEMAS: ,AND ALSO: 
+COMBO,COMBO,COMBO
+PUNTOS,PUNTOS,SCORE
+CONGELADO %ds,CONGELADO %ds,FROZEN %ds
+TUTORIAL %d/5,TUTORIAL %d/5,TUTORIAL %d/5
+"PAREJAS  %d/8
+INTENTOS %d
+PRECISION %d%%","PAREJAS  %d/8
+INTENTOS %d
+PRECISION %d%%","PAIRS    %d/8
+TRIES    %d
+ACCURACY %d%%"
+ZEN · MESA %d,ZEN · MESA %d,ZEN · BOARD %d
+"PAREJAS  %d
+MESAS    %d","PAREJAS  %d
+MESAS    %d","PAIRS    %d
+BOARDS   %d"
+TORRE %d · MESA %d/2,TORRE %d · MESA %d/2,TOWER %d · BOARD %d/2
+¡LIMPIO!,¡LIMPIO!,FLAWLESS!
+MESA %d,MESA %d,BOARD %d
+PAUSA,PAUSA,PAUSED
+CONTINUAR,CONTINUAR,RESUME
+MENU,MENU,MENU
+MENU PRINCIPAL,MENU PRINCIPAL,MAIN MENU
+TERMINAR,TERMINAR,FINISH
+CONTINUAR RUN,CONTINUAR RUN,CONTINUE RUN
+RECORD ARCADE %d  ·  RUN %d,RECORD ARCADE %d  ·  RUN %d,BEST ARCADE %d  ·  RUN %d
+OPCIONES,OPCIONES,OPTIONS
+MUSICA,MUSICA,MUSIC
+EFECTOS,EFECTOS,SFX
+VOCES,VOCES,VOICES
+PANTALLA COMPLETA,PANTALLA COMPLETA,FULLSCREEN
+VIBRACION DE PANTALLA,VIBRACION DE PANTALLA,SCREEN SHAKE
+FILTRO CRT,FILTRO CRT,CRT FILTER
+PARALLAX CON EL RATON,PARALLAX CON EL RATON,MOUSE PARALLAX
+DESTELLOS,DESTELLOS,FLASHES
+BARAJA DE 4 COLORES,BARAJA DE 4 COLORES,4-COLOR DECK
+"ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.","ACCESIBILIDAD: SIN PARALLAX, SIN DESTELLOS Y ♦ AZUL / ♣ VERDE.","ACCESSIBILITY: NO PARALLAX, NO FLASHES AND BLUE ♦ / GREEN ♣."
+REPETIR TUTORIAL,REPETIR TUTORIAL,REPLAY TUTORIAL
+EL TUTORIAL SALDRA EN TU PROXIMA RUN,EL TUTORIAL SALDRA EN TU PROXIMA RUN,THE TUTORIAL WILL SHOW IN YOUR NEXT RUN
+IDIOMA: ESPAÑOL,IDIOMA: ESPAÑOL,LANGUAGE: ENGLISH
+SALIR,SALIR,QUIT
+GALERIA,GALERIA,GALLERY
+ARTE,ARTE,ART
+EVENTO,EVENTO,EVENT
+FICHAS %d   TIEMPO %d s   COMODINES %d/%d,FICHAS %d   TIEMPO %d s   COMODINES %d/%d,CHIPS %d   TIME %d s   JOKERS %d/%d
+TORRE %d · INFINITO,TORRE %d · INFINITO,TOWER %d · ENDLESS
+MESA %d/%d,MESA %d/%d,BOARD %d/%d
+DIARIA,DIARIA,DAILY
+PROXIMA: JEFE ,PROXIMA: JEFE ,NEXT: BOSS 
+PROXIMA: MESA %d DE LA TORRE %d,PROXIMA: MESA %d DE LA TORRE %d,NEXT: BOARD %d OF TOWER %d
+   JEFE DEL ANTE: ,   JEFE DEL ANTE: ,   ANTE BOSS: 
+ULTIMA MESA,ULTIMA MESA,LAST BOARD
+TOTAL      +%d,TOTAL      +%d,TOTAL      +%d
+MAZO %s: %d,MAZO %s: %d,DECK %s: %d
+COMODINES: %d/%d,COMODINES: %d/%d,JOKERS: %d/%d
+PUNTOS: %d,PUNTOS: %d,SCORE: %d
+SET %s %d/%d,SET %s %d/%d,SET %s %d/%d
+TIENDA,TIENDA,SHOP
+MAZO,MAZO,DECK
+LUCHAR CONTRA EL JEFE,LUCHAR CONTRA EL JEFE,FIGHT THE BOSS
+JUGAR MESA %d,JUGAR MESA %d,PLAY BOARD %d
+NUEVA ,NUEVA ,NEW 
+MEJORA ,MEJORA ,UPGRADE 
+DESCUENTO -%d%%,DESCUENTO -%d%%,DISCOUNT -%d%%
+Sin huecos de comodín,Sin huecos de comodín,No joker slots left
+VENDIDO,VENDIDO,SOLD
+CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.,CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.,CLICK A CARD TO BURN IT (%d CHIPS). MINIMUM %d CARDS.
+CLIC OTRA VEZ EN %s PARA QUEMARLA,CLIC OTRA VEZ EN %s PARA QUEMARLA,CLICK %s AGAIN TO BURN IT
+TUS COMODINES (%d/%d),TUS COMODINES (%d/%d),YOUR JOKERS (%d/%d)
+VENDER +%d,VENDER +%d,SELL +%d
+TODAVIA NINGUNO. COMPRALOS EN LA TIENDA.,TODAVIA NINGUNO. COMPRALOS EN LA TIENDA.,NONE YET. BUY THEM IN THE SHOP.
+SETS (%d DE LA MISMA ETIQUETA): ,SETS (%d DE LA MISMA ETIQUETA): ,SETS (%d OF THE SAME TAG): 
+NINGUNO ACTIVO,NINGUNO ACTIVO,NONE ACTIVE
+SE CONSIGUEN AL DERROTAR A UN JEFE.,SE CONSIGUEN AL DERROTAR A UN JEFE.,EARNED BY DEFEATING A BOSS.
+ELIGE UNA MEJORA,ELIGE UNA MEJORA,PICK AN UPGRADE
+ELIGE UN COMODIN,ELIGE UN COMODIN,PICK A JOKER
+JEFE DERROTADO: LA MEJORA ES PERMANENTE,JEFE DERROTADO: LA MEJORA ES PERMANENTE,BOSS DEFEATED: THE UPGRADE IS PERMANENT
+GRATIS. O SALTA Y COBRA +2 FICHAS.,GRATIS. O SALTA Y COBRA +2 FICHAS.,FREE. OR SKIP AND TAKE +2 CHIPS.
+NO TE QUEDAN HUECOS DE COMODIN,NO TE QUEDAN HUECOS DE COMODIN,NO JOKER SLOTS LEFT
+SALTAR  +2 FICHAS,SALTAR  +2 FICHAS,SKIP  +2 CHIPS
+ELEGIR,ELEGIR,PICK
+LEGENDARIO · SOLO UNO,LEGENDARIO · SOLO UNO,LEGENDARY · ONE ONLY
+ELIGE TU MAZO,ELIGE TU MAZO,PICK YOUR DECK
+ELEGIDO,ELEGIDO,SELECTED
+ASCENSION,ASCENSION,ASCENSION
+MAXIMO DESBLOQUEADO: A%d,MAXIMO DESBLOQUEADO: A%d,HIGHEST UNLOCKED: A%d
+  (Y LAS ANTERIORES),  (Y LAS ANTERIORES),  (AND ALL BEFORE)
+DIARIA %s · MAZO %s · A%d,DIARIA %s · MAZO %s · A%d,DAILY %s · DECK %s · A%d
+SOLO EN EL JUEGO COMPLETO,SOLO EN EL JUEGO COMPLETO,FULL GAME ONLY
+HOY: %s,HOY: %s,TODAY: %s
+ PTS, PTS, PTS
+SIN TERMINAR,SIN TERMINAR,UNFINISHED
+JUGAR DIARIA,JUGAR DIARIA,PLAY DAILY
+EMPEZAR RUN,EMPEZAR RUN,START RUN
+PUNTUACION,PUNTUACION,SCORE
+RUN GANADA!,RUN GANADA!,RUN WON!
+FIN DEL INFINITO,FIN DEL INFINITO,ENDLESS OVER
+RUN PERDIDA,RUN PERDIDA,RUN LOST
+FIN DE LA DEMO!,FIN DE LA DEMO!,END OF DEMO!
+SESION ZEN,SESION ZEN,ZEN SESSION
+LISTA DE DESEADOS,LISTA DE DESEADOS,WISHLIST
+REINTENTAR,REINTENTAR,RETRY
+OTRA SESION,OTRA SESION,ANOTHER SESSION
+"Gracias por jugar. El juego completo tiene 5 torres, Ascension, diaria y modo infinito.","Gracias por jugar. El juego completo tiene 5 torres, Ascension, diaria y modo infinito.","Thanks for playing. The full game has 5 towers, Ascension, daily runs and endless mode."
+Sigue jugando torres cada vez más altas hasta perder,Sigue jugando torres cada vez más altas hasta perder,Keep playing ever taller towers until you fall
+NUEVA RUN,NUEVA RUN,NEW RUN
+TIEMPO %d x 1000,TIEMPO %d x 1000,TIME %d x 1000
+TORRE ALCANZADA,TORRE ALCANZADA,TOWER REACHED
+MESAS,MESAS,BOARDS
+PAREJAS,PAREJAS,PAIRS
+PRECISION,PRECISION,ACCURACY
+MEJOR COMBO,MEJOR COMBO,BEST COMBO
+SEMILLA,SEMILLA,SEED
+RECORD,RECORD,BEST
+NUEVO RECORD!,NUEVO RECORD!,NEW RECORD!
+DESBLOQUEADA,DESBLOQUEADA,UNLOCKED
+Parejas de ♥: +3 s,Parejas de ♥: +3 s,♥ pairs: +3 s
+Parejas J/Q/K: +3 s,Parejas J/Q/K: +3 s,J/Q/K pairs: +3 s
+Parejas A–5: +2 s,Parejas A–5: +2 s,A–5 pairs: +2 s
+Parejas de ♦: +1 ficha,Parejas de ♦: +1 ficha,♦ pairs: +1 chip
++1 s por pareja con combo ≥ 3,+1 s por pareja con combo ≥ 3,+1 s per pair at combo ≥ 3
++10 s al empezar cada mesa,+10 s al empezar cada mesa,+10 s at the start of each board
+1 de cada 2 fallos no resta tiempo,1 de cada 2 fallos no resta tiempo,1 in 2 misses cost no time
++1 ficha por combo cerrado,+1 ficha por combo cerrado,+1 chip per closed combo
+El primer fallo de cada mesa no rompe el combo,El primer fallo de cada mesa no rompe el combo,The first miss each board doesn't break your combo
+Cada 3 parejas enseña dos cartas tapadas,Cada 3 parejas enseña dos cartas tapadas,"Every 3 pairs, reveals two hidden cards"
+"Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1.5, but each board starts at −8 s"
+Tope de interés +2,Tope de interés +2,Interest cap +2
+Tienda un 25 % más barata,Tienda un 25 % más barata,Shop 25% cheaper
+"Una vez por run, al agotarse el tiempo, +15 s","Una vez por run, al agotarse el tiempo, +15 s","Once per run, when time runs out, +15 s"
+Parejas de ♣: +2 s y +1 ficha,Parejas de ♣: +2 s y +1 ficha,♣ pairs: +2 s and +1 chip
+"Parejas de 7: 1 de cada 2 veces, +7 s","Parejas de 7: 1 de cada 2 veces, +7 s","7 pairs: 1 in 2 times, +7 s"
+Parejas de ♠: +2 s y +1 ficha,Parejas de ♠: +2 s y +1 ficha,♠ pairs: +2 s and +1 chip
+Al cerrar un combo CRAZY o mayor: +4 s,Al cerrar un combo CRAZY o mayor: +4 s,Closing a CRAZY combo or better: +4 s
+Al empezar cada mesa enseña 4 cartas,Al empezar cada mesa enseña 4 cartas,Reveals 4 cards at the start of each board
+El primer fallo de cada mesa no resta tiempo,El primer fallo de cada mesa no resta tiempo,The first miss each board costs no time
+Vender un comodín devuelve su precio entero,Vender un comodín devuelve su precio entero,Selling a joker refunds its full price
+Cartas de la tienda a mitad de precio,Cartas de la tienda a mitad de precio,Shop cards at half price
+"Combos ×(1 + 0,1 por mesa ganada en la run)","Combos ×(1 + 0,1 por mesa ganada en la run)",Combos ×(1 + 0.1 per board won this run)
++8 fichas al derrotar a un jefe,+8 fichas al derrotar a un jefe,+8 chips when you defeat a boss
+Las cartas Gold dan además +3 s,Las cartas Gold dan además +3 s,Gold cards also give +3 s
+La vista previa dura 1 s más,La vista previa dura 1 s más,The preview lasts 1 s longer
+"Tras un fallo, 1 de cada 2 veces enseña una carta tapada","Tras un fallo, 1 de cada 2 veces enseña una carta tapada","After a miss, 1 in 2 times it reveals a face-down card"
+Las cartas especiales activan su efecto dos veces,Las cartas especiales activan su efecto dos veces,Special cards trigger their effect twice
+"El combo no tiene tope: tras GODLIKE cada pareja vale ×1,25","El combo no tiene tope: tras GODLIKE cada pareja vale ×1,25",No combo cap: past GODLIKE each pair is worth ×1.25
+Las cartas que ya has visto llevan una marca en el dorso,Las cartas que ya has visto llevan una marca en el dorso,Cards you've already seen get a mark on their back
+Tiempo,Tiempo,Time
+Oro,Oro,Gold
+Combo,Combo,Combo
+Vista,Vista,Sight
+Guardia,Guardia,Guard
+Leyenda,Leyenda,Legend
++5 s al empezar cada mesa,+5 s al empezar cada mesa,+5 s at the start of each board
++3 fichas por mesa superada,+3 fichas por mesa superada,+3 chips per board cleared
+"Combos ×1,25","Combos ×1,25",Combos ×1.25
+Vista previa +1 s,Vista previa +1 s,Preview +1 s
+Los fallos cuestan 1 s menos,Los fallos cuestan 1 s menos,Misses cost 1 s less
+Clásico,Clásico,Classic
+♥ y ♠. Sin trucos.,♥ y ♠. Sin trucos.,♥ and ♠. No tricks.
+Ciego,Ciego,Blind
+"Sin vista previa, pero los combos valen ×1,5","Sin vista previa, pero los combos valen ×1,5","No preview, but combos are worth ×1.5"
+Avaro,Avaro,Miser
++10 fichas al empezar; la tienda ofrece una carta menos,+10 fichas al empezar; la tienda ofrece una carta menos,+10 chips to start; the shop offers one card less
+Arcano,Arcano,Arcane
+Empieza con 4 cartas especiales; −10 s iniciales,Empieza con 4 cartas especiales; −10 s iniciales,Starts with 4 special cards; −10 s at the start
+Run normal,Run normal,Normal run
+Empiezas con 2 fichas menos,Empiezas con 2 fichas menos,Start with 2 fewer chips
+La tienda es un 20 % más cara,La tienda es un 20 % más cara,The shop is 20% more expensive
+Los fallos cuestan 1 s más,Los fallos cuestan 1 s más,Misses cost 1 s more
+El bonus de tiempo de cada torre se reduce a la mitad,El bonus de tiempo de cada torre se reduce a la mitad,Each tower's time bonus is halved
+Cada jefe tiene un segundo efecto,Cada jefe tiene un segundo efecto,Every boss has a second effect
+Tope de interés −1,Tope de interés −1,Interest cap −1
+"Las parejas dan 1,5 s en vez de 2","Las parejas dan 1,5 s en vez de 2",Pairs give 1.5 s instead of 2
+Empiezas con 40 s,Empiezas con 40 s,Start with 40 s
+Holo,Holo,Holo
++1000 puntos al emparejarla,+1000 puntos al emparejarla,+1000 points when matched
+Fantasma,Fantasma,Ghost
+Fallar con ella no rompe el combo ni resta tiempo,Fallar con ella no rompe el combo ni resta tiempo,Missing with it doesn't break your combo or cost time
+Marcada,Marcada,Marked
+Su dorso enseña el valor: siempre sabes dónde está,Su dorso enseña el valor: siempre sabes dónde está,Its back shows its value: you always know where it is
++1 hueco de comodín,+1 hueco de comodín,+1 joker slot
+Cada mesa empieza con +8 s,Cada mesa empieza con +8 s,Each board starts with +8 s
+Los fallos cuestan 1 s menos ,Los fallos cuestan 1 s menos ,Misses cost 1 s less
++3 fichas por mesa,+3 fichas por mesa,+3 chips per board
+Tienda un 20 % más barata,Tienda un 20 % más barata,Shop 20% cheaper
+Tope de interés +3,Tope de interés +3,Interest cap +3
+Cada 8 s intercambia dos cartas tapadas,Cada 8 s intercambia dos cartas tapadas,"Every 8 s, swaps two hidden cards"
+"El tiempo corre 1,5×","El tiempo corre 1,5×",Time runs 1.5× faster
+Sin vista previa; los fallos se ven solo 300 ms,Sin vista previa; los fallos se ven solo 300 ms,No preview; misses show for only 300 ms
+Pareja = mismo valor y color opuesto (7♥ + 7♠),Pareja = mismo valor y color opuesto (7♥ + 7♠),"Pair = same value, opposite color (7♥ + 7♠)"
+Tras cada fallo el tablero se refleja,Tras cada fallo el tablero se refleja,After each miss the board is mirrored
+Sin palos: solo ves el valor,Sin palos: solo ves el valor,No suits: you only see the value
+Las parejas no dan tiempo,Las parejas no dan tiempo,Pairs give no time
+Tras cada pareja intercambia dos cartas tapadas,Tras cada pareja intercambia dos cartas tapadas,"After each pair, swaps two hidden cards"
+Los fallos cuestan el doble de tiempo,Los fallos cuestan el doble de tiempo,Misses cost double time
+El mercader,El mercader,The merchant
+Un hombre con un abrigo lleno de bolsillos te ofrece algo raro.,Un hombre con un abrigo lleno de bolsillos te ofrece algo raro.,A man in a coat full of pockets offers you something rare.
+Pagar 8 s,Pagar 8 s,Pay 8 s
+Comodín raro al azar,Comodín raro al azar,Random rare joker
+Seguir,Seguir,Move on
+No pasa nada,No pasa nada,Nothing happens
+Cofre cerrado,Cofre cerrado,Locked chest
+Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,A chest with a rusty lock. Something inside is ticking.
+Abrirlo,Abrirlo,Open it
+50 %: +6 fichas. 50 %: −8 s,50 %: +6 fichas. 50 %: −8 s,50%: +6 chips. 50%: −8 s
+Dejarlo,Dejarlo,Leave it
+Altar de cristal,Altar de cristal,Crystal altar
+Un altar que refleja las cartas en mil colores.,Un altar que refleja las cartas en mil colores.,An altar that reflects cards in a thousand colors.
+Ofrecer 4 fichas,Ofrecer 4 fichas,Offer 4 chips
+Una carta del mazo se vuelve Holo,Una carta del mazo se vuelve Holo,A card in your deck turns Holo
+Rezar,Rezar,Pray
+Fuente de los deseos,Fuente de los deseos,Wishing well
+El agua devuelve el reflejo de una carta que aún no has visto.,El agua devuelve el reflejo de una carta que aún no has visto.,The water reflects a card you haven't seen yet.
+Lanzar 3 fichas,Lanzar 3 fichas,Toss 3 chips
+Una carta del mazo se vuelve Marcada,Una carta del mazo se vuelve Marcada,A card in your deck turns Marked
+Beber,Beber,Drink
+El ratero,El ratero,The pickpocket
+Alguien te corta el paso con una sonrisa y una navaja de cartón.,Alguien te corta el paso con una sonrisa y una navaja de cartón.,Someone blocks your way with a grin and a cardboard knife.
+Pagar 5 fichas,Pagar 5 fichas,Pay 5 chips
+Te deja en paz,Te deja en paz,They leave you alone
+No pagar,No pagar,Don't pay
+Se lleva un comodín al azar,Se lleva un comodín al azar,They take a random joker
+Espíritu errante,Espíritu errante,Wandering spirit
+Un fantasma amable quiere viajar dentro de una de tus cartas.,Un fantasma amable quiere viajar dentro de una de tus cartas.,A friendly ghost wants to ride inside one of your cards.
+Acogerlo,Acogerlo,Take it in
+Una carta se vuelve Fantasma; −4 s,Una carta se vuelve Fantasma; −4 s,A card turns Ghost; −4 s
+Espantarlo,Espantarlo,Shoo it away
+El tahúr,El tahúr,The cardsharp
+"Doble o nada, dice, barajando con una sola mano.","Doble o nada, dice, barajando con una sola mano.","Double or nothing, he says, shuffling one-handed."
+Apostarlo todo,Apostarlo todo,Bet it all
+50 %: dobla tus fichas. 50 %: pierdes la mitad,50 %: dobla tus fichas. 50 %: pierdes la mitad,50%: double your chips. 50%: lose half
+No apostar,No apostar,Don't bet
++3 fichas al emparejarla,+3 fichas al emparejarla,+3 chips when matched
++8 s; después se rompe y sale del mazo,+8 s; después se rompe y sale del mazo,+8 s; then it breaks and leaves the deck
++4 s cada vez,+4 s cada vez,+4 s every time
+Enseña un momento las cartas tapadas vecinas,Enseña un momento las cartas tapadas vecinas,Briefly reveals the hidden cards next to it
+Su pareja suma +1 extra al combo,Su pareja suma +1 extra al combo,Its pair adds +1 extra to the combo
+1 de cada 3 veces: +5 fichas,1 de cada 3 veces: +5 fichas,1 time in 3: +5 chips
+Congela el reloj 5 s,Congela el reloj 5 s,Freezes the clock for 5 s
+Haz un combo SEER (7 parejas seguidas),Haz un combo SEER (7 parejas seguidas),Make a SEER combo (7 pairs in a row)
+Limpia una mesa sin fallar,Limpia una mesa sin fallar,Clear a board without missing
+Cierra 25 combos,Cierra 25 combos,Close 25 combos
+Derrota a The Fog,Derrota a The Fog,Defeat The Fog
+Pierde una run,Pierde una run,Lose a run
+Vende 3 comodines,Vende 3 comodines,Sell 3 jokers
+Compra 10 cartas en la tienda,Compra 10 cartas en la tienda,Buy 10 cards in the shop
+Gana una run,Gana una run,Win a run
+Derrota a 5 jefes,Derrota a 5 jefes,Defeat 5 bosses
+Empareja 10 cartas Gold,Empareja 10 cartas Gold,Match 10 Gold cards
+Haz un combo GODLIKE (8 seguidas),Haz un combo GODLIKE (8 seguidas),Make a GODLIKE combo (8 in a row)
+Gana 150 fichas en total,Gana 150 fichas en total,Earn 150 chips in total
+Derrota a Broken Clock,Derrota a Broken Clock,Defeat Broken Clock
+Vive 5 eventos,Vive 5 eventos,Live through 5 events
+Haz un combo INSANE (6 seguidas),Haz un combo INSANE (6 seguidas),Make an INSANE combo (6 in a row)
+Gana 300 fichas en total,Gana 300 fichas en total,Earn 300 chips in total
+Compra 15 cartas en la tienda,Compra 15 cartas en la tienda,Buy 15 cards in the shop
+Primera victoria,Primera victoria,First win
+Ascendido,Ascendido,Ascended
+Gana una run en Ascensión 1,Gana una run en Ascensión 1,Win a run on Ascension 1
+A medio camino,A medio camino,Halfway up
+Gana una run en Ascensión 4,Gana una run en Ascensión 4,Win a run on Ascension 4
+La cumbre,La cumbre,The summit
+Gana una run en Ascensión 8,Gana una run en Ascensión 8,Win a run on Ascension 8
+Haz un combo de 8 parejas,Haz un combo de 8 parejas,Make an 8-pair combo
+Más allá,Más allá,Beyond
+Haz un combo de 12 parejas,Haz un combo de 12 parejas,Make a 12-pair combo
+Sin un rasguño,Sin un rasguño,Not a scratch
+Memoria perfecta,Memoria perfecta,Perfect memory
+Gana una run sin fallar ni una vez,Gana una run sin fallar ni una vez,Win a run without a single miss
+Cazajefes,Cazajefes,Boss hunter
+Derrota a 25 jefes,Derrota a 25 jefes,Defeat 25 bosses
+Galería de villanos,Galería de villanos,Rogues' gallery
+Derrota a cada jefe al menos una vez,Derrota a cada jefe al menos una vez,Defeat every boss at least once
+Coleccionista,Coleccionista,Collector
+Desbloquéalo todo,Desbloquéalo todo,Unlock everything
+Sin final,Sin final,No end
+Llega a la torre 6 en el modo infinito,Llega a la torre 6 en el modo infinito,Reach tower 6 in endless mode
+Rutina,Rutina,Routine
+Termina 7 runs diarias,Termina 7 runs diarias,Finish 7 daily runs
+Trotamundos,Trotamundos,Globetrotter
+Vive 20 eventos,Vive 20 eventos,Live through 20 events
+Magnate,Magnate,Tycoon
+Gana 1000 fichas en total,Gana 1000 fichas en total,Earn 1000 chips in total
+Mesa superada,Mesa superada,Board cleared
+Jefe derrotado,Jefe derrotado,Boss defeated
+Tiempo sobrante,Tiempo sobrante,Time left
+Combos,Combos,Combos
+Set Oro,Set Oro,Gold set
+Interés,Interés,Interest
+No pasa nada.,No pasa nada.,Nothing happens.
+Te llevas %s.,Te llevas %s.,You get %s.
+¡Fichas! +10.,¡Fichas! +10.,Chips! +10.
+¡Era una bomba! −8 s.,¡Era una bomba! −8 s.,It was a bomb! −8 s.
++5 s.,+5 s.,+5 s.
++6 s.,+6 s.,+6 s.
+Se va silbando con tus 5 fichas.,Se va silbando con tus 5 fichas.,They walk off whistling with your 5 chips.
+No tienes comodines. Se va con las manos vacías.,No tienes comodines. Se va con las manos vacías.,You have no jokers. They leave empty-handed.
+Se lleva %s.,Se lleva %s.,They take %s.
++2 fichas.,+2 fichas.,+2 chips.
+¡Doble! +%d fichas.,¡Doble! +%d fichas.,Double! +%d chips.
+Pierdes %d fichas.,Pierdes %d fichas.,You lose %d chips.
+%s ahora es %s.,%s ahora es %s.,%s is now %s.

@@ -1,0 +1,321 @@
+extends Node
+## Estado compartido entre escenas: modo actual, run en curso, resultados y ajustes.
+
+enum Mode { ARCADE, RUN, ZEN, VERSUS }
+
+const SETTINGS_PATH := "user://settings.cfg"
+const ARCADE_TIME := 90.0
+## Página de la tienda (se cambia por la del juego cuando Steam asigne el app id).
+const STEAM_URL := "https://store.steampowered.com/"
+const DEMO_ANTES := 2
+
+## Build de demo: exportada con la característica "demo" o con SUPERPARIA_DEMO=1.
+var demo := OS.has_feature("demo") or OS.get_environment("SUPERPARIA_DEMO") == "1"
+
+var mode := Mode.ARCADE
+var run: RoguelikeRun
+## Resultado de la última partida para la pantalla de resumen.
+var result := {}
+## Recuento de la última mesa ganada en la run (lo lee board_clear).
+var board_result := {}
+## Estadísticas acumuladas del modo Zen.
+var zen := {}
+
+## Móvil o tablet (Android/iOS). SP_MOBILE=1 lo simula en PC para probar.
+static var mobile := OS.has_feature("mobile") or OS.get_environment("SP_MOBILE") == "1"
+
+var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "last_ascension": 0,
+	"four_color": false, "parallax": 1.0, "flashes": 1.0,
+	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
+	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
+	"big_text": true, "vibration": true, "bg_motion": "full", "custom_cursor": true,
+	"locale": "es" if OS.get_locale_language() == "es" else "en"}
+## Récords locales (el ranking online llegará después).
+var records := {"arcade": 0, "run": 0, "run_boards": 0}
+
+
+func _ready() -> void:
+	_migrate_user_dir()
+	load_settings()
+
+
+## v0.6 guarda en una carpeta propia (%APPDATA%/SuperParia) para Steam Cloud.
+## Si es la primera vez, trae los guardados de la carpeta antigua de Godot.
+func _migrate_user_dir() -> void:
+	var old := OS.get_data_dir().path_join("Godot/app_userdata/SuperParia")
+	var now := ProjectSettings.globalize_path("user://")
+	if old.simplify_path() == now.simplify_path().trim_suffix("/") or not DirAccess.dir_exists_absolute(old):
+		return
+	for f in ["settings.cfg", "progress.cfg", "progress_demo.cfg", "leaderboards.cfg"]:
+		var src := old.path_join(f)
+		if FileAccess.file_exists(src) and not FileAccess.file_exists("user://" + f):
+			DirAccess.copy_absolute(src, ProjectSettings.globalize_path("user://" + f))
+
+
+## Versus online: misma semilla para los dos (la elige quien crea la partida).
+## me / rival: {"pairs", "score", "combo", "time", "done", "won"}.
+var versus := {}
+
+
+func start_versus(seed_value: int) -> void:
+	mode = Mode.VERSUS
+	versus = {"seed": seed_value, "me": {"pairs": 0, "score": 0, "combo": 0, "done": false},
+		"rival": {"pairs": 0, "score": 0, "combo": 0, "done": false}}
+	result = {}
+	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+func start_arcade() -> void:
+	mode = Mode.ARCADE
+	result = {}
+	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+## Galería dev: partida Zen que se juega sola (todas las parejas seguidas,
+## combo máximo) y vuelve a empezar. Clic derecho vuelve a la galería.
+var autoplay := false
+
+
+func start_autoplay() -> void:
+	autoplay = true
+	mode = Mode.ZEN
+	zen = {"boards": 0, "pairs": 0, "attempts": 0, "best_combo": 0, "seed": randi()}
+	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+func start_zen() -> void:
+	autoplay = false
+	mode = Mode.ZEN
+	zen = {"boards": 0, "pairs": 0, "attempts": 0, "best_combo": 0, "seed": randi()}
+	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+## Pantalla de preparación: mazo (y, más adelante, dificultad).
+func setup_run() -> void:
+	Scenes.go("res://scenes/run/run_setup.tscn")
+
+
+func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
+	mode = Mode.RUN
+	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension)
+	if demo:
+		run.max_antes = DEMO_ANTES
+	settings["last_deck"] = deck
+	settings["last_ascension"] = ascension
+	save_settings()
+	# la run empieza jugando la primera mesa; después sale el mapa
+	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+## Run diaria: misma semilla, mazo y Ascensión para todo el mundo; un intento al día.
+func start_daily() -> void:
+	if demo:
+		return
+	var d := daily_setup(today())
+	if Progress.daily_played(d["date"]):
+		return
+	mode = Mode.RUN
+	# todo desbloqueado: la diaria tiene que ser igual para todos
+	run = RoguelikeRun.new(d["seed"], null, d["deck"], d["ascension"])
+	run.daily = d["date"]
+	Progress.set_daily(d["date"], -1)
+	Scenes.go("res://scenes/run/hall.tscn")
+
+
+static func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+## Semilla, mazo y Ascensión de la diaria de una fecha.
+static func daily_setup(date: String) -> Dictionary:
+	var h := 2166136261
+	for c in date.to_utf8_buffer():
+		h = ((h ^ c) * 16777619) & 0xFFFFFFFF
+	var rng := SeededRng.new(h)
+	var decks: Array = Catalog.DECKS.keys()
+	decks.sort()
+	return {"date": date, "seed": h, "deck": rng.pick(decks), "ascension": 2 + rng.next_int(3)}
+
+
+## Cierra una run (ganada, perdida o fin del infinito): progreso, historial,
+## diaria y resumen.
+func finish_run(won: bool) -> void:
+	var r := run
+	if won:
+		Progress.add("runs_won")
+		if r.daily == "":
+			Progress.won_ascension(r.ascension)
+	elif not r.endless:
+		Progress.add("runs_lost")
+	if r.endless:
+		Progress.record_max("endless_best_ante", r.ante)
+	if won and r.stats["misses"] == 0:
+		Progress.add("perfect_runs")
+	if r.daily != "":
+		Progress.set_daily(r.daily, r.score)
+		Progress.add("dailies_played")
+	Platform.submit_run(r, won)
+	var jk: Array = []
+	jk.assign(r.jokers)
+	Progress.record_run({
+		"date": today(), "seed": r.seed_value, "deck": r.deck_id, "ascension": r.ascension,
+		"daily": r.daily != "", "won": won, "endless": r.endless, "ante": r.ante,
+		"boards": r.boards_won, "score": r.score, "jokers": jk, "best_combo": r.stats["best_combo"],
+		"replay": Replay.pack(r.header(), r.actions),
+	})
+	show_summary({
+		"kind": "run", "won": won,
+		"score": r.score, "boards": r.boards_won,
+		"pairs": r.stats["pairs"], "accuracy": r.accuracy(),
+		"best_combo": r.stats["best_combo"], "seed": r.seed_value,
+		"ascension": r.ascension, "daily": r.daily, "endless": r.endless, "ante": r.ante,
+		"can_endless": won and not r.endless and not demo,
+		"demo_end": won and demo,
+	})
+
+
+## Vuelve a la run guardada (hall o elección pendiente).
+func continue_run() -> void:
+	mode = Mode.RUN
+	match run.phase:
+		RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
+			Scenes.go("res://scenes/run/picker.tscn")
+		RoguelikeRun.Phase.EVENT:
+			Scenes.go("res://scenes/run/event.tscn")
+		RoguelikeRun.Phase.SHOP:
+			Scenes.go("res://scenes/run/hall.tscn")
+		RoguelikeRun.Phase.HALL:
+			Scenes.go("res://scenes/game/game_screen.tscn")
+		_:
+			Scenes.go("res://scenes/run/map.tscn")
+
+
+func has_run() -> bool:
+	return run != null and run.phase in [RoguelikeRun.Phase.HALL, RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF, RoguelikeRun.Phase.EVENT, RoguelikeRun.Phase.MAP, RoguelikeRun.Phase.SHOP]
+
+
+func play_run_board() -> void:
+	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+func show_summary(data: Dictionary) -> void:
+	if autoplay:
+		# terminar la partida automática vuelve a la galería sin resumen
+		autoplay = false
+		Scenes.go("res://scenes/dev/art_gallery.tscn")
+		return
+	result = data
+	var kind: String = data.get("kind", "")
+	if kind in ["arcade", "run"]:
+		Leaderboard.submit(kind, int(data.get("score", 0)))
+	if kind in ["arcade", "run"] and data.get("score", 0) > records[kind]:
+		data["record"] = true
+		records[kind] = data["score"]
+		if kind == "run":
+			records["run_boards"] = maxi(records["run_boards"], data.get("boards", 0))
+		save_settings()
+	Scenes.go("res://scenes/summary/summary.tscn")
+
+
+func to_menu() -> void:
+	autoplay = false
+	if mode == Mode.VERSUS:
+		Net.close()
+	Scenes.go("res://scenes/main_menu.tscn")
+
+
+# --- Ajustes -------------------------------------------------------------------
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		for k in settings:
+			settings[k] = cfg.get_value("settings", k, settings[k])
+		# guardados de antes de v0.7: solo había pantalla completa sí/no
+		if cfg.get_value("settings", "fullscreen", false) and not cfg.has_section_key("settings", "display"):
+			settings["display"] = "borderless"
+		for k in records:
+			records[k] = cfg.get_value("records", k, records[k])
+	if mobile and not cfg.has_section_key("settings", "max_fps"):
+		settings["max_fps"] = 60  # ahorra batería
+	if mobile and not cfg.has_section_key("settings", "parallax"):
+		settings["parallax"] = 0.0  # el dedo salta de un sitio a otro
+	apply_settings()
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for k in settings:
+		cfg.set_value("settings", k, settings[k])
+	for k in records:
+		cfg.set_value("records", k, records[k])
+	cfg.save(SETTINGS_PATH)
+	apply_settings()
+
+
+## Intensidad de un efecto visual de 0 a 1 (los guardados antiguos eran sí/no).
+func fx(key: String) -> float:
+	var v: Variant = settings.get(key, 0.0)
+	if v is bool:
+		return 1.0 if v else 0.0
+	return clampf(float(v), 0.0, 1.0)
+
+
+func apply_settings() -> void:
+	TranslationServer.set_locale(settings["locale"])
+	_bus("Music", settings["music"])
+	_bus("SFX", settings["sfx"])
+	_bus("Voice", settings["voice"])
+	var cur := get_node_or_null("/root/Cursor")
+	if cur:
+		cur.refresh()
+	var fx := get_node_or_null("/root/PostFx")
+	if fx:
+		fx.refresh()
+	UI.apply_text_size(settings["big_text"])
+	Engine.max_fps = int(settings["max_fps"])
+	var root := get_tree().root if is_inside_tree() else null
+	if root:
+		# hd: se dibuja a la resolución de la ventana (texto y movimiento más
+		# finos); fill: imagen de 640x360 estirada hasta llenar; pixel: solo
+		# múltiplos enteros (píxeles perfectos, con bordes)
+		var sc: String = settings["scaling"]
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if sc == "hd" else Window.CONTENT_SCALE_MODE_VIEWPORT
+		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if sc == "pixel" else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+		# móvil y tablet: se aprovecha toda la pantalla (ver Scenes.fit_scene)
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if mobile else Window.CONTENT_SCALE_ASPECT_KEEP
+	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless" and not mobile:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
+		var want: int = {
+			"fullscreen": DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN,
+			"borderless": DisplayServer.WINDOW_MODE_FULLSCREEN,
+		}.get(settings["display"], DisplayServer.WINDOW_MODE_WINDOWED)
+		if DisplayServer.window_get_mode() != want:
+			DisplayServer.window_set_mode(want)
+		if want == DisplayServer.WINDOW_MODE_WINDOWED:
+			_size_window(int(settings["window_scale"]))
+
+
+## Mayor múltiplo de 640x360 que cabe en la pantalla actual.
+static func max_window_scale() -> int:
+	if DisplayServer.get_name() == "headless":
+		return 4
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+	return maxi(1, mini(screen.x / 640, (screen.y - 40) / 360))
+
+
+func _size_window(scale: int) -> void:
+	scale = clampi(scale, 1, max_window_scale())
+	var want := Vector2i(640, 360) * scale
+	if DisplayServer.window_get_size() == want:
+		return
+	DisplayServer.window_set_size(want)
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	DisplayServer.window_set_position(screen.position + (screen.size - want) / 2)
+
+
+func _bus(name: String, linear: float) -> void:
+	var idx := AudioServer.get_bus_index(name)
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(linear, 0.0001)))
+		AudioServer.set_bus_mute(idx, linear <= 0.001)

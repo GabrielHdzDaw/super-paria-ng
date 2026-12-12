@@ -1,0 +1,95 @@
+# SuperParia (Godot)
+
+Migración de Super Paria NG (Angular) a Godot 4.7, en pixel art.
+
+## Abrir el proyecto
+
+1. Instala [Godot 4.7](https://godotengine.org/download) (versión estándar, no .NET).
+2. En el gestor de proyectos, **Importar** y elige `godot/project.godot`.
+3. F5 para jugar. Modos ARCADE, RUN y ZEN, más OPCIONES (volúmenes, pantalla completa, vibración).
+   *GALERIA (DEV)* enseña todas las cartas.
+
+Se juega solo con el ratón: **clic izquierdo** acepta y **clic derecho** cancela o vuelve
+(en partida, pausa; en el hall, cancela la quema o vuelve al menú guardando la run;
+en el resumen, acelera el recuento con el izquierdo). Esc hace lo mismo que el derecho.
+
+**COLECCION** enseña los 25 comodines, 7 cartas especiales, mejoras y jefes. 10 comodines y
+3 cartas (Steel, Lucky, Frozen) se desbloquean con logros (`Catalog.UNLOCKS`); el progreso
+se guarda en `user://progress.cfg`.
+
+## Estructura
+
+| Carpeta | Contenido |
+| --- | --- |
+| `assets/art/placeholder/` | Arte provisional generado por `tools/gen_placeholders.py` |
+| `assets/audio/` | Música (ogg), efectos y voces de combo del juego original |
+| `assets/fonts/` | Jersey 10 y Silkscreen (licencia OFL, incluida) |
+| `src/autoload/` | `Palette` (colores), `Audio` (música y efectos), `Scenes` (transiciones), `Session` (modo, run en curso, ajustes y récords), `Parallax` (ratón), `Progress` (logros y desbloqueos) |
+| `src/engine/` | Reglas puras, sin nodos: `GameEngine`, `RoguelikeRun`, `Catalog` (comodines, mejoras, jefes, cartas especiales), `SeededRng` |
+| `src/cards/` | `CardView`: carta compuesta por código |
+| `src/ui/` | Tema, `BattleBackground` (fondo psicodélico propio), `JokerView`, `ClockIcon`, utilidades de *juice* (`UI`) |
+| `scenes/game/` | Partida (los tres modos) |
+| `scenes/run/` | Hall (tienda, mazo, comodines) y elección de comodín o mejora |
+| `scenes/summary/`, `scenes/options/` | Resumen final y opciones |
+| `tests/` | Tests del motor y recorrido de capturas |
+| `docs/` | [Guía visual](docs/GUIA_VISUAL.md) |
+
+## Regenerar los placeholders
+
+```bash
+python3 godot/tools/gen_placeholders.py   # requiere Pillow
+```
+
+## Tests
+
+```bash
+# 527 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
+godot --headless --path godot -s res://tests/run_tests.gd
+
+# capturas de todas las pantallas en user://shots (o SHOTS_DIR)
+godot --path godot res://tests/screenshot_tour.tscn
+```
+
+El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la misma partida.
+
+## Modo Run (v0.4)
+
+- **Comodines con etiqueta** (Tiempo, Oro, Combo, Vista, Guardia): con 3 de la misma se activa su bonus de set. Tres **legendarios** (The Twins, Infinity, Photographic Memory), como mucho uno por run.
+- **Mazos iniciales**: Clásico, Ciego, Avaro y Arcano (los tres últimos se desbloquean).
+- **Ediciones de carta**: Holo, Fantasma y Marcada. Una por tienda y en algunos eventos.
+- **Eventos** tras la primera mesa de cada ante: siete escenas con dos decisiones.
+- **Jefes nuevos**: The Thief, Drought, Poltergeist y The Taxman (9 en total).
+- **Ascensión 1–8**: ganar en un nivel desbloquea el siguiente; desde A5 los jefes tienen un segundo efecto.
+- **Run diaria**: misma semilla, mazo y Ascensión para todos; un intento al día.
+- **Modo infinito** tras ganar, e **historial** de las últimas 20 runs con botón para repetir la semilla.
+
+## Pulido, accesibilidad y demo (v0.5)
+
+- **Juice**: hit-stop en combos de 4 o más, tono que sube con el combo, puntuación que cuenta hacia arriba y sacudida con destello rojo al romper una racha larga.
+- **Tutorial** en la primera mesa de la primera run (se puede repetir desde Opciones).
+- **Accesibilidad** en Opciones: baraja de 4 colores (♦ azul, ♣ verde), parallax y destellos desactivables.
+- **Demo**: exporta el preset "Windows Demo" (característica `demo`) o arranca con `SUPERPARIA_DEMO=1`. Run de 2 antes, sin diaria ni infinito, Ascensión máxima 1, guardado aparte y botón de lista de deseados al final. Cambia `Session.STEAM_URL` cuando haya app id.
+
+## Lanzamiento en Steam (v0.6)
+
+- **Capa `Platform`**: si está instalado GodotSteam usa logros y rankings de Steam; si no, guarda rankings locales. Ver [docs/STEAM.md](docs/STEAM.md).
+- **15 logros** ligados a las estadísticas de `Progress` (pestaña LOGROS en Colección).
+- **Rankings** de la diaria, del modo infinito y de cada Ascensión. Cada run guarda sus decisiones y solo se envía si al repetirla (`Replay.verify`) sale la misma puntuación.
+- **Steam Cloud**: el guardado está en una carpeta propia (`%APPDATA%/SuperParia`) para Auto-Cloud; los guardados antiguos se copian solos.
+- **Mando / Steam Deck**: el stick o la cruceta mueven el puntero, A = clic, B o Start = clic derecho.
+- **Idiomas**: español e inglés (`i18n/strings.csv`, generado por `tools/i18n_en.py`). Se cambia en Opciones.
+
+## Diferencias con la versión web
+
+- El reloj de Arcade empieza en 90 y arranca cuando acaba la vista previa (antes corría durante el reparto y empezaba en 93).
+- Los fondos de EarthBound se sustituyen por un shader propio con la misma idea (patrón, distorsión por filas, ciclo de paleta), así que no hay nada de la ROM.
+- Sin login propio: los rankings van por Steam (o locales sin Steam). El VS online queda para el final.
+- Sin el chivato de depuración que enseñaba las cartas.
+
+## Plan
+
+1. Guía visual, esqueleto y placeholders (hecho).
+2. Motor de reglas en GDScript (Arcade, Run, Zen) con tests (hecho).
+3. Escenas jugables: tablero, HUD, hall, tienda, resumen (hecho).
+4. Menús estilizados, *juice* y fondo animado propio (hecho, primera pasada).
+5. Siguiente: arte definitivo, ranking online y validación de partidas con la semilla.

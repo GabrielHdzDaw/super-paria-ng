@@ -1,0 +1,990 @@
+extends SceneTree
+## Tests del motor, sin dependencias. Ejecutar:
+##   godot --headless --path godot -s res://tests/run_tests.gd
+## Sale con código 1 si algo falla.
+
+var _passed := 0
+var _failed: Array[String] = []
+var _current := ""
+
+
+func _initialize() -> void:
+	for m in get_method_list():
+		var name: String = m["name"]
+		if name.begins_with("test_"):
+			_current = name
+			call(name)
+	print("\n%d comprobaciones OK, %d fallos" % [_passed, _failed.size()])
+	for f in _failed:
+		print("  FALLO ", f)
+	quit(1 if _failed.size() > 0 else 0)
+
+
+func check(cond: bool, msg := "") -> void:
+	if cond:
+		_passed += 1
+	else:
+		_failed.append("%s: %s" % [_current, msg])
+
+
+func eq(a: Variant, b: Variant, msg := "") -> void:
+	check(a == b, "%s (esperado %s, obtenido %s)" % [msg, str(b), str(a)])
+
+
+# --- utilidades -----------------------------------------------------------
+
+## Índice de la pareja de i en el tablero.
+func partner(e: GameEngine, i: int) -> int:
+	for j in e.cards.size():
+		if j != i and e.is_pair(e.cards[i], e.cards[j]):
+			return j
+	return -1
+
+
+func first_hidden(e: GameEngine) -> int:
+	for i in e.cards.size():
+		if not e.matched[i] and not e.face_up[i]:
+			return i
+	return -1
+
+
+func play_pair(e: GameEngine) -> void:
+	var i := first_hidden(e)
+	e.flip(i)
+	e.flip(partner(e, i))
+
+
+func play_miss(e: GameEngine) -> void:
+	var i := first_hidden(e)
+	for j in e.cards.size():
+		if j != i and not e.matched[j] and not e.face_up[j] and not e.is_pair(e.cards[i], e.cards[j]):
+			e.flip(i)
+			e.flip(j)
+			e.hide_miss()
+			return
+
+
+# --- RNG ------------------------------------------------------------------
+
+func test_mulberry32_matches_js() -> void:
+	# Valores de referencia de mulberry32(123) en JavaScript.
+	var r := SeededRng.new(123)
+	var expected := [0.7872516233474016, 0.1785435655619949, 0.49531551403924823]
+	for x in expected:
+		check(absf(r.next_float() - x) < 1e-12, "mulberry32(123) igual que en JS")
+
+
+func test_same_seed_same_board() -> void:
+	var a := GameEngine.new({"seed": 42})
+	var b := GameEngine.new({"seed": 42})
+	var ka := a.cards.map(func(c): return c.key())
+	var kb := b.cards.map(func(c): return c.key())
+	eq(ka, kb, "tablero con semilla")
+	eq(a.cards.size(), 16, "16 cartas")
+
+
+# --- Motor ----------------------------------------------------------------
+
+func test_match_and_combo() -> void:
+	var e := GameEngine.new({"seed": 1, "time": 90})
+	e.start()
+	play_pair(e)
+	play_pair(e)
+	eq(e.pairs, 2, "parejas")
+	eq(e.combo, 2, "combo")
+	play_miss(e)
+	eq(e.combo, 0, "fallo rompe combo")
+	eq(e.banked.size(), 1, "combo cerrado")
+	eq(e.banked[0]["name"], "GREAT", "nombre")
+	eq(e.combo_score(), 2000, "puntos GREAT")
+
+
+func test_perfect_arcade_score() -> void:
+	var e := GameEngine.new({"seed": 7, "time": 90})
+	e.start()
+	for i in 8:
+		play_pair(e)
+	eq(e.status, GameEngine.Status.WON, "ganada")
+	eq(e.combo_score(), 16000, "GODLIKE")
+	e.time_left = 80.0
+	eq(e.arcade_score(), 96000, "puntuación arcade")
+
+
+func test_combo_splits() -> void:
+	var e := GameEngine.new({"seed": 3, "time": 90})
+	e.start()
+	for i in 4:
+		play_pair(e)
+	play_miss(e)
+	for i in 4:
+		play_pair(e)
+	eq(e.combo_score(), 11000, "4 + 4 = 11000")
+
+
+func test_time_runs_out() -> void:
+	var e := GameEngine.new({"seed": 3, "time": 3})
+	e.start()
+	e.tick()
+	e.tick()
+	eq(e.status, GameEngine.Status.PLAYING, "aún jugando")
+	e.tick()
+	eq(e.status, GameEngine.Status.LOST, "tiempo agotado")
+	check(not e.flip(0), "no se puede voltear al perder")
+
+
+func test_miss_cost_and_pair_time() -> void:
+	var e := GameEngine.new({"seed": 3, "time": 50, "time_per_pair": 2, "miss_cost": 3})
+	e.start()
+	play_pair(e)
+	eq(e.time_left, 52.0, "+2 s por pareja")
+	play_miss(e)
+	eq(e.time_left, 49.0, "-3 s por fallo")
+
+
+func test_untimed_zen() -> void:
+	var e := GameEngine.new({"seed": 5, "timed": false})
+	e.start()
+	for i in 100:
+		e.tick()
+	eq(e.status, GameEngine.Status.PLAYING, "zen no pierde por tiempo")
+
+
+func test_locked_until_hide_miss() -> void:
+	var e := GameEngine.new({"seed": 9})
+	e.start()
+	var i := first_hidden(e)
+	var j := -1
+	for k in e.cards.size():
+		if k != i and not e.is_pair(e.cards[i], e.cards[k]):
+			j = k
+			break
+	e.flip(i)
+	e.flip(j)
+	check(not e.flip(first_hidden(e)), "bloqueado tras fallo")
+	e.hide_miss()
+	check(not e.face_up[i] and not e.face_up[j], "tapadas")
+	check(e.flip(i), "desbloqueado")
+
+
+# --- Modificadores ----------------------------------------------------------
+
+func test_greed_multiplier_and_start() -> void:
+	var g := Catalog.joker_modifier("greed", null)
+	var e := GameEngine.new({"seed": 11, "time": 50, "modifiers": [g]})
+	e.start()
+	eq(e.time_left, 42.0, "-8 s al empezar")
+	play_pair(e)
+	play_pair(e)
+	play_miss(e)
+	eq(e.combo_score(), 3000, "GREAT x1,5")
+
+
+func test_elephant_memory() -> void:
+	var e := GameEngine.new({"seed": 12, "modifiers": [Catalog.joker_modifier("elephant_memory", null)]})
+	e.start()
+	play_pair(e)
+	play_pair(e)
+	play_miss(e)
+	eq(e.combo, 2, "primer fallo no rompe")
+	play_miss(e)
+	eq(e.combo, 0, "segundo fallo sí")
+
+
+func test_special_cards() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("H", v, "clock" if v == "A" else ("gold" if v == "2" else "")))
+	var e := GameEngine.new({"seed": 1, "deck": deck, "time": 10, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	for i in 8:
+		play_pair(e)
+	eq(e.time_left, 14.0, "Clock +4 s")
+	eq(e.chips_earned, 3, "Gold +3 fichas")
+
+
+func test_glass_breaks() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("S", v, "glass" if v == "5" else ""))
+	var e := GameEngine.new({"seed": 2, "deck": deck, "time": 10, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	for i in 8:
+		play_pair(e)
+	eq(e.time_left, 18.0, "Glass +8 s")
+	eq(e.broken_cards.size(), 1, "Glass se rompe")
+
+
+func test_shuffler_swaps() -> void:
+	var e := GameEngine.new({"seed": 2, "time": 60, "modifiers": [Catalog.boss_modifier("shuffler")]})
+	var swaps := [0]
+	e.event.connect(func(t, _d): if t == "swap": swaps[0] += 1)
+	e.start()
+	for i in 16:
+		e.tick()
+	eq(swaps[0], 2, "intercambia cada 8 s")
+
+
+func test_broken_clock() -> void:
+	var e := GameEngine.new({"seed": 2, "time": 30, "modifiers": [Catalog.boss_modifier("broken_clock")]})
+	e.start()
+	e.tick()
+	e.tick()
+	eq(e.time_left, 27.0, "1,5x")
+
+
+func test_two_faced() -> void:
+	var e := GameEngine.new({"seed": 4, "deck": CardData.suits_deck(["H", "S"]), "pair_mode": "two_faced"})
+	eq(e.pair_mode, "two_faced", "modo")
+	var i := 0
+	var j := partner(e, i)
+	check(j >= 0, "tiene pareja")
+	check(e.cards[i].value == e.cards[j].value and e.cards[i].is_red() != e.cards[j].is_red(), "mismo valor, color opuesto")
+	var e2 := GameEngine.new({"seed": 4, "deck": CardData.suits_deck(["H"]), "pair_mode": "two_faced"})
+	eq(e2.pair_mode, "same", "sin cartas negras: parejas normales")
+
+
+func test_mirror() -> void:
+	var e := GameEngine.new({"seed": 6, "modifiers": [Catalog.boss_modifier("mirror")]})
+	e.start()
+	var before := e.cards[0]
+	play_miss(e)
+	check(e.cards[3] == before, "refleja izquierda-derecha")
+
+
+func test_second_chance_once() -> void:
+	var run := RoguelikeRun.new(1)
+	var sc := Catalog.joker_modifier("second_chance", run)
+	var e := GameEngine.new({"seed": 1, "time": 1, "modifiers": [sc]})
+	e.start()
+	e.tick()
+	eq(e.status, GameEngine.Status.PLAYING, "rescatado")
+	eq(e.time_left, 15.0, "+15 s")
+	check(run.second_chance_used, "gastado")
+	for i in 15:
+		e.tick()
+	eq(e.status, GameEngine.Status.LOST, "solo una vez")
+
+
+# --- Run ---------------------------------------------------------------------
+
+func play_board(run: RoguelikeRun) -> GameEngine:
+	var e := run.start_board()
+	e.start()
+	for i in 8:
+		play_pair(e)
+	return e
+
+
+func test_run_setup() -> void:
+	var run := RoguelikeRun.new(123)
+	eq(run.deck.size(), 26, "mazo inicial ♥ ♠")
+	eq(run.chips, 4, "fichas iniciales")
+	eq(run.bosses.size(), RoguelikeRun.ANTES, "un jefe por torre")
+	var uniq := {}
+	for b in run.bosses:
+		uniq[b] = true
+	eq(uniq.size(), RoguelikeRun.ANTES, "jefes sin repetir")
+	eq(run.shop_jokers.size(), RoguelikeRun.SHOP_JOKERS, "comodines en tienda")
+	check(Catalog.JOKERS[run.shop_jokers[0]["id"]]["rarity"] in ["rare", "legendary"], "el primero es raro o mejor")
+	eq(run.shop_cards.size(), 4, "3 cartas + 1 edición en tienda")
+	eq(run.shop_cards[3]["kind"], "edition", "la 4.ª es una edición")
+	var again := RoguelikeRun.new(123)
+	eq(again.bosses, run.bosses, "misma semilla, mismos jefes")
+
+
+func test_run_board_rewards() -> void:
+	var run := RoguelikeRun.new(5)
+	eq(run.phase, RoguelikeRun.Phase.HALL, "la run empieza con la primera mesa")
+	var e := play_board(run)
+	eq(e.time_left, 66.0, "50 + 8 × 2 s")
+	var phase := run.finish_board()
+	eq(phase, RoguelikeRun.Phase.MAP, "tras la 1.ª mesa sale el mapa")
+	# 4 iniciales + 2 mesa + 3 tiempo (66 s) + 3 combo GODLIKE (tope) = 12; interés 1 -> 13
+	eq(run.chips, 13, "fichas tras mesa perfecta")
+	eq(run.carried_time, 66.0 + 10.0, "tiempo arrastrado + bonus del ante")
+	for r in run.map.size():
+		for n in run.map[r]:
+			check(n["kind"] != "joker", "no hay comodines gratis en el mapa")
+	run.map[0][0]["kind"] = "joker"  # el que sale de una "?"
+	check(run.choose_node(0), "elige el comodín")
+	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
+	eq(run.offer.size(), 3, "3 comodines ofrecidos")
+	run.skip_joker()
+	eq(run.chips, 14, "saltar da +1")
+	eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
+	check(not run.choose_node(99), "no se puede saltar a cualquier sitio")
+
+
+func test_map_structure() -> void:
+	for sd in [1, 2, 3, 40, 500]:
+		var run := RoguelikeRun.new(sd)
+		eq(run.map.size(), run.map_rows() + 1, "filas + jefe (semilla %d)" % sd)
+		eq(run.map[run.map.size() - 1][0]["kind"], "boss", "la última fila es el jefe")
+		for r in run.map.size() - 1:
+			var reached := {}
+			for n in run.map[r]:
+				check(not (n["links"] as Array).is_empty(), "todo destino tiene salida")
+				for l in n["links"]:
+					reached[l] = true
+			eq(reached.size(), run.map[r + 1].size(), "todo destino es alcanzable (fila %d)" % (r + 1))
+		for n in run.map[0]:
+			check(n["kind"] != "elite", "no hay mesa difícil en la primera fila")
+		var again := RoguelikeRun.new(sd)
+		eq(str(again.map), str(run.map), "mismo mapa con la misma semilla")
+
+
+## Miles de mapas: cualquier camino tiene sentido.
+func test_map_coherence() -> void:
+	var bad := {"seguidos": 0, "tiendas": 0, "hermanos": 0, "opciones": 0, "pelea": 0, "tienda_inicio": 0, "pocas_peleas": 0}
+	var maps := 0
+	for sd in range(1, 401):
+		var run := RoguelikeRun.new(sd)
+		for an in range(1, RoguelikeRun.ANTES + 1):
+			run.ante = an
+			run._gen_map()
+			maps += 1
+			var rows := run.map_rows()
+			for n in run.map[0]:
+				if n["kind"] == "shop":
+					bad["tienda_inicio"] += 1
+			# por cualquier camino, al menos 2 combates antes de cada tienda
+			var since: Array = []
+			for r in rows:
+				var row_s: Array = []
+				for d in run.map[r].size():
+					var best := 999
+					if r == 0:
+						best = 0 if an == 1 else 1
+					else:
+						for i in run.map[r - 1].size():
+							if (run.map[r - 1][i]["links"] as Array).has(d):
+								best = mini(best, since[r - 1][i])
+					var k: String = run.map[r][d]["kind"]
+					if k == "shop":
+						if best < 2:
+							bad["pocas_peleas"] += 1
+						row_s.append(0)
+					else:
+						row_s.append(best + (1 if k in ["board", "elite"] else 0))
+				since.append(row_s)
+			for r in rows:
+				for n in run.map[r]:
+					var kids: Array = []
+					for l in n["links"]:
+						kids.append(run.map[r + 1][l]["kind"])
+					if r < rows - 1:
+						if kids.size() < 2 and run.map[r + 1].size() > 1:
+							bad["opciones"] += 1
+						if not (kids.has("board") or kids.has("elite")):
+							bad["pelea"] += 1
+						var uniq := {}
+						for k in kids:
+							uniq[k] = true
+						if uniq.size() != kids.size():
+							bad["hermanos"] += 1
+						for k in kids:
+							if k == n["kind"] and k != "board":
+								bad["seguidos"] += 1
+							if k == "shop" and n["kind"] == "shop":
+								bad["tiendas"] += 1
+	for k in bad:
+		eq(bad[k], 0, "mapas coherentes: %s (%d mapas)" % [k, maps])
+
+
+func test_map_nodes() -> void:
+	# cada tipo de destino lleva a su fase
+	var expect := {"board": RoguelikeRun.Phase.HALL, "elite": RoguelikeRun.Phase.HALL,
+		"event": RoguelikeRun.Phase.EVENT, "shop": RoguelikeRun.Phase.SHOP,
+		"joker": RoguelikeRun.Phase.PICK_JOKER, "card": RoguelikeRun.Phase.MAP,
+		"upgrade": RoguelikeRun.Phase.PICK_BUFF}
+	for k in expect:
+		var run := RoguelikeRun.new(31)
+		play_board(run)
+		run.finish_board()
+		run.map[0][0]["kind"] = k
+		var deck_before := run.deck.size()
+		check(run.choose_node(0), "entra en %s" % k)
+		eq(run.phase, expect[k], "fase de %s" % k)
+		if k == "card":
+			check(not run.reveal.is_empty(), "la carta sorpresa se enseña")
+			check(run.deck.size() >= deck_before, "el mazo no pierde cartas")
+		if k == "elite":
+			check(run.is_elite_next(), "toca mesa difícil")
+			check(run.elite_extra != "", "con un efecto de jefe")
+			var e := play_board(run)
+			var ids := []
+			for m in e.modifiers:
+				ids.append(m.id)
+			check(ids.has(run.elite_extra), "el motor recibe el efecto")
+			eq(run.finish_board(), RoguelikeRun.Phase.MAP, "la mesa difícil da fichas, no comodín")
+		if k == "shop":
+			check(run.leave_shop(), "salir de la tienda")
+			eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
+	# la interrogación: muchas semillas, resultados válidos y legendarios raros
+	var seen := {}
+	for sd in 200:
+		var run := RoguelikeRun.new(1000 + sd)
+		play_board(run)
+		run.finish_board()
+		run.map[0][0]["kind"] = "mystery"
+		run.choose_node(0)
+		seen[run.mystery_result] = seen.get(run.mystery_result, 0) + 1
+		if run.mystery_result == "legend_joker":
+			eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "? -> comodín legendario")
+			var id: String = run.offer[0]
+			run.pick_joker(id)
+			check(Catalog.JOKERS[id]["rarity"] in ["legendary", "rare"], "es legendario (o raro si no quedan)")
+			eq(run.joker_editions.get(id, ""), run.joker_editions.get(id, ""), "edición guardada")
+		if run.mystery_result == "legend_buff":
+			var b: String = run.offer[0]
+			run.pick_buff(b)
+			eq(run.buffs.count(b), 2, "la mejora legendaria cuenta doble")
+	check(seen.get("event", 0) > seen.get("legend_joker", 0), "la ? suele ser evento")
+	check(seen.get("legend_joker", 0) > 0 and seen.get("legend_joker", 0) < 40, "comodín legendario: poco probable")
+
+
+## Avanza una run en el mapa como lo haría un jugador sencillo.
+func _map_step(run: RoguelikeRun, i: int) -> void:
+	match run.phase:
+		RoguelikeRun.Phase.MAP:
+			var ch := run.choices()
+			run.choose_node(ch[i % ch.size()])
+		RoguelikeRun.Phase.SHOP:
+			run.leave_shop()
+
+
+func test_run_full_win() -> void:
+	var run := RoguelikeRun.new(77)
+	var guard := 0
+	while run.phase != RoguelikeRun.Phase.WON and run.phase != RoguelikeRun.Phase.LOST and guard < 200:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.pick_joker(run.offer[0]) if run.jokers.size() < run.slots() else run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
+	eq(run.phase, RoguelikeRun.Phase.WON, "run ganada")
+	check(run.boards_won >= 4, "al menos la primera mesa y los 3 jefes")
+	check(run.score > run.boards_won * 5000, "puntuación acumulada")
+
+
+func test_run_lose() -> void:
+	var run := RoguelikeRun.new(8)
+	var e := run.start_board()
+	e.start()
+	for i in 60:
+		e.tick()
+	eq(run.finish_board(), RoguelikeRun.Phase.LOST, "run perdida")
+
+
+func test_shop_prices_and_discount() -> void:
+	var run := RoguelikeRun.new(9)
+	run.chips = 100
+	eq(run.time_price(), 3, "+10 s cuesta 3")
+	run.buy_time()
+	eq(run.time_price(), 5, "+2 por compra")
+	eq(run.reroll_price(), 2, "reroll 2")
+	run.reroll()
+	eq(run.reroll_price(), 3, "+1 por reroll")
+	run.jokers.append("bargain_hunter")
+	run.buffs.append("shopaholic")
+	run.buffs.append("shopaholic")
+	eq(run.discount(), 0.5, "descuento máximo 50 %")
+	eq(run.price(1), 1, "nunca baja de 1")
+	eq(run.price(9), 5, "9 al 50 %")
+
+
+func test_shop_buy_and_burn() -> void:
+	var run := RoguelikeRun.new(10)
+	run.chips = 100
+	var before := run.deck.size()
+	check(run.buy_card(0), "compra carta")
+	eq(run.deck.size(), before + 1, "carta nueva en el mazo")
+	check(run.buy_joker(0), "compra comodín")
+	eq(run.jokers.size(), 1, "comodín añadido")
+	var c := run.deck[0]
+	check(run.burn(c), "quema")
+	eq(run.burn_price(), 4, "quemar sube +1")
+	var id := run.jokers[0]
+	var chips := run.chips
+	run.sell_joker(id)
+	eq(run.chips, chips + Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]] / 2, "vender a mitad de precio")
+
+
+func test_slots_limit() -> void:
+	var run := RoguelikeRun.new(11)
+	run.chips = 999
+	run.jokers.assign(["momentum", "greed", "hourglass", "calm_mind", "pickpocket"])
+	run._roll_shop()
+	check(not run.buy_joker(0), "sin huecos")
+	run.buffs.append("extra_pocket")
+	check(run.buy_joker(0), "con Extra Pocket sí")
+
+
+func test_min_deck_burn() -> void:
+	var run := RoguelikeRun.new(12)
+	run.chips = 999
+	while run.deck.size() > RoguelikeRun.MIN_DECK:
+		run.burn(run.deck[0])
+	check(not run.burn(run.deck[0]), "mínimo 12 cartas")
+	eq(run.deck.size(), 12, "12 cartas")
+
+
+# --- Desbloqueables ------------------------------------------------------------
+
+func test_locked_pools() -> void:
+	var run := RoguelikeRun.new(3, [])
+	for i in 30:
+		for item in run.shop_jokers:
+			check(not Catalog.is_locked_by_default(item["id"]), "comodín bloqueado en la tienda")
+		for item in run.shop_cards:
+			check(not Catalog.is_locked_by_default(item["special"]), "carta bloqueada en la tienda")
+		run._roll_shop()
+	var all := RoguelikeRun.new(3)
+	check(all.is_available("midas"), "por defecto todo disponible")
+
+
+func test_steel_boosts_combo() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("H", v, "steel" if v == "A" else ""))
+	var e := GameEngine.new({"seed": 1, "deck": deck, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	for i in 8:
+		play_pair(e)
+	eq(e.best_combo, 9, "8 parejas + 1 de Steel")
+	eq(e.combo_score(), 16000, "el nivel se limita a GODLIKE")
+
+
+func test_frozen_stops_clock() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("C", v, "frozen"))
+	var e := GameEngine.new({"seed": 1, "deck": deck, "time": 20, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	play_pair(e)
+	for i in 5:
+		e.tick()
+	eq(e.time_left, 20.0, "congelado 5 s")
+	e.tick()
+	eq(e.time_left, 19.0, "vuelve a correr")
+
+
+func test_insurance_and_twin_flames() -> void:
+	var e := GameEngine.new({"seed": 3, "time": 50, "miss_cost": 2, "modifiers": [Catalog.joker_modifier("insurance", null), Catalog.joker_modifier("twin_flames", null)]})
+	e.start()
+	play_miss(e)
+	eq(e.time_left, 50.0, "primer fallo gratis")
+	play_miss(e)
+	eq(e.time_left, 48.0, "segundo fallo cuesta")
+	for i in 4:
+		play_pair(e)
+	play_miss(e)
+	eq(e.time_left, 48.0 - 2.0 + 4.0, "CRAZY cerrado da +4 s")
+
+
+func test_snowball_and_passives() -> void:
+	var run := RoguelikeRun.new(4)
+	run.boards_won = 5
+	var sb := Catalog.joker_modifier("snowball", run)
+	check(absf(sb.combo_multiplier() - 1.5) < 0.001, "x1,5 con 5 mesas")
+	run.chips = 100
+	run.jokers.assign(["pawn_shop", "greed"])
+	var before := run.chips
+	run.sell_joker("greed")
+	eq(run.chips, before + 9, "Pawn Shop: precio entero")
+	run.jokers.append("alchemist")
+	var item := {"price": 5}
+	eq(run.card_price(item), 3, "Alchemist: mitad redondeando arriba")
+
+
+# --- v0.4: Fase 1 --------------------------------------------------------------
+
+func test_every_joker_has_tag_and_art() -> void:
+	for id in Catalog.JOKERS:
+		check(Catalog.TAGS.has(Catalog.JOKERS[id]["tag"]), "etiqueta de " + id)
+		check(ResourceLoader.exists("res://assets/art/placeholder/jokers/icons/%s.png" % id), "icono de " + id)
+	for id in Catalog.BOSSES:
+		check(ResourceLoader.exists("res://assets/art/placeholder/bosses/%s.png" % id), "icono de " + id)
+	for id in Catalog.EVENTS:
+		check(ResourceLoader.exists("res://assets/art/placeholder/events/%s.png" % id), "icono de " + id)
+	for id in Catalog.DECKS:
+		check(ResourceLoader.exists("res://assets/art/placeholder/cards/back_%s.png" % id), "dorso de " + id)
+
+
+func test_sets() -> void:
+	eq(Catalog.active_sets(["burning_heart", "royal_court"]), [], "2 de tiempo no bastan")
+	eq(Catalog.active_sets(["burning_heart", "royal_court", "hourglass"]), ["tiempo"], "3 de tiempo")
+	var run := RoguelikeRun.new(8)
+	run.jokers.assign(["calm_mind", "insurance", "elephant_memory"])
+	eq(run.has_set("guardia"), true, "set guardia")
+	run.jokers.assign(["insurance", "elephant_memory", "second_chance"])
+	eq(run.miss_cost(), 0.0, "guardia: 1 s - 1 = 0 en el ante 1")
+	run.jokers.assign(["eagle_eye", "clairvoyant", "fortune_teller"])
+	eq(run.preview_time(), 3.0, "1 + Eagle Eye + set vista")
+	run.jokers.assign(["burning_heart", "royal_court", "hourglass"])
+	var e := run.start_board()
+	e.start()
+	# 50 s + Hourglass 10 + set tiempo 5
+	eq(e.time_left, 65.0, "set tiempo da +5 s")
+
+
+func test_set_oro_pays() -> void:
+	var a := RoguelikeRun.new(5)
+	var b := RoguelikeRun.new(5)
+	b.jokers.assign(["piggy_bank", "pawn_shop", "bargain_hunter"])
+	play_board(a)
+	play_board(b)
+	a.finish_board()
+	b.finish_board()
+	var found := false
+	for x in b.last_breakdown:
+		if x["label"] == "Set Oro":
+			found = x["chips"] == 3
+	check(found, "Set Oro +3")
+
+
+func test_legendary_once() -> void:
+	var run := RoguelikeRun.new(9)
+	run.jokers.assign(["infinity"])
+	for j in run._available_jokers():
+		check(not Catalog.is_legendary(j), "sin otro legendario en el pool: " + j)
+
+
+func test_infinity_uncapped() -> void:
+	var e := GameEngine.new({"seed": 1, "pairs": 8, "modifiers": [Catalog.joker_modifier("infinity", null)]})
+	e.start()
+	for i in 8:
+		play_pair(e)
+	eq(e.banked.size(), 1, "un combo")
+	eq(e.banked[0]["level"], 8, "8 parejas = GODLIKE")
+	var f := GameEngine.new({"seed": 1, "pairs": 10, "deck": CardData.full_deck(), "modifiers": [Catalog.joker_modifier("infinity", null)]})
+	f.start()
+	for i in 10:
+		play_pair(f)
+	eq(f.banked[0]["name"], "GODLIKE+2", "sin tope")
+	eq(f.banked[0]["score"], int(round(16000 * 1.25 * 1.25)), "×1,25 por pareja extra")
+
+
+func test_twins_double_specials() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("H", v, "clock"))
+	var e := GameEngine.new({"seed": 2, "deck": deck, "time": 10, "modifiers": [Catalog.SpecialCards.new(2)]})
+	e.start()
+	play_pair(e)
+	eq(e.time_left, 18.0, "Clock dos veces: +8 s")
+
+
+func test_editions() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("H", v, "", "holo"))
+	var e := GameEngine.new({"seed": 2, "deck": deck, "time": 50, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	play_pair(e)
+	eq(e.bonus_score, 1000, "Holo +1000")
+	eq(e.combo_score(), 1000, "cuenta en la puntuación")
+	var gdeck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		gdeck.append(CardData.new("S", v, "", "ghost"))
+	var g := GameEngine.new({"seed": 2, "deck": gdeck, "time": 50, "miss_cost": 3, "modifiers": [Catalog.SpecialCards.new()]})
+	g.start()
+	play_pair(g)
+	play_miss(g)
+	eq(g.combo, 1, "Fantasma: el fallo no rompe el combo")
+	eq(g.time_left, 50.0 + 0.0, "ni resta tiempo")
+
+
+func test_new_bosses() -> void:
+	var p := GameEngine.new({"seed": 4, "modifiers": [Catalog.boss_modifier("poltergeist")]})
+	var swaps := [0]
+	p.event.connect(func(t, _d): if t == "swap": swaps[0] += 1)
+	p.start()
+	var i := first_hidden(p)
+	var j := partner(p, i)
+	p.flip(i)
+	p.flip(j)
+	eq(swaps[0], 1, "Poltergeist cambia dos cartas tras la pareja")
+	var t := GameEngine.new({"seed": 4, "time": 50, "miss_cost": 2, "modifiers": [Catalog.boss_modifier("taxman")]})
+	t.start()
+	play_miss(t)
+	eq(t.time_left, 46.0, "Taxman: fallo doble")
+	eq(Catalog.boss_rules("drought").get("time_per_pair", -1.0), 0.0, "Drought sin tiempo por pareja")
+	var th := GameEngine.new(Catalog.boss_rules("thief"))
+	check(th.hide_suits, "The Thief tapa los palos")
+
+
+func test_seen_follows_swap() -> void:
+	var e := GameEngine.new({"seed": 6})
+	e.start()
+	play_miss(e)
+	var seen_count := e.seen.count(true)
+	eq(seen_count, 2, "dos cartas vistas")
+	var a := e.seen.find(true)
+	var b := e.seen.find(false)
+	e.swap(a, b)
+	check(e.seen[b] and not e.seen[a], "la marca viaja con la carta")
+
+
+func test_decks() -> void:
+	var miser := RoguelikeRun.new(3, null, "miser")
+	eq(miser.chips, 14, "Avaro: +10 fichas")
+	eq(miser.shop_cards.size(), 3, "Avaro: 2 cartas + edición")
+	var arcane := RoguelikeRun.new(3, null, "arcane")
+	var specials := 0
+	for c in arcane.deck:
+		if c.special != "":
+			specials += 1
+	eq(specials, 4, "Arcano: 4 especiales")
+	eq(arcane.carried_time, 40.0, "Arcano: −10 s")
+	var blind := RoguelikeRun.new(3, null, "blind")
+	eq(blind.preview_time(), 0.0, "Ciego: sin vista previa")
+	var locked := RoguelikeRun.new(3, [], "blind")
+	eq(locked.deck_id, "classic", "mazo bloqueado -> clásico")
+
+
+func test_events_resolve() -> void:
+	for ev in Catalog.EVENTS:
+		for opt in 2:
+			var run := RoguelikeRun.new(11)
+			run.chips = 20
+			run.jokers.assign(["greed"])
+			run.event_id = ev
+			run.phase = RoguelikeRun.Phase.EVENT
+			if run.event_option_ok(opt):
+				check(run.resolve_event(opt), "%s opción %d" % [ev, opt])
+				check(run.chips >= 0 and run.carried_time > 0.0, "%s %d deja valores válidos" % [ev, opt])
+	var r := RoguelikeRun.new(11)
+	r.chips = 2
+	r.event_id = "thief"
+	r.phase = RoguelikeRun.Phase.EVENT
+	check(not r.event_option_ok(0), "sin fichas no se puede pagar al ratero")
+
+
+func test_edition_shop_buy() -> void:
+	var run := RoguelikeRun.new(12)
+	run.chips = 50
+	var idx := run.shop_cards.size() - 1
+	var item := run.shop_cards[idx]
+	eq(item["kind"], "edition", "edición en la tienda")
+	check(run.buy_card(idx), "comprar edición")
+	eq((item["card"] as CardData).edition, item["edition"], "la carta la recibe")
+
+
+# --- v0.4: Fase 2 --------------------------------------------------------------
+
+func test_ascension_penalties() -> void:
+	var a0 := RoguelikeRun.new(21)
+	var a8 := RoguelikeRun.new(21, null, "classic", 8)
+	eq(a8.chips, a0.chips - 2, "A1: −2 fichas")
+	eq(a8.price(10), 12, "A2: +20 %")
+	eq(a8.miss_cost(), 2.0, "A3: fallo +1 s en el ante 1")
+	eq(a8.ante_bonus(1), 5.0, "A4: bonus a la mitad")
+	for x in a8.boss_extras:
+		check(x != "", "A5: segundo efecto")
+	for i in a8.bosses.size():
+		check(a8.boss_extras[i] != a8.bosses[i], "el segundo efecto no repite jefe")
+	eq(a8.interest_cap(), 1, "A6: tope −1")
+	eq(a8.time_per_pair(), 1.5, "A7: 1,5 s por pareja")
+	eq(a8.carried_time, 40.0, "A8: 40 s")
+	for x in a0.boss_extras:
+		eq(x, "", "sin Ascensión no hay segundo efecto")
+	var a3 := RoguelikeRun.new(21, null, "classic", 3)
+	eq(a3.time_per_pair(), 2.0, "A3 no incluye A7")
+
+
+func test_boss_extra_applies() -> void:
+	var run := RoguelikeRun.new(22, null, "classic", 5)
+	run.node_kind = "boss"
+	var e := run.start_board()
+	var ids := []
+	for m in e.modifiers:
+		ids.append(m.id)
+	check(ids.has(run.current_boss_extra()), "el motor recibe el segundo efecto")
+
+
+func test_endless() -> void:
+	var run := RoguelikeRun.new(77)
+	var guard := 0
+	while run.phase != RoguelikeRun.Phase.WON and guard < 200:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
+	eq(run.phase, RoguelikeRun.Phase.WON, "gana la run")
+	check(run.go_endless(), "sigue en infinito")
+	eq(run.ante, RoguelikeRun.ANTES + 1, "torre extra")
+	eq(run.phase, RoguelikeRun.Phase.PICK_BUFF, "elige mejora del jefe")
+	eq(run.bosses.size(), RoguelikeRun.ANTES + 1, "jefe nuevo")
+	var saved_buffs := run.buffs.duplicate()
+	var saved_jokers := run.jokers.duplicate()
+	run.buffs.clear()
+	run.jokers.clear()
+	eq(run.miss_cost(), 4.0, "fallos más caros")
+	run.buffs.assign(saved_buffs)
+	run.jokers.assign(saved_jokers)
+	check(not run.go_endless(), "solo una vez")
+	run.pick_buff(run.offer[0])
+	for i in 20:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
+	check(run.phase != RoguelikeRun.Phase.WON, "en infinito no se vuelve a ganar")
+	check(run.ante >= RoguelikeRun.ANTES + 1, "avanza")
+
+
+func test_daily_setup_stable() -> void:
+	var s := load("res://src/autoload/session.gd")
+	var a: Dictionary = s.daily_setup("2026-12-09")
+	var b: Dictionary = s.daily_setup("2026-12-09")
+	var c: Dictionary = s.daily_setup("2026-12-10")
+	eq(a, b, "misma fecha, misma diaria")
+	check(a["seed"] != c["seed"], "otra fecha, otra semilla")
+	check(Catalog.DECKS.has(a["deck"]), "mazo válido")
+	check(a["ascension"] >= 2 and a["ascension"] <= 4, "Ascensión 2..4")
+
+
+# --- v0.5: Fase 3 --------------------------------------------------------------
+
+func test_demo_two_antes() -> void:
+	var run := RoguelikeRun.new(77)
+	run.max_antes = 2
+	var guard := 0
+	while run.phase != RoguelikeRun.Phase.WON and guard < 200:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				play_board(run)
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(1)
+			_:
+				_map_step(run, guard)
+	eq(run.phase, RoguelikeRun.Phase.WON, "la demo se gana en el ante 2")
+	eq(run.ante, 2, "acaba en el ante 2")
+	check(not run.go_endless(), "sin modo infinito en la demo")
+
+
+# --- v0.6: Fase 4 --------------------------------------------------------------
+
+## Juega una run entera con fallos, compras y eventos, como lo haría la escena.
+func _play_full_run(seed_value: int) -> RoguelikeRun:
+	var run := RoguelikeRun.new(seed_value)
+	var guard := 0
+	while run.phase != RoguelikeRun.Phase.WON and run.phase != RoguelikeRun.Phase.LOST and guard < 200:
+		guard += 1
+		match run.phase:
+			RoguelikeRun.Phase.HALL:
+				run.chips += 0
+				run.buy_card(0)
+				run.buy_joker(0)
+				var e := run.start_board()
+				e.start()
+				e.tick()
+				play_miss(e)
+				e.tick()
+				while e.status == GameEngine.Status.PLAYING:
+					play_pair(e)
+					e.tick()
+				run.finish_board()
+			RoguelikeRun.Phase.PICK_JOKER:
+				run.pick_joker(run.offer[0]) if run.jokers.size() < run.slots() else run.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				run.pick_buff(run.offer[0])
+			RoguelikeRun.Phase.EVENT:
+				run.resolve_event(0 if run.event_option_ok(0) else 1)
+			_:
+				_map_step(run, guard)
+	return run
+
+
+func test_replay_reproduces_score() -> void:
+	for sd in [3, 17, 2024]:
+		var run := _play_full_run(sd)
+		check(run.actions.size() > 9, "hay registro")
+		var again := Replay.play(run.header(), run.actions)
+		check(again != null, "la repetición encaja (semilla %d)" % sd)
+		if again:
+			eq(again.score, run.score, "misma puntuación (semilla %d)" % sd)
+			eq(again.phase, run.phase, "mismo final")
+		check(Replay.verify(run.header(), run.actions, run.score), "verifica")
+		check(not Replay.verify(run.header(), run.actions, run.score + 1000), "detecta puntuación falsa")
+		var blob := Replay.pack(run.header(), run.actions)
+		var back := Replay.unpack(blob)
+		check(Replay.verify(back["h"], back["a"], run.score), "sobrevive a JSON comprimido")
+
+
+func test_achievements_catalog() -> void:
+	for id in Catalog.ACHIEVEMENTS:
+		var a: Dictionary = Catalog.ACHIEVEMENTS[id]
+		check(a.has("name") and a.has("desc") and a.has("goal"), "logro completo: " + id)
+		check(id == id.to_upper(), "id de Steamworks en mayúsculas: " + id)
+
+
+func test_joker_editions() -> void:
+	# la tirada de edición es estable para la misma semilla y mesa
+	var a := RoguelikeRun.new(77)
+	var b := RoguelikeRun.new(77)
+	check(a._joker_edition_roll("hourglass") == b._joker_edition_roll("hourglass"), "edición de tienda determinista")
+	# en muchas mesas sale alguna edición, pero no siempre
+	var seen := {}
+	var none := 0
+	for s in 200:
+		var r := RoguelikeRun.new(s)
+		var e := r._joker_edition_roll("hourglass")
+		if e == "":
+			none += 1
+		else:
+			seen[e] = true
+	check(seen.size() == Catalog.JOKER_EDITIONS.size(), "salen las tres ediciones de comodín")
+	check(none > 120 and none < 190, "la mayoría de comodines sale sin edición (%d/200)" % none)
+	# dorado: se vende por 3 más
+	var run := RoguelikeRun.new(5)
+	run.jokers.append("hourglass")
+	var base := run.sell_price("hourglass")
+	run.joker_editions["hourglass"] = "gold"
+	check(run.sell_price("hourglass") == base + 3, "comodín dorado se vende por 3 más")
+	# holo: +1000 al cerrar un combo de 3 o más; fantasma: +4 s al empezar
+	var holo := Catalog.joker_edition_modifier("holo")
+	var e := GameEngine.new({"seed": 1, "modifiers": [holo]})
+	var before := e.bonus_score
+	holo.on_combo_banked(e, 2)
+	check(e.bonus_score == before, "holo no da puntos con combo x2")
+	holo.on_combo_banked(e, 3)
+	check(e.bonus_score == before + 1000, "holo da +1000 con combo x3")
+	check(Catalog.joker_edition_modifier("ghost") is Catalog.StartTime, "fantasma añade tiempo al empezar")
+	check(Catalog.joker_edition_modifier("gold") == null, "dorado no cambia la mesa")
+	# vender borra la edición
+	run.sell_joker("hourglass")
+	check(not run.joker_editions.has("hourglass"), "vender un comodín borra su edición")

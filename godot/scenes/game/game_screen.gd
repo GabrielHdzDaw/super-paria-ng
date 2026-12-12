@@ -1,0 +1,1019 @@
+extends Control
+## Pantalla de partida para los tres modos. Traduce clics y segundos en
+## llamadas al motor y reacciona a sus eventos con sonido y animaciones.
+
+const CARD := Vector2(48, 64)
+const GAP := Vector2(6, 5)
+const BOARD_POS := Vector2(215, 56)
+## Versus: dos mesas a tamaño normal, P1 (quien crea la partida) a la izquierda.
+const VS_POS := [Vector2(90, 56), Vector2(340, 56)]
+const DEAL_DELAY := 0.08
+const MISS_SHOW := 0.6
+const PEEK_TIME := 0.8
+
+var engine: GameEngine
+var views: Array[CardView] = []
+var preview_time := 1.0
+var miss_show := MISS_SHOW
+
+var bg: BattleBackground
+var board: Control
+var fx_layer: Control
+
+## Orden de dibujado: mesa (0, carta señalada 1) < HUD < efectos y títulos < destello.
+const Z_HUD := 10
+const Z_FX := 100
+const Z_FLASH := 200
+var lbl_left: Label
+var lbl_time: Label
+## Tic tac de los últimos segundos (ver _process).
+const TICK_FROM := 10.0
+var _tick_wait := 0.0
+var _tock := false
+var lbl_chips: Label
+var chips_box: HBoxContainer
+var clock: ClockIcon
+var combo_big: Label
+var combo_name: Label
+var combo_list: VBoxContainer
+var jokers_grid: GridContainer
+var stats_label: Label
+var rival_board: Control
+var lbl_right: Label
+var _board_pos := BOARD_POS
+var rival_views: Array[CardView] = []
+var flash: ColorRect
+var pause_layer: CanvasLayer
+var tick_timer := Timer.new()
+var _ending := false
+var lbl_score: Label
+var _shown_score := 0
+var _score_tween: Tween
+## Tutorial de la primera run: pasos ya enseñados y la burbuja actual.
+var _tutorial := false
+var _tut_seen := {}
+var _tut_bubble: PanelContainer
+
+const TUTORIAL := {
+	"start": "LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.",
+	"match": "PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.",
+	"miss": "FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.",
+	"combo": "COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS FICHAS.",
+	"win": "MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.",
+}
+
+
+func _ready() -> void:
+	_build_ui()
+	tick_timer.wait_time = 1.0
+	tick_timer.timeout.connect(_on_tick)
+	add_child(tick_timer)
+	match Session.mode:
+		Session.Mode.ARCADE, Session.Mode.VERSUS:
+			bg.set_preset("arcade", false)
+			Audio.play_music("game")
+			if Session.mode == Session.Mode.VERSUS:
+				Net.message.connect(_on_net)
+				Net.rival_left.connect(_on_rival_left)
+		Session.Mode.ZEN:
+			bg.set_preset("zen", false)
+			Audio.play_music("zen")
+		Session.Mode.RUN:
+			var run := Session.run
+			bg.set_preset("boss" if run.is_boss_next() or run.is_elite_next() else "ante%d" % ((run.ante - 1) % 3 + 1), false)
+			Audio.play_music("boss" if run.is_boss_next() else "run")
+			preview_time = run.preview_time()
+			miss_show = run.miss_show_time()
+	_tutorial = Session.mode == Session.Mode.RUN and Progress.stats.get("tutorial_done", 0) == 0 \
+		and Session.run.board_number() == 1
+	_new_board()
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+# --- Construcción de la interfaz ------------------------------------------------
+
+func _build_ui() -> void:
+	bg = BattleBackground.new()
+	add_child(bg)
+
+	# marco blanco del tablero
+	var frame := NinePatchRect.new()
+	frame.texture = load("res://assets/art/placeholder/ui/panel.png")
+	frame.patch_margin_left = 6
+	frame.patch_margin_top = 6
+	frame.patch_margin_right = 6
+	frame.patch_margin_bottom = 6
+	var board_size := Vector2(CARD.x * 4 + GAP.x * 3, CARD.y * 4 + GAP.y * 3)
+	if Session.mode == Session.Mode.VERSUS:
+		_board_pos = VS_POS[_my_side()]
+	frame.position = _board_pos - Vector2(10, 10)
+	frame.size = board_size + Vector2(20, 20)
+	# capa de la mesa: el parallax mueve la capa y el shake mueve el tablero
+	var table := Control.new()
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(table)
+	table.add_child(frame)
+
+	board = Control.new()
+	board.position = _board_pos
+	board.size = board_size
+	table.add_child(board)
+	if Session.mode == Session.Mode.VERSUS:
+		# la mesa del rival, igual de grande, al otro lado
+		var rf := frame.duplicate() as NinePatchRect
+		rf.position = VS_POS[1 - _my_side()] - Vector2(10, 10)
+		rf.modulate = Color(1, 0.85, 0.9)
+		table.add_child(rf)
+		rival_board = Control.new()
+		rival_board.position = VS_POS[1 - _my_side()]
+		rival_board.size = board_size
+		rival_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		table.add_child(rival_board)
+	Parallax.register(table, 3.0)
+
+	# HUD
+	var hud := HBoxContainer.new()
+	hud.position = Vector2(20, 6)
+	hud.size = Vector2(600, 40)
+	hud.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(hud)
+	Parallax.register(hud, 2.0)
+	lbl_left = UI.title("", 20, Palette.CREAM)
+	lbl_left.custom_minimum_size = Vector2(220, 0)
+	lbl_left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hud.add_child(lbl_left)
+	var center := HBoxContainer.new()
+	center.custom_minimum_size = Vector2(160, 0)
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_theme_constant_override("separation", 6)
+	hud.add_child(center)
+	clock = ClockIcon.new(2)
+	clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	center.add_child(clock)
+	lbl_time = UI.title("", 40, Palette.GOLD, 6)
+	center.add_child(lbl_time)
+	chips_box = HBoxContainer.new()
+	chips_box.custom_minimum_size = Vector2(220, 0)
+	chips_box.alignment = BoxContainer.ALIGNMENT_END
+	chips_box.add_theme_constant_override("separation", 4)
+	hud.add_child(chips_box)
+	var chip_icon := TextureRect.new()
+	chip_icon.texture = load("res://assets/art/placeholder/icons/chip.png")
+	chip_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	chip_icon.custom_minimum_size = Vector2(18, 18)
+	chip_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chip_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chips_box.add_child(chip_icon)
+	lbl_chips = UI.title("", 20, Palette.GOLD)
+	chips_box.add_child(lbl_chips)
+
+	# columna izquierda: comodines (Run) o estadísticas
+	var left := VBoxContainer.new()
+	left.position = Vector2(40, 60)
+	left.size = Vector2(140, 260)
+	left.add_theme_constant_override("separation", 6)
+	add_child(left)
+	Parallax.register(left, 5.0)
+	if Session.mode == Session.Mode.RUN:
+		left.add_child(UI.text("COMODINES", Palette.PARCHMENT))
+		jokers_grid = GridContainer.new()
+		jokers_grid.columns = 2
+		jokers_grid.add_theme_constant_override("h_separation", 10)
+		jokers_grid.add_theme_constant_override("v_separation", 6)
+		left.add_child(jokers_grid)
+		for j in Session.run.jokers:
+			var jv := JokerView.make("joker", j).set_edition(Session.run.joker_editions.get(j, ""))
+			InfoPopup.attach(jv, InfoPopup.joker_info.bind(j, Session.run.joker_editions.get(j, ""), Session.run, true))
+			jokers_grid.add_child(jv)
+		if Session.run.jokers.is_empty():
+			left.add_child(UI.text("(NINGUNO)", Palette.STONE))
+	else:
+		stats_label = UI.text("", Palette.PARCHMENT)
+		left.add_child(stats_label)
+	if Session.mode == Session.Mode.VERSUS:
+		# sin columnas: las dos mesas ocupan el centro
+		left.visible = false
+		lbl_right = UI.title("", 20, Palette.PINK)
+		lbl_right.custom_minimum_size = Vector2(220, 0)
+		lbl_right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		lbl_right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		chips_box.get_parent().add_child(lbl_right)
+
+	# columna derecha: combo
+	var right := VBoxContainer.new()
+	right.position = Vector2(450, 56)
+	right.size = Vector2(170, 270)
+	right.add_theme_constant_override("separation", 0)
+	add_child(right)
+	Parallax.register(right, 5.0)
+	right.add_child(UI.text("COMBO", Palette.PARCHMENT))
+	combo_big = UI.title("x0", 80, Palette.STONE, 8)
+	right.add_child(combo_big)
+	combo_name = UI.title(" ", 8, Palette.CREAM, 3)
+	combo_name.label_settings.font = ComboText.FONT
+	right.add_child(combo_name)
+	combo_list = VBoxContainer.new()
+	combo_list.add_theme_constant_override("separation", 2)
+	right.add_child(combo_list)
+	right.visible = Session.mode != Session.Mode.VERSUS
+
+	# puntuación que crece al cerrar combos
+	var score_box := VBoxContainer.new()
+	score_box.position = Vector2(450, 284)
+	score_box.add_theme_constant_override("separation", 0)
+	add_child(score_box)
+	Parallax.register(score_box, 5.0)
+	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
+	lbl_score = UI.title("0", 20, Palette.CREAM)
+	score_box.add_child(lbl_score)
+	score_box.visible = Session.mode != Session.Mode.VERSUS
+
+	if Session.mode == Session.Mode.ZEN:
+		var fin := UI.button("TERMINAR", _finish_zen)
+		fin.position = Vector2(540, 326)
+		add_child(fin)
+
+	var hint: Control
+	if Session.mobile:
+		# en táctil no hay clic derecho: botón de pausa en la esquina
+		var pb := UI.button("II  PAUSA", func(): if not _ending: _toggle_pause())
+		pb.position = Vector2(14, 322)
+		hint = pb
+	else:
+		hint = UI.text("CLIC DERECHO: PAUSA", Palette.STONE)
+		hint.position = Vector2(20, 340)
+	add_child(hint)
+
+	fx_layer = Control.new()
+	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# capa de efectos y títulos: siempre por encima de las cartas (que suben a
+	# z 1 al pasar el ratón) y del HUD
+	fx_layer.z_index = Z_FX
+	add_child(fx_layer)
+
+	flash = ColorRect.new()
+	flash.color = Color(Palette.CREAM, 0.0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.z_index = Z_FLASH
+	add_child(flash)
+	for panel in [hud, left, right, score_box, hint]:
+		panel.z_index = Z_HUD
+
+
+func _slot(i: int) -> Vector2:
+	return Vector2(i % 4, i / 4) * (CARD + GAP)
+
+
+# --- Mesa --------------------------------------------------------------------
+
+func _new_board() -> void:
+	for v in views:
+		v.queue_free()
+	views.clear()
+	board.modulate = Color.WHITE
+	board.position = _board_pos
+	match Session.mode:
+		Session.Mode.ARCADE:
+			engine = GameEngine.new({"time": Session.ARCADE_TIME})
+		Session.Mode.VERSUS:
+			# misma semilla en los dos lados: la misma mesa exacta
+			# mismas cartas para los dos, colocadas distinto en cada mesa
+			engine = _versus_engine(_my_side())
+		Session.Mode.ZEN:
+			var seed_value: int = (Session.zen["seed"] + Session.zen["boards"] * 7919) & 0xFFFFFFFF
+			engine = GameEngine.new({"timed": false, "seed": seed_value})
+		Session.Mode.RUN:
+			engine = Session.run.start_board()
+	engine.event.connect(_on_event)
+	if Session.mode == Session.Mode.VERSUS:
+		_build_rival_board()
+	for i in engine.cards.size():
+		var v := CardView.from_data(engine.cards[i], false)
+		v.add_to_group("gamepad_first")  # con mando, se empieza en las cartas
+		v.hide_suit = engine.hide_suits
+		v.position = Vector2(board.size.x / 2 - CARD.x / 2, 340)
+		v.pressed.connect(_on_card_pressed.bind(i))
+		board.add_child(v)
+		views.append(v)
+	_refresh_hud()
+	_reset_combo_ui()
+	_shown_score = _target_score()
+	lbl_score.text = str(_shown_score)
+	_deal()
+
+
+func _deal() -> void:
+	if Session.mode == Session.Mode.RUN and Session.run.is_boss_next():
+		await _boss_intro()
+	elif Session.mode == Session.Mode.RUN and Session.run.is_elite_next():
+		await _boss_intro(true)
+	for i in views.size():
+		var v := views[i]
+		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(i * DEAL_DELAY)
+		tw.tween_callback(Audio.play_sfx.bind("flip", -8.0, randf_range(0.9, 1.1)))
+		tw.tween_property(v, "position", _slot(i), 0.35)
+	await get_tree().create_timer(views.size() * DEAL_DELAY + 0.4, false).timeout
+	if preview_time > 0.0:
+		Audio.play_sfx("flip")
+		for v in views:
+			v.flip(true)
+		await get_tree().create_timer(preview_time, false).timeout
+		Audio.play_sfx("flip")
+		for v in views:
+			v.flip(false)
+	await get_tree().create_timer(0.5, false).timeout
+	engine.start()
+	clock.running = engine.timed
+	tick_timer.start()
+	_refresh_hud()
+	_tut("start")
+	if Session.autoplay:
+		_autoplay()
+
+
+## Presentación del jefe. Con elite = true, la de la mesa difícil (lleva un
+## efecto de jefe).
+func _boss_intro(elite := false) -> void:
+	var boss := Session.run.elite_extra if elite else Session.run.current_boss()
+	var data: Dictionary = Catalog.BOSSES[boss]
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(box)
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/art/placeholder/bosses/%s.png" % boss)
+	icon.custom_minimum_size = Vector2(60, 52)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(icon)
+	var t := UI.title((tr("MESA DIFICIL: ") if elite else tr("JEFE: ")) + tr(data["name"]).to_upper(), 40, Palette.ORANGE if elite else Palette.RED, 6)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(t)
+	var d := UI.text(tr(data["desc"]), Palette.CREAM)
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(d)
+	var extra := "" if elite else Session.run.current_boss_extra()
+	if extra != "":
+		var x := UI.text(tr("Y ADEMAS: ") + tr(Catalog.BOSSES[extra]["desc"]), Palette.PINK)
+		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(x)
+	Audio.play_sfx("woosh")
+	await get_tree().process_frame
+	UI.pop_in(t)
+	UI.shake(box, 8.0, 0.4)
+	await get_tree().create_timer(1.8, false).timeout
+	var tw := box.create_tween()
+	tw.tween_property(box, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(box.queue_free)
+
+
+func _on_card_pressed(i: int) -> void:
+	if Session.autoplay:
+		return
+	engine.flip(i)
+
+
+## Galería dev: encuentra todas las parejas seguidas (combo máximo). Al
+## limpiar la mesa, Zen reparte otra y esto vuelve a empezar.
+func _autoplay() -> void:
+	var e := engine
+	while is_inside_tree() and e == engine and e.status == GameEngine.Status.PLAYING:
+		var hidden := e.hidden_indices()
+		if hidden.size() < 2:
+			break
+		var a: int = hidden[0]
+		var b := -1
+		for x in hidden:
+			if x != a and e.is_pair(e.cards[a], e.cards[x]):
+				b = x
+				break
+		if b < 0:
+			break
+		await get_tree().create_timer(0.35, false).timeout
+		if e != engine:
+			return
+		e.flip(a)
+		await get_tree().create_timer(0.3, false).timeout
+		if e != engine:
+			return
+		e.flip(b)
+		# deja respirar a los textos de combo grandes
+		await get_tree().create_timer(0.35 + 0.12 * e.combo, false).timeout
+
+
+func _on_tick() -> void:
+	engine.tick()
+
+
+# --- Eventos del motor ----------------------------------------------------------
+
+func _on_event(type: String, d: Dictionary) -> void:
+	match type:
+		"flip":
+			Audio.play_sfx("flip", -4.0)
+			views[d["index"]].flip(true)
+			if Session.mode == Session.Mode.VERSUS:
+				Net.send({"t": "flip", "i": d["index"]})
+		"match":
+			if Session.mode == Session.Mode.VERSUS:
+				Net.send({"t": "match", "a": d["a"], "b": d["b"]})
+			_on_match(d)
+		"miss":
+			_tut("miss")
+			Platform.buzz(40 if d["broken"] >= 4 else 20)
+			if d["broken"] >= 4:
+				# romper una racha larga duele: sacudida fuerte y destello rojo
+				UI.shake(board, 7.0, 0.4)
+				_flash(Palette.RED, 0.35)
+			if d["broken"] >= 2:
+				Audio.play_sfx("scratch", -2.0)
+				_reset_combo_ui()
+			elif d["broken"] > 0:
+				_reset_combo_ui()
+			get_tree().create_timer(miss_show, false).timeout.connect(engine.hide_miss)
+		"miss_hidden":
+			if Session.mode == Session.Mode.VERSUS:
+				Net.send({"t": "hide", "a": d["a"], "b": d["b"]})
+			Audio.play_sfx("flip", -6.0)
+			views[d["a"]].flip(false)
+			views[d["b"]].flip(false)
+			views[d["a"]].seen_mark = _photo()
+			views[d["b"]].seen_mark = _photo()
+		"bonus":
+			_update_score()
+			UI.float_text(fx_layer, "+%d %s" % [d["score"], d["source"].to_upper()], Vector2(535, 170), Palette.ORCHID)
+		"combo_banked":
+			_add_banked(d)
+			Progress.add("combos_closed")
+			_update_score()
+		"combo_protected":
+			UI.float_text(fx_layer, "COMBO SAVED!", Vector2(535, 120), Palette.MINT)
+			Audio.play_sfx("woah", -4.0)
+		"tick", "time_changed":
+			_refresh_hud()
+			if type == "time_changed" and d["source"] != "pair":
+				var col := Palette.MINT if d["delta"] > 0 else Palette.RED
+				UI.float_text(fx_layer, "%+ds" % int(d["delta"]), Vector2(330, 40), col)
+			elif type == "time_changed":
+				UI.float_text(fx_layer, "+%ds" % int(d["delta"]), Vector2(372, 30), Palette.MINT, 20)
+		"chips":
+			_refresh_hud()
+			UI.float_text(fx_layer, "+%d" % d["chips"], chips_box.global_position + Vector2(chips_box.size.x - 10, 20), Palette.GOLD)
+		"swap":
+			_on_swap(d["a"], d["b"])
+		"peek":
+			_on_peek(d["indices"])
+		"rearrange":
+			_on_rearrange()
+		"freeze":
+			UI.float_text(fx_layer, tr("CONGELADO %ds") % d["seconds"], Vector2(330, 40), Palette.SKY)
+			lbl_time.label_settings.font_color = Palette.SKY
+			Audio.play_sfx("woosh", -4.0, 1.5)
+		"combo_boost":
+			_update_combo_ui(d["combo"])
+			Progress.record_max("max_combo", d["combo"])
+			UI.float_text(fx_layer, "+1 COMBO", Vector2(535, 150), Palette.STONE)
+		"won":
+			_end(true)
+		"lost":
+			_end(false)
+
+
+func _on_match(d: Dictionary) -> void:
+	var a: int = d["a"]
+	var b: int = d["b"]
+	var combo: int = d["combo"]
+	Progress.record_max("max_combo", combo)
+	if engine.cards[a].special == "gold" or engine.cards[b].special == "gold":
+		Progress.add("gold_matched")
+	# el tono sube con el combo
+	Audio.play_sfx("match", -2.0, 1.0 + 0.07 * mini(combo, 10))
+	Platform.buzz(12)
+	# destello blanco de 50 ms + rumble + partículas
+	_flash(Palette.CREAM, 0.55)
+	UI.shake(board, 3.0 + combo, 0.25)
+	if combo >= 4:
+		_hit_stop(0.04 + 0.01 * mini(combo, 8))
+		_punch(board, 0.02 + 0.005 * mini(combo, 8))
+	_tut("combo" if combo >= 2 else "match")
+	var mid := board.global_position + (_slot(a) + _slot(b)) / 2 + CARD / 2
+	UI.burst(fx_layer, board.global_position + _slot(a) + CARD / 2)
+	UI.burst(fx_layer, board.global_position + _slot(b) + CARD / 2)
+	get_tree().create_timer(0.2, false).timeout.connect(func():
+		views[a].matched = true
+		views[b].matched = true)
+	if combo >= 2:
+		var lvl := mini(combo, 8)
+		Audio.play_combo_voice(lvl)
+		# desde SEER el texto sale en el centro del tablero
+		var at := mid if lvl < 7 else board.global_position + board.size / 2
+		ComboText.spawn(fx_layer, lvl, _combo_label(combo) + "!", at)
+	_update_combo_ui(combo)
+	_refresh_hud()
+
+
+## Congela el juego un instante para que el golpe se note (hit-stop).
+func _hit_stop(seconds: float) -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+## Golpe de escala sobre un nodo (sin mover su posición, que usa el shake).
+func _punch(node: Control, amount: float) -> void:
+	node.pivot_offset = node.size / 2
+	var tw := node.create_tween()
+	tw.tween_property(node, "scale", Vector2.ONE * (1.0 + amount), 0.05)
+	tw.tween_property(node, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _flash(color: Color, alpha: float) -> void:
+	var k := Session.fx("flashes")
+	if k <= 0.0:
+		return
+	flash.color = Color(color, alpha * k)
+	create_tween().tween_property(flash, "color:a", 0.0, 0.14).set_delay(0.05)
+
+
+func _target_score() -> int:
+	var base := Session.run.score if Session.mode == Session.Mode.RUN else 0
+	return base + engine.combo_score()
+
+
+## La puntuación sube contando, más deprisa cuanto mayor es el salto.
+func _update_score() -> void:
+	var to := _target_score()
+	if _score_tween:
+		_score_tween.kill()
+	_score_tween = create_tween()
+	_score_tween.tween_method(func(x: float):
+		_shown_score = int(x)
+		lbl_score.text = str(_shown_score), float(_shown_score), float(to), 0.5).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	UI.bump(lbl_score)
+	lbl_score.label_settings.font_color = Palette.GOLD
+	_score_tween.tween_callback(func(): lbl_score.label_settings.font_color = Palette.CREAM)
+
+
+# --- Tutorial ------------------------------------------------------------------
+
+func _tut(step: String) -> void:
+	if not _tutorial or _tut_seen.has(step):
+		return
+	_tut_seen[step] = true
+	if _tut_bubble:
+		_tut_bubble.queue_free()
+	_tut_bubble = PanelContainer.new()
+	_tut_bubble.position = Vector2(14, 196)
+	_tut_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	_tut_bubble.add_child(v)
+	v.add_child(UI.text(tr("TUTORIAL %d/5") % _tut_seen.size(), Palette.CYAN))
+	var l := UI.text(TUTORIAL[step], Palette.CREAM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.custom_minimum_size = Vector2(170, 0)
+	v.add_child(l)
+	fx_layer.add_child(_tut_bubble)
+	UI.pop_in(_tut_bubble)
+	Audio.play_sfx("click", -4.0, 1.4)
+	if step == "win":
+		Progress.record_max("tutorial_done", 1)
+
+
+func _on_swap(a: int, b: int) -> void:
+	views[a].highlight = Palette.RED
+	views[b].highlight = Palette.RED
+	Audio.play_sfx("woosh", -6.0)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(views[a], "position", _slot(b), 0.3)
+	tw.tween_property(views[b], "position", _slot(a), 0.3)
+	tw.chain().tween_callback(func():
+		views[a].position = _slot(a)
+		views[b].position = _slot(b)
+		_sync(a)
+		_sync(b))
+	tw.chain().tween_interval(0.6)
+	tw.chain().tween_callback(func():
+		views[a].highlight = Color(0, 0, 0, 0)
+		views[b].highlight = Color(0, 0, 0, 0))
+
+
+func _on_peek(indices: Array) -> void:
+	for i in indices:
+		views[i].highlight = Palette.CYAN
+		views[i].flip(true)
+	await get_tree().create_timer(PEEK_TIME, false).timeout
+	for i in indices:
+		views[i].highlight = Color(0, 0, 0, 0)
+		if not engine.face_up[i] and not engine.matched[i]:
+			views[i].flip(false)
+
+
+func _on_rearrange() -> void:
+	Audio.play_sfx("woosh", -4.0)
+	var tw := board.create_tween()
+	tw.tween_property(board, "scale:x", 0.0, 0.12)
+	tw.tween_callback(func():
+		for i in views.size():
+			_sync(i))
+	tw.tween_property(board, "scale:x", 1.0, 0.12)
+	board.pivot_offset = board.size / 2
+
+
+func _sync(i: int) -> void:
+	var v := views[i]
+	v.set_card(engine.cards[i])
+	v.face_up = engine.face_up[i]
+	v.matched = engine.matched[i]
+	v.seen_mark = _photo() and engine.seen[i]
+
+
+## Comodín legendario Photographic Memory: marca en el dorso de lo ya visto.
+func _photo() -> bool:
+	return Session.mode == Session.Mode.RUN and Session.run.jokers.has("photographic_memory")
+
+
+func _combo_label(combo: int) -> String:
+	return GameEngine.combo_name(combo if engine.uncapped else mini(combo, 8))
+
+
+# --- HUD -----------------------------------------------------------------------
+
+func _refresh_hud() -> void:
+	match Session.mode:
+		Session.Mode.ARCADE:
+			lbl_left.text = "ARCADE"
+			chips_box.visible = false
+			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.attempts, int(engine.accuracy() * 100)]
+		Session.Mode.VERSUS:
+			chips_box.visible = false
+			_send_progress()
+			_refresh_rival()
+		Session.Mode.ZEN:
+			lbl_left.text = tr("ZEN · MESA %d") % (Session.zen["boards"] + 1)
+			chips_box.visible = false
+			stats_label.text = tr("PAREJAS  %d\nMESAS    %d") % [Session.zen["pairs"] + engine.pairs, Session.zen["boards"]]
+		Session.Mode.RUN:
+			var run := Session.run
+			if run.is_boss_next():
+				lbl_left.text = "TORRE %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
+				lbl_left.label_settings.font_color = Palette.RED
+			elif run.is_elite_next():
+				lbl_left.text = tr("TORRE %d · MESA DIFICIL") % run.ante
+				lbl_left.label_settings.font_color = Palette.ORANGE
+			else:
+				lbl_left.text = tr("TORRE %d · MESA %d") % [run.ante, run.board_in_ante]
+			lbl_chips.text = str(run.chips + engine.chips_earned)
+	if engine.timed:
+		var t := int(ceil(engine.time_left))
+		lbl_time.text = "%d" % t
+		var warn := t <= 10 and engine.status == GameEngine.Status.PLAYING and engine.freeze_ticks == 0
+		clock.warning = warn
+		clock.running = engine.freeze_ticks == 0 and engine.status == GameEngine.Status.PLAYING
+		if engine.freeze_ticks > 0:
+			lbl_time.label_settings.font_color = Palette.SKY
+		else:
+			lbl_time.label_settings.font_color = Palette.RED if warn else Palette.GOLD
+	else:
+		lbl_time.text = "ZEN"
+		clock.visible = false
+
+
+func _update_combo_ui(combo: int) -> void:
+	combo_big.text = "x%d" % combo
+	if combo >= 2:
+		var lvl := mini(combo, 8)
+		combo_big.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
+		combo_name.text = _combo_label(combo)
+		combo_name.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
+	else:
+		combo_big.label_settings.font_color = Palette.CREAM
+		combo_name.text = " "
+	UI.bump(combo_big)
+
+
+func _reset_combo_ui() -> void:
+	combo_big.text = "x0"
+	combo_big.label_settings.font_color = Palette.STONE
+	combo_name.text = " "
+
+
+func _add_banked(d: Dictionary) -> void:
+	var row := UI.text("%s  +%d" % [d["name"], d["score"]], Palette.COMBO_COLORS[mini(d["level"], 8) - 2])
+	combo_list.add_child(row)
+	combo_list.move_child(row, 0)
+	# queue_free no quita el nodo hasta el final del fotograma: hay que sacarlo
+	# del contenedor ya, o el bucle no termina nunca (cuelgue en Zen al 7.º combo)
+	while combo_list.get_child_count() > 6:
+		var old := combo_list.get_child(combo_list.get_child_count() - 1)
+		combo_list.remove_child(old)
+		old.queue_free()
+	UI.pop_in(row)
+	Audio.play_sfx("score", -8.0)
+
+
+# --- Final ---------------------------------------------------------------------
+
+func _end(won: bool) -> void:
+	if _ending:
+		return
+	if won:
+		_tut("win")
+	elif _tutorial:
+		Progress.record_max("tutorial_done", 1)
+	tick_timer.stop()
+	clock.running = false
+	clock.warning = false
+	if won:
+		if engine.misses == 0:
+			Progress.add("flawless_boards")
+		Audio.play_sfx("applause", -6.0)
+		UI.burst(fx_layer, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
+		var t := UI.title(tr("¡LIMPIO!") if Session.mode != Session.Mode.ZEN else tr("MESA %d") % (Session.zen["boards"] + 1), 40, Palette.GOLD, 6)
+		_center_banner(t)
+		await get_tree().create_timer(1.3, false).timeout
+		t.queue_free()
+		_after_board(true)
+	else:
+		_ending = true
+		Audio.stop_music()
+		Audio.play_sfx("gameover")
+		Platform.buzz(120)
+		var t := UI.title("TIME UP!", 80, Palette.RED, 8)
+		_center_banner(t)
+		t.scale = Vector2(3, 3)
+		t.create_tween().tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		UI.shake(self, 10.0, 0.4)
+		var tw := board.create_tween().set_parallel()
+		tw.tween_property(board, "modulate", Color(0.45, 0.42, 0.5), 0.6)
+		tw.tween_property(board, "position:y", board.position.y + 8, 0.6)
+		bg.set_preset("lose")
+		await get_tree().create_timer(2.2, false).timeout
+		_after_board(false)
+
+
+func _center_banner(t: Label) -> void:
+	fx_layer.add_child(t)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.size = t.get_minimum_size()
+	t.position = (Vector2(320, 170) - t.size / 2).round()
+	t.pivot_offset = t.size / 2
+
+
+func _after_board(won: bool) -> void:
+	match Session.mode:
+		Session.Mode.ARCADE:
+			Session.show_summary({
+				"kind": "arcade", "won": won,
+				"time": int(floor(engine.time_left)) if won else 0,
+				"combos": engine.banked.duplicate(),
+				"score": engine.arcade_score() if won else engine.combo_score(),
+				"pairs": engine.pairs, "accuracy": engine.accuracy(),
+			})
+		Session.Mode.VERSUS:
+			var me: Dictionary = Session.versus["me"]
+			me["pairs"] = engine.pairs
+			me["score"] = engine.arcade_score() if won else engine.combo_score()
+			me["time"] = int(floor(engine.time_left)) if won else 0
+			me["best_combo"] = engine.best_combo
+			me["won"] = won
+			me["done"] = true
+			Net.send({"t": "done", "pairs": me["pairs"], "score": me["score"], "time": me["time"], "won": won, "best_combo": me["best_combo"]})
+			Scenes.go("res://scenes/versus/versus_result.tscn")
+		Session.Mode.ZEN:
+			_accumulate_zen()
+			_new_board()
+		Session.Mode.RUN:
+			var run := Session.run
+			var boss_fight := run.is_boss_next()
+			var boss := run.current_boss()
+			var ante := run.ante
+			var board := run.board_in_ante
+			var score_before := run.score
+			var phase := run.finish_board()
+			if won:
+				var earned := 0
+				for e in run.last_breakdown:
+					earned += e["chips"]
+				Progress.add("chips_total", earned)
+				if boss_fight:
+					Progress.add("bosses_beaten")
+					Progress.add("boss_" + boss)
+				Session.board_result = _board_result(run, ante, board, boss if boss_fight else "", score_before)
+				Scenes.go("res://scenes/run/board_clear.tscn")
+				return
+			Session.finish_run(false)
+
+
+## Desglose de la mesa ganada para la pantalla de recuento.
+func _board_result(run: RoguelikeRun, ante: int, board: int, boss: String, score_before: int) -> Dictionary:
+	var points: Array = []
+	for b in engine.banked:
+		points.append([b["name"], b["score"], Palette.COMBO_COLORS[mini(b["level"], 8) - 2]])
+	if engine.bonus_score > 0:
+		points.append(["Bonus", engine.bonus_score, Palette.ORCHID])
+	points.append(["Mesa superada", RoguelikeRun.BOARD_POINTS, Palette.CREAM])
+	var rest := run.score - score_before - engine.combo_score() - RoguelikeRun.BOARD_POINTS
+	if rest > 0:
+		points.append(["Tiempo final", rest, Palette.MINT])
+	return {
+		"ante": ante, "board": board, "boss": boss,
+		"points": points, "chips": run.last_breakdown.duplicate(true),
+		"score_before": score_before, "score_after": run.score,
+	}
+
+
+func _accumulate_zen() -> void:
+	Session.zen["boards"] += 1 if engine.status == GameEngine.Status.WON else 0
+	Session.zen["pairs"] += engine.pairs
+	Session.zen["attempts"] += engine.attempts
+	Session.zen["best_combo"] = maxi(Session.zen["best_combo"], engine.best_combo)
+
+
+func _finish_zen() -> void:
+	tick_timer.stop()
+	_accumulate_zen()
+	var z := Session.zen
+	Session.show_summary({
+		"kind": "zen", "boards": z["boards"], "pairs": z["pairs"],
+		"accuracy": float(z["pairs"]) / z["attempts"] if z["attempts"] > 0 else 0.0,
+		"best_combo": z["best_combo"],
+	})
+
+
+# --- Pausa ---------------------------------------------------------------------
+
+## Clic derecho (o Esc): pausa / continuar.
+func _input(event: InputEvent) -> void:
+	if Session.autoplay and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		Session.autoplay = false
+		Scenes.go("res://scenes/dev/art_gallery.tscn")
+		return
+	if event.is_action_pressed("ui_cancel") and not _ending:
+		get_viewport().set_input_as_handled()
+		_toggle_pause()
+
+
+func _toggle_pause() -> void:
+	if pause_layer:
+		pause_layer.queue_free()
+		pause_layer = null
+		get_tree().paused = false
+		return
+	get_tree().paused = true
+	pause_layer = CanvasLayer.new()
+	pause_layer.layer = 50
+	pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(pause_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(Palette.INK, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_layer.add_child(center)
+	var p := UI.panel()
+	center.add_child(p)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(140, 0)
+	v.add_theme_constant_override("separation", 4)
+	p.add_child(v)
+	var t := UI.title("PAUSA", 40, Palette.GOLD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	v.add_child(UI.button("CONTINUAR", _toggle_pause))
+	v.add_child(UI.button("MENU PRINCIPAL", func():
+		get_tree().paused = false
+		Session.to_menu()))
+	UI.pop_in(p)
+
+
+# --- Versus ----------------------------------------------------------------------
+
+func _send_progress() -> void:
+	if engine == null:
+		return
+	Net.send({"t": "progress", "pairs": engine.pairs, "score": engine.combo_score(), "combo": engine.combo})
+
+
+func _on_net(msg: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	var r: Dictionary = Session.versus["rival"]
+	match msg.get("t", ""):
+		"progress":
+			var before: int = r.get("pairs", 0)
+			r["pairs"] = int(msg.get("pairs", 0))
+			r["score"] = int(msg.get("score", 0))
+			r["combo"] = int(msg.get("combo", 0))
+			if r["pairs"] > before and lbl_right:
+				UI.pop_in(lbl_right if _my_side() == 0 else lbl_left)
+		"flip":
+			var i := int(msg.get("i", -1))
+			if i >= 0 and i < rival_views.size():
+				rival_views[i].flip(true)
+		"match":
+			for k in ["a", "b"]:
+				var i := int(msg.get(k, -1))
+				if i >= 0 and i < rival_views.size():
+					rival_views[i].matched = true
+		"hide":
+			for k in ["a", "b"]:
+				var i := int(msg.get(k, -1))
+				if i >= 0 and i < rival_views.size():
+					rival_views[i].flip(false)
+		"done":
+			for k in ["pairs", "score", "time", "won", "best_combo"]:
+				r[k] = msg.get(k, r.get(k, 0))
+			r["done"] = true
+			Toast.say(tr("%s HA TERMINADO") % Net.rival_name)
+	_refresh_rival()
+
+
+func _on_rival_left() -> void:
+	if not is_inside_tree():
+		return
+	Session.versus["rival"]["left"] = true
+	_refresh_rival()
+
+
+func _refresh_rival() -> void:
+	if lbl_right == null or engine == null:
+		return
+	var r: Dictionary = Session.versus["rival"]
+	var me_txt := "%s  %d/8" % [Net.my_name, engine.pairs]
+	var rv_txt := "%s  %d/8" % [Net.rival_name if Net.rival_name != "" else tr("RIVAL"), r.get("pairs", 0)]
+	if r.get("left", false):
+		rv_txt += "  · " + tr("SE HA IDO")
+	elif r.get("done", false):
+		rv_txt += "  · " + (tr("¡LIMPIA!") if r.get("won", false) else tr("SIN TIEMPO"))
+	elif r.get("combo", 0) >= 2:
+		rv_txt += "  x%d" % r["combo"]
+	var mine := lbl_left if _my_side() == 0 else lbl_right
+	var theirs := lbl_right if _my_side() == 0 else lbl_left
+	mine.text = me_txt
+	theirs.text = rv_txt
+	mine.label_settings.font_color = Palette.CYAN
+	theirs.label_settings.font_color = Palette.PINK
+
+
+func _my_side() -> int:
+	return 0 if Net.is_host else 1
+
+
+## Motor de la mesa de un lado: misma semilla (mismas cartas) y un orden
+## propio de cada lado, así ver la mesa del rival no chiva tus parejas.
+func _versus_engine(side: int) -> GameEngine:
+	var seed_value: int = Session.versus["seed"]
+	var e := GameEngine.new({"time": Session.ARCADE_TIME, "seed": seed_value})
+	var perm: Array[int] = []
+	for i in e.cards.size():
+		perm.append(i)
+	var rng := SeededRng.new((seed_value + 7919 * (side + 1)) & 0x7FFFFFFF)
+	perm.assign(rng.shuffled(perm))
+	e.rearrange(perm)
+	return e
+
+
+## La mesa del rival: sus cartas en su orden real; se voltean en directo.
+func _build_rival_board() -> void:
+	if rival_board == null:
+		return
+	for v in rival_views:
+		v.queue_free()
+	rival_views.clear()
+	var re := _versus_engine(1 - _my_side())
+	for i in re.cards.size():
+		var v := CardView.from_data(re.cards[i], false)
+		v.interactive = false
+		v.tilt_enabled = false
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.position = _slot(i)
+		rival_board.add_child(v)
+		rival_views.append(v)
+
+
+# --- Tic tac -----------------------------------------------------------------------
+
+## Con el reloj en rojo suena un tic tac que acelera y sube un poco de volumen
+## según se acerca a 0 (de 1 golpe/s y -18 dB a 4 golpes/s y -6 dB).
+func _process(delta: float) -> void:
+	if engine == null or not engine.timed or engine.status != GameEngine.Status.PLAYING \
+			or engine.freeze_ticks > 0 or engine.time_left > TICK_FROM or engine.time_left <= 0.0 \
+			or tick_timer.is_stopped():
+		_tick_wait = 0.0
+		return
+	_tick_wait -= delta
+	if _tick_wait > 0.0:
+		return
+	var k := clampf(1.0 - engine.time_left / TICK_FROM, 0.0, 1.0)  # 0 al empezar, 1 en el último segundo
+	Audio.play_sfx("clock_tock" if _tock else "clock_tick", lerpf(-18.0, -6.0, k), 1.0 + 0.15 * k)
+	_tock = not _tock
+	_tick_wait = lerpf(0.28, 0.04, k)
