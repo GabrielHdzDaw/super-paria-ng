@@ -206,6 +206,8 @@ func show_summary(data: Dictionary) -> void:
 		return
 	result = data
 	var kind: String = data.get("kind", "")
+	if kind in ["arcade", "run"]:
+		Leaderboard.submit(kind, int(data.get("score", 0)))
 	if kind in ["arcade", "run"] and data.get("score", 0) > records[kind]:
 		data["record"] = true
 		records[kind] = data["score"]

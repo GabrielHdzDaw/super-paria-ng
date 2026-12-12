@@ -102,6 +102,16 @@ func jump(dir: Vector2) -> void:
 	var targets := targets_in(get_tree().root, view)
 	if targets.is_empty():
 		return
+	# la pantalla puede quedarse la dirección (el carrusel del menú)
+	var scene := get_tree().current_scene
+	if scene and scene.has_method("gamepad_dir"):
+		var over: Control = null
+		for t in targets:
+			if t.get_global_rect().has_point(here):
+				over = t
+				break
+		if scene.gamepad_dir(dir, over):
+			return
 	# encima de un deslizador, izquierda y derecha cambian su valor
 	var slider := _range_at(targets, here)
 	if slider and dir.y == 0.0 and dir.x != 0.0:

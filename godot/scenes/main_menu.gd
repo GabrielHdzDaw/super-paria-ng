@@ -1,61 +1,202 @@
 extends Control
-## Menú principal (placeholder estilizado del paso 1).
+## Menú principal: logo temático al azar arriba, carrusel de modos en el
+## centro (cada uno con su fondo de niebla), opciones con la tuerca abajo a la
+## izquierda y salir abajo a la derecha. Las cartas de los lados se pueden
+## arrastrar y emparejar (minijuego, logro JUGGLER).
 
-@onready var _decor: Control = $Decor
-@onready var _title: Control = $Center/Title
+const SLIDE := 0.42          # segundos del cambio de opción
+const CARD_Y := 150.0
+## Fondo de cada opción: [estilo de niebla, paleta].
+const LOOKS := {
+	"run": [4, "forest"], "arcade": [2, "neon"], "zen": [0, "lagoon"],
+	"versus": [1, "cherry"], "records": [5, "royal"], "collection": [3, "grape"],
+	"gallery": [1, "vapor"],
+}
 
+var _bg: MistBackground
+var _decor: Control
+var _ui: Control
+var _options: Array[String] = []
+var _index := 0
+var _card: MenuCard
+var _dots: HBoxContainer
+var _continue: Button
+var _busy := false
 var _t := 0.0
 var _floaters: Array[CardView] = []
 
 
 func _ready() -> void:
 	Audio.play_music("menu")
-	# el fondo del menú cambia de forma y color cada 5 s
-	($Background as BattleBackground).cycle(5.0)
-	var b := $Center/Panel/Buttons
-	b.get_node("Arcade").pressed.connect(Session.start_arcade)
-	b.get_node("Run").pressed.connect(Session.setup_run)
-	b.get_node("Zen").pressed.connect(Session.start_zen)
-	b.get_node("Options").pressed.connect(func(): Scenes.go("res://scenes/options/options.tscn"))
+	_bg = MistBackground.new()
+	add_child(_bg)
+	_decor = Control.new()
+	_decor.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_decor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_decor)
+	_ui = Control.new()
+	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ui)
+	Parallax.register(_ui, 3.0)
+
+	_options = ["run", "arcade", "zen"]
 	if not Session.demo:
-		var vs := Button.new()
-		vs.text = tr("VERSUS")
-		vs.pressed.connect(func(): Scenes.go("res://scenes/versus/lobby.tscn"))
-		b.add_child(vs)
-		b.move_child(vs, b.get_node("Zen").get_index() + 1)
-	var coll := Button.new()
-	coll.text = tr("COLECCION")
-	coll.pressed.connect(func(): Scenes.go("res://scenes/collection/collection.tscn"))
-	b.add_child(coll)
-	b.move_child(coll, b.get_node("Options").get_index())
-	if Session.has_run():
-		var cont := Button.new()
-		cont.text = tr("CONTINUAR RUN")
-		cont.pressed.connect(Session.continue_run)
-		b.add_child(cont)
-		b.move_child(cont, 0)
-	b.get_node("Gallery").pressed.connect(func(): Scenes.go("res://scenes/dev/art_gallery.tscn"))
-	b.get_node("Quit").pressed.connect(get_tree().quit)
-	# en Android se sale con el botón atrás
-	b.get_node("Quit").visible = not Session.mobile
-	_spawn_floaters()
-	Parallax.register($Center, 3.0)
-	Parallax.register($Version, 1.0)
-	if Session.records["arcade"] > 0 or Session.records["run"] > 0:
-		$Version.text = tr("RECORD ARCADE %d  ·  RUN %d") % [Session.records["arcade"], Session.records["run"]]
+		_options.append("versus")
+	_options.append_array(["records", "collection"])
+	if _gallery_open():
+		_options.append("gallery")
+
+	# logo
+	var logo := Logos.make_random()
+	logo.position = Vector2(0, 4)
+	_ui.add_child(logo)
+
+	# carrusel
+	var left := _arrow(-1)
+	left.position = Vector2(320 - MenuCard.SIZE.x / 2 - 34, CARD_Y + MenuCard.SIZE.y / 2 - 16)
+	var right := _arrow(1)
+	right.position = Vector2(320 + MenuCard.SIZE.x / 2 + 6, CARD_Y + MenuCard.SIZE.y / 2 - 16)
+	_dots = HBoxContainer.new()
+	_dots.add_theme_constant_override("separation", 5)
+	_ui.add_child(_dots)
+	_continue = UI.button("CONTINUAR RUN", Session.continue_run)
+	_continue.position = Vector2(320 - 60, CARD_Y + MenuCard.SIZE.y + 14)
+	_continue.size = Vector2(120, 0)
+	_continue.add_to_group("gamepad_first")
+	_ui.add_child(_continue)
+
+	# esquinas: opciones y salir
+	var gear := IconButton.new("gear")
+	gear.position = Vector2(8, 360 - 34)
+	gear.pressed.connect(func(): Scenes.go("res://scenes/options/options.tscn"))
+	_ui.add_child(gear)
+	var quit := IconButton.new("exit")
+	quit.position = Vector2(640 - 34, 360 - 34)
+	quit.pressed.connect(get_tree().quit)
+	quit.visible = not Session.mobile  # en Android se sale con el botón atrás
+	_ui.add_child(quit)
 	if Session.demo:
-		$Version.text = "DEMO  ·  " + $Version.text
-	# la galería de arte se desbloquea con el logro del minijuego del menú
-	b.get_node("Gallery").visible = _gallery_open()
+		var d := UI.text("DEMO", Palette.STONE)
+		d.position = Vector2(300, 346)
+		_ui.add_child(d)
+
+	_show_option(0, false)
+	_spawn_floaters()
 	Progress.achieved.connect(func(id: String):
-		if id == "JUGGLER" and is_inside_tree():
-			b.get_node("Gallery").visible = _gallery_open()
-			UI.pop_in(b.get_node("Gallery")))
-	b.get_node("Arcade").grab_focus()
+		if id == "JUGGLER" and is_inside_tree() and _gallery_open() and not _options.has("gallery"):
+			_options.append("gallery")
+			_refresh_dots())
 
 
 func _gallery_open() -> bool:
 	return (OS.is_debug_build() or Progress.achievements.has("JUGGLER")) and not Session.demo
+
+
+func _arrow(dir: int) -> Button:
+	var b := IconButton.new("left" if dir < 0 else "right")
+	b.pressed.connect(func(): step(dir))
+	_ui.add_child(b)
+	return b
+
+
+func _over_ui(p: Vector2) -> bool:
+	if _card and _card.get_global_rect().has_point(p):
+		return true
+	for c in _ui.get_children():
+		if c is BaseButton and c.visible and (c as Control).get_global_rect().has_point(p):
+			return true
+	return false
+
+
+## Cambia de opción: la actual sale deslizándose y la nueva entra del otro lado.
+func step(dir: int) -> void:
+	if _busy:
+		return
+	_index = posmod(_index + dir, _options.size())
+	Audio.ui("hover")
+	_show_option(dir, true)
+
+
+func _show_option(dir: int, animate: bool) -> void:
+	var kind: String = _options[_index]
+	var look: Array = LOOKS[kind]
+	_bg.show_look(look[0], look[1], 0.9 if animate else 0.0)
+	var old := _card
+	_card = MenuCard.new(kind)
+	_card.position = Vector2(320 - MenuCard.SIZE.x / 2, CARD_Y)
+	_card.pressed.connect(_activate)
+	_card.add_to_group("gamepad_first")
+	_ui.add_child(_card)
+	_ui.move_child(_card, 1)
+	var home := _card.position
+	if animate and old:
+		_busy = true
+		var w := 250.0 * dir
+		_card.position = home + Vector2(w, 0)
+		_card.modulate.a = 0.0
+		_card.scale = Vector2(0.82, 0.82)
+		old.remove_from_group("gamepad_first")
+		old.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_property(old, "position", old.position - Vector2(w, 0), SLIDE)
+		tw.tween_property(old, "modulate:a", 0.0, SLIDE * 0.7)
+		tw.tween_property(old, "scale", Vector2(0.82, 0.82), SLIDE)
+		tw.tween_property(_card, "position", home, SLIDE)
+		tw.tween_property(_card, "modulate:a", 1.0, SLIDE * 0.8)
+		tw.tween_property(_card, "scale", Vector2.ONE, SLIDE)
+		tw.chain().tween_callback(func():
+			old.queue_free()
+			_busy = false)
+	elif old:
+		old.queue_free()
+	_continue.visible = kind == "run" and Session.has_run()
+	_refresh_dots()
+
+
+func _refresh_dots() -> void:
+	for c in _dots.get_children():
+		c.queue_free()
+	for i in _options.size():
+		var d := ColorRect.new()
+		d.custom_minimum_size = Vector2(10, 4) if i == _index else Vector2(4, 4)
+		d.color = Color(MenuCard.THEMES[_options[i]]["color"]) if i == _index else Color(Palette.CREAM, 0.45)
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dots.add_child(d)
+	var w := _options.size() * 9 + 6
+	_dots.position = Vector2(320 - w / 2.0, CARD_Y + MenuCard.SIZE.y + 6)
+
+
+func _activate() -> void:
+	if _busy:
+		return
+	match _options[_index]:
+		"run": Session.setup_run()
+		"arcade": Session.start_arcade()
+		"zen": Session.start_zen()
+		"versus": Scenes.go("res://scenes/versus/lobby.tscn")
+		"records": Scenes.go("res://scenes/records/records.tscn")
+		"collection": Scenes.go("res://scenes/collection/collection.tscn")
+		"gallery": Scenes.go("res://scenes/dev/art_gallery.tscn")
+
+
+## El mando: izquierda y derecha sobre el carrusel cambian de opción.
+func gamepad_dir(dir: Vector2, hovered: Control) -> bool:
+	if dir.y != 0.0 or dir.x == 0.0:
+		return false
+	if hovered == _card or hovered == null:
+		step(int(dir.x))
+		return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_left"):
+		step(-1)
+	elif event.is_action_pressed("ui_right"):
+		step(1)
+	elif event.is_action_pressed("ui_accept"):
+		_activate()
 
 
 # --- Minijuego: arrastra las cartas del fondo y empareja las del mismo valor ----------
@@ -91,7 +232,7 @@ func _spawn_pair(animate: bool) -> void:
 	var left_first := randf() < 0.5
 	for k in 2:
 		var left := (k == 0) == left_first
-		var spot := Vector2(randf_range(14, 150) if left else randf_range(478, 578), randf_range(28, 270))
+		var spot := Vector2(randf_range(8, 96) if left else randf_range(496, 584), randf_range(110, 262))
 		var c := CardView.new()
 		c.suit = suits[k]
 		c.value = value
@@ -125,7 +266,7 @@ func _try_grab(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _drag == null:
 		var p: Vector2 = _decor.make_input_local(event).position
 		var c := _card_at(p)
-		if c == null or $Center/Panel.get_global_rect().has_point(event.position):
+		if c == null or _over_ui(event.position):
 			return
 		_drag = c
 		_grab = p - c.position
@@ -230,3 +371,5 @@ func _process(delta: float) -> void:
 		var ph: float = c.get_meta("phase")
 		c.rotation = lerpf(c.rotation, c.get_meta("rest"), minf(1.0, delta * 6.0))
 		c.position = (base + Vector2(0, sin(_t * 1.3 + ph) * 4)).round() + Parallax.offset(c.get_meta("depth"))
+
+

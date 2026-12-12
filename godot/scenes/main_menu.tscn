@@ -1,8 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scenes/main_menu.gd" id="1_script"]
-[ext_resource type="Script" path="res://src/ui/battle_background.gd" id="2_bg"]
-[ext_resource type="FontFile" path="res://assets/fonts/Jersey10-Regular.ttf" id="3_title"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -11,111 +9,5 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("1_script")
-
-[node name="Background" type="ColorRect" parent="."]
-script = ExtResource("2_bg")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Decor" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
-[node name="Center" type="VBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -176.0
-offset_right = 300.0
-offset_bottom = 176.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 2
-alignment = 1
-
-[node name="Title" type="RichTextLabel" parent="Center"]
-custom_minimum_size = Vector2(0, 78)
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/default_color = Color(1, 0.8, 0.302, 1)
-theme_override_colors/font_outline_color = Color(0.0784, 0.0431, 0.1216, 1)
-theme_override_colors/font_shadow_color = Color(0.878, 0.275, 0.561, 1)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 4
-theme_override_constants/outline_size = 8
-theme_override_fonts/normal_font = ExtResource("3_title")
-theme_override_font_sizes/normal_font_size = 80
-bbcode_enabled = true
-text = "[center][wave amp=18.0 freq=3.0 connected=1][color=#6fd6ff]SUPER[/color] PARIA[/wave][/center]"
-scroll_active = false
-autowrap_mode = 0
-
-[node name="Subtitle" type="Label" parent="Center"]
-layout_mode = 2
-text = ""
-visible = false
-horizontal_alignment = 1
-
-[node name="Spacer" type="Control" parent="Center"]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-
-[node name="Panel" type="PanelContainer" parent="Center"]
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Buttons" type="VBoxContainer" parent="Center/Panel"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="Arcade" type="Button" parent="Center/Panel/Buttons"]
-layout_mode = 2
-text = "ARCADE"
-
-[node name="Run" type="Button" parent="Center/Panel/Buttons"]
-layout_mode = 2
-text = "RUN"
-
-[node name="Zen" type="Button" parent="Center/Panel/Buttons"]
-layout_mode = 2
-text = "ZEN"
-
-[node name="Options" type="Button" parent="Center/Panel/Buttons"]
-layout_mode = 2
-text = "OPCIONES"
-
-[node name="Gallery" type="Button" parent="Center/Panel/Buttons"]
-layout_mode = 2
-text = "GALERIA (DEV)"
-
-[node name="Quit" type="Button" parent="Center/Panel/Buttons"]
-layout_mode = 2
-text = "SALIR"
-
-[node name="Version" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -300.0
-offset_top = -14.0
-offset_right = -4.0
-offset_bottom = -2.0
-grow_horizontal = 0
-grow_vertical = 0
-text = "v0.7"
-horizontal_alignment = 2
