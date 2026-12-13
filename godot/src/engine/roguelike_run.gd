@@ -189,7 +189,7 @@ func board_dims() -> Vector2i:
 		3:
 			return Vector2i(5, 4)
 		4:
-			return Vector2i(5, 5)
+			return Vector2i(6, 4)
 		5:
 			return Vector2i(6, 5)
 	return Vector2i(4, 4)
