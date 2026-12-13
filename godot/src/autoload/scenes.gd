@@ -68,8 +68,8 @@ func fit_scene() -> void:
 			bg.set_anchors_preset(Control.PRESET_TOP_LEFT)
 			bg.position = -off
 			bg.size = vis
-			if bg.material is ShaderMaterial and bg is BattleBackground:
-				(bg.material as ShaderMaterial).set_shader_parameter("resolution", vis)
+			if bg is BattleBackground:
+				(bg as BattleBackground).set_resolution(vis)
 
 
 func _pick() -> int:

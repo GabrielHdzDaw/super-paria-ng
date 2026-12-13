@@ -6,6 +6,7 @@ const DISPLAY_MODES := ["windowed", "borderless", "fullscreen"]
 const DISPLAY_NAMES := ["VENTANA", "PANTALLA COMPLETA", "COMPLETA EXCLUSIVA"]
 const SCALING := ["hd", "fill", "pixel"]
 const SCALING_NAMES := ["ALTA RESOLUCION", "RELLENAR", "PIXEL PERFECTO"]
+const MOBILE_SCALING_NAMES := ["ALTA RESOLUCION", "RENDIMIENTO (PIXEL)"]
 const BG_MOTION := ["full", "soft", "still"]
 const BG_NAMES := ["DINAMICOS", "SUAVES", "QUIETOS"]
 const FPS := [0, 30, 60, 120, 144]
@@ -64,8 +65,12 @@ func _show(i: int) -> void:
 			_slider("EFECTOS", "sfx")
 			_slider("VOCES", "voice")
 		1 when Session.mobile:
+			# HD: nítido pero dibuja a la resolución nativa; rendimiento: 800x360 estirado
+			_cycle("ESCALADO", MOBILE_SCALING_NAMES, 0 if Session.settings["scaling"] == "hd" else 1, func(n):
+				Session.settings["scaling"] = "hd" if n == 0 else "fill")
 			_bg_cycle()
 			_fps_cycle()
+			_check("MOSTRAR FPS", "show_fps")
 		1:
 			var mode_i := maxi(0, DISPLAY_MODES.find(Session.settings["display"]))
 			_cycle("MODO", DISPLAY_NAMES, mode_i, func(n):
@@ -85,6 +90,7 @@ func _show(i: int) -> void:
 			checks.add_theme_constant_override("h_separation", 6)
 			_body.add_child(checks)
 			_check("VSYNC", "vsync", checks)
+			_check("MOSTRAR FPS", "show_fps", checks)
 		2:
 			_slider("BLOOM", "bloom")
 			_slider("FILTRO CRT", "crt")

@@ -28,8 +28,10 @@ var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "vo
 	"four_color": false, "parallax": 1.0, "flashes": 1.0,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
-	"big_text": true, "vibration": true, "bg_motion": "full", "custom_cursor": true,
+	"big_text": true, "vibration": true, "show_fps": false, "bg_motion": "full", "custom_cursor": true,
 	"locale": "es" if OS.get_locale_language() == "es" else "en"}
+## Escalado por defecto en móvil la primera vez ("hd" o "fill").
+const MOBILE_SCALING := "fill"
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0}
 
@@ -245,6 +247,11 @@ func load_settings() -> void:
 			records[k] = cfg.get_value("records", k, records[k])
 	if mobile and not cfg.has_section_key("settings", "max_fps"):
 		settings["max_fps"] = 60  # ahorra batería
+	if mobile and not cfg.has_section_key("settings", "scaling"):
+		# en móvil el escalado HD dibuja todo a la resolución nativa (2400x1080
+		# o más): unas 9 veces más píxeles que 800x360. El juego es pixel art,
+		# así que por defecto se dibuja a la resolución del juego y se estira.
+		settings["scaling"] = MOBILE_SCALING
 	if mobile and not cfg.has_section_key("settings", "parallax"):
 		settings["parallax"] = 0.0  # el dedo salta de un sitio a otro
 	apply_settings()

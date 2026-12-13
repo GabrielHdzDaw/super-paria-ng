@@ -2,6 +2,11 @@ class_name BattleBackground
 extends ColorRect
 ## Fondo animado del juego. `set_preset()` cambia de fondo con una transición
 ## de onda (cross-fade + distorsión fuerte), como al entrar en combate.
+##
+## El shader se dibuja en un SubViewport a la resolución lógica (640x360 o lo
+## que ocupe en pantalla) y se escala con filtro "nearest". El patrón ya está
+## cuantizado a esa rejilla, así que se ve igual, pero en un móvil a 2400x1080
+## con escalado HD el shader corre en ~9 veces menos píxeles.
 
 const SHADER: Shader = preload("res://src/ui/battle_background.gdshader")
 
@@ -104,12 +109,26 @@ var _cycle_timer: Timer
 
 func _init(p_family := "menu") -> void:
 	_mat.shader = SHADER
-	material = _mat
+	color = Color.TRANSPARENT
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(LowRes.wrap(_shader_rect(), 1), false, Node.INTERNAL_MODE_FRONT)
 	family = p_family
 	_time = randf() * 100.0
 	_apply(family)
+
+
+func _shader_rect() -> ColorRect:
+	var r := ColorRect.new()
+	r.material = _mat
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	return r
+
+
+## Material del shader (va en el SubViewport, no en este nodo).
+func shader_material() -> ShaderMaterial:
+	return _mat
 
 
 ## Combinación al azar dentro de una familia, distinta de la anterior en
