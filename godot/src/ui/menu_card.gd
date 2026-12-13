@@ -14,6 +14,7 @@ const THEMES := {
 	"arcade": {"title": "ARCADE", "color": "#ff5fae", "dark": "#2a0f2e"},
 	"zen": {"title": "ZEN", "color": "#6fd8b0", "dark": "#0d2a2a"},
 	"versus": {"title": "VERSUS", "color": "#ff6b4b", "dark": "#2a0d12"},
+	"upgrades": {"title": "MEJORAS", "color": "#6fc8ff", "dark": "#0d1a30"},
 	"records": {"title": "RECORDS", "color": "#ffcc4d", "dark": "#231a0a"},
 	"collection": {"title": "COLECCION", "color": "#b98cff", "dark": "#1a1030"},
 	"gallery": {"title": "GALERIA (DEV)", "color": "#6fd6ff", "dark": "#0c1a2e"},
@@ -154,6 +155,8 @@ func _art(col: Color) -> void:
 				vs.scale = Vector2(pop, pop)
 		"records":
 			_draw_trophy(Vector2(cx, 12), col)
+		"upgrades":
+			_draw_souls(Vector2(cx, 56))
 		"gallery":
 			_draw_frame(Vector2(cx - 38, 10), col)
 
@@ -278,3 +281,17 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 		var rr := r if i % 2 == 0 else r * 0.4
 		pts.append(c + Vector2(cos(a), sin(a)) * rr)
 	draw_colored_polygon(pts, col)
+
+
+## Llama de almas con chispas que suben.
+func _draw_souls(base: Vector2) -> void:
+	for i in 3:
+		var f := sin(_t * 5.0 + i) * 2.0
+		var h := 46.0 - i * 12.0
+		var w := 18.0 - i * 5.0
+		var col: Color = [Color("#1b4fa8"), Color("#3f8fff"), Color("#bff0ff")][i]
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-w, 0), base + Vector2(-w * 0.6, -h * 0.5), base + Vector2(f, -h), base + Vector2(w * 0.6, -h * 0.5), base + Vector2(w, 0), base + Vector2(0, 8)]), col)
+	for i in 6:
+		var k := fmod(_t * 0.6 + i / 6.0, 1.0)
+		var p := base + Vector2(sin(i * 2.3 + _t) * 22.0, -k * 60.0)
+		draw_rect(Rect2(p, Vector2(2, 2)), Color(0.75, 0.95, 1.0, 1.0 - k))

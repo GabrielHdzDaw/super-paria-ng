@@ -18,6 +18,29 @@ ASCENSION %d,ASCENSION %d,ASCENSION %d
 MODO INFINITO,MODO INFINITO,ENDLESS MODE
 LOCAL (SIN STEAM),LOCAL (SIN STEAM),LOCAL (NO STEAM)
 TU,TU,YOU
+Llega a la torre 2,Llega a la torre 2,Reach tower 2
+Llega a la torre 3,Llega a la torre 3,Reach tower 3
+Llega a la torre 4,Llega a la torre 4,Reach tower 4
+Llega a la torre 5,Llega a la torre 5,Reach tower 5
+Consigue 100 almas en total,Consigue 100 almas en total,Earn 100 souls in total
+ALMAS,ALMAS,SOULS
+NIVEL %d/%d,NIVEL %d/%d,LEVEL %d/%d
+Reloj de bolsillo,Reloj de bolsillo,Pocket watch
++4 s al empezar la run,+4 s al empezar la run,+4 s at the start of the run
+Bolsa vieja,Bolsa vieja,Old purse
++2 fichas al empezar la run,+2 fichas al empezar la run,+2 chips at the start of the run
+Pulso firme,Pulso firme,Steady hand
+"+0,25 s por pareja","+0,25 s por pareja",+0.25 s per pair
+Sangre fría,Sangre fría,Cold blood
+Los fallos cuestan un 10 % menos,Los fallos cuestan un 10 % menos,Misses cost 10% less
+Cliente fiel,Cliente fiel,Loyal customer
+Todo un 5 % más barato en la tienda,Todo un 5 % más barato en la tienda,Everything 5% cheaper in the shop
+Hucha,Hucha,Piggy bank
++1 al tope de interés,+1 al tope de interés,+1 interest cap
+Amuleto,Amuleto,Amulet
+Empiezas con un comodín común al azar,Empiezas con un comodín común al azar,Start with a random common joker
+Bolsillo extra,Bolsillo extra,Extra pocket
++1 hueco de comodín,+1 hueco de comodín,+1 joker slot
 LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS FICHAS.,LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS FICHAS.,HAS A BOSS EFFECT. PAYS MANY MORE CHIPS.
 "UN EVENTO, UNA MESA DIFICIL O UN COMODIN. A VECES, ALGO LEGENDARIO.","UN EVENTO, UNA MESA DIFICIL O UN COMODIN. A VECES, ALGO LEGENDARIO.","AN EVENT, A HARD TABLE OR A JOKER. SOMETIMES, SOMETHING LEGENDARY."
 SALTAR  +1 FICHA,SALTAR  +1 FICHA,SKIP  +1 CHIP
@@ -409,7 +432,6 @@ Fantasma,Fantasma,Ghost
 Fallar con ella no rompe el combo ni resta tiempo,Fallar con ella no rompe el combo ni resta tiempo,Missing with it doesn't break your combo or cost time
 Marcada,Marcada,Marked
 Su dorso enseña el valor: siempre sabes dónde está,Su dorso enseña el valor: siempre sabes dónde está,Its back shows its value: you always know where it is
-+1 hueco de comodín,+1 hueco de comodín,+1 joker slot
 Cada mesa empieza con +8 s,Cada mesa empieza con +8 s,Each board starts with +8 s
 Los fallos cuestan 1 s menos ,Los fallos cuestan 1 s menos ,Misses cost 1 s less
 +3 fichas por mesa,+3 fichas por mesa,+3 chips per board

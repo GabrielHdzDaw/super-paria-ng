@@ -112,6 +112,30 @@ const BOSSES := {
 	"taxman": {"name": "The Taxman", "desc": "Los fallos cuestan el doble de tiempo"},
 }
 
+## Mejoras permanentes que se compran con almas entre runs.
+## cost[i] = almas para pasar del nivel i al i + 1.
+const META_UPGRADES := {
+	"start_time": {"name": "Reloj de bolsillo", "desc": "+4 s al empezar la run", "cost": [8, 16, 28, 45, 70]},
+	"start_chips": {"name": "Bolsa vieja", "desc": "+2 fichas al empezar la run", "cost": [10, 22, 40]},
+	"pair_time": {"name": "Pulso firme", "desc": "+0,25 s por pareja", "cost": [25, 55]},
+	"miss_guard": {"name": "Sangre fría", "desc": "Los fallos cuestan un 10 % menos", "cost": [15, 35, 60]},
+	"shop_discount": {"name": "Cliente fiel", "desc": "Todo un 5 % más barato en la tienda", "cost": [20, 45, 80]},
+	"interest": {"name": "Hucha", "desc": "+1 al tope de interés", "cost": [30, 65]},
+	"start_joker": {"name": "Amuleto", "desc": "Empiezas con un comodín común al azar", "cost": [50]},
+	"joker_slot": {"name": "Bolsillo extra", "desc": "+1 hueco de comodín", "cost": [120]},
+}
+
+## Jefes con varias fases: tras su primera mesa sale otra por cada entrada,
+## sumando el efecto (o la regla) de esa fase al del jefe.
+const BOSS_PHASES := {
+	"shuffler": [{"mod": "poltergeist"}],
+	"mirror": [{"mod": "shuffler"}, {"mod": "taxman"}],
+	"fog": [{"mod": "broken_clock"}],
+	"thief": [{"mod": "mirror"}, {"rules": {"pair_mode": "two_faced"}}],
+	"two_faced": [{"rules": {"hide_suits": true}}],
+	"drought": [{"mod": "taxman"}, {"mod": "broken_clock"}],
+}
+
 ## Eventos entre mesas: siempre dos opciones. Se resuelven en RoguelikeRun.
 const EVENTS := {
 	"merchant": {"name": "El mercader", "text": "Un hombre con un abrigo lleno de bolsillos te ofrece algo raro.",
@@ -160,6 +184,12 @@ const UNLOCKS := {
 	"blind": {"kind": "deck", "stat": "max_combo", "goal": 6, "text": "Haz un combo INSANE (6 seguidas)"},
 	"miser": {"kind": "deck", "stat": "chips_total", "goal": 300, "text": "Gana 300 fichas en total"},
 	"arcane": {"kind": "deck", "stat": "specials_bought", "goal": 15, "text": "Compra 15 cartas en la tienda"},
+	# llegar más alto en la run desbloquea comodines fuertes
+	"greed": {"kind": "joker", "stat": "max_tower", "goal": 2, "text": "Llega a la torre 2"},
+	"piggy_bank": {"kind": "joker", "stat": "max_tower", "goal": 3, "text": "Llega a la torre 3"},
+	"bargain_hunter": {"kind": "joker", "stat": "max_tower", "goal": 4, "text": "Llega a la torre 4"},
+	"four_leaf_clover": {"kind": "joker", "stat": "max_tower", "goal": 5, "text": "Llega a la torre 5"},
+	"second_chance": {"kind": "joker", "stat": "souls_total", "goal": 100, "text": "Consigue 100 almas en total"},
 }
 
 ## Logros (Steam y locales). `stat`/`goal` como en UNLOCKS; "special" para los

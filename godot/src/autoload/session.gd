@@ -97,7 +97,7 @@ func setup_run() -> void:
 
 func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
 	mode = Mode.RUN
-	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension)
+	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension, Progress.meta)
 	if demo:
 		run.max_antes = DEMO_ANTES
 	settings["last_deck"] = deck
@@ -155,6 +155,12 @@ func finish_run(won: bool) -> void:
 		Progress.set_daily(r.daily, r.score)
 		Progress.add("dailies_played")
 	Platform.submit_run(r, won)
+	var bosses := (r.ante - 1) + (1 if won else 0)
+	Progress.record_max("max_tower", r.ante)
+	var souls := 0
+	if r.daily == "":
+		souls = RoguelikeRun.souls_for(r.boards_won, bosses, won, r.ascension)
+		Progress.give_souls(souls)
 	var jk: Array = []
 	jk.assign(r.jokers)
 	Progress.record_run({
@@ -171,6 +177,7 @@ func finish_run(won: bool) -> void:
 		"ascension": r.ascension, "daily": r.daily, "endless": r.endless, "ante": r.ante,
 		"can_endless": won and not r.endless and not demo,
 		"demo_end": won and demo,
+		"souls": souls,
 	})
 
 

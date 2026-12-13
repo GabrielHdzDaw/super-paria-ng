@@ -9,7 +9,7 @@ extends RefCounted
 ## Repite la run y la devuelve en su estado final (o null si el registro no encaja).
 static func play(header: Dictionary, actions: Array) -> RoguelikeRun:
 	var unlocked: Variant = header.get("unlocked")
-	var run := RoguelikeRun.new(int(header["seed"]), unlocked, str(header["deck"]), int(header["ascension"]))
+	var run := RoguelikeRun.new(int(header["seed"]), unlocked, str(header["deck"]), int(header["ascension"]), header.get("meta", {}))
 	run.max_antes = int(header.get("max_antes", RoguelikeRun.ANTES))
 	run.daily = header.get("daily", "")
 	for a in actions:
@@ -33,6 +33,8 @@ static func _apply(run: RoguelikeRun, a: Array) -> bool:
 							e.tick()
 						"h":
 							e.hide_miss()
+						"w":
+							e.resume_wave()
 				elif not e.flip(int(inp)):
 					return false
 			if e.status == GameEngine.Status.PLAYING:
