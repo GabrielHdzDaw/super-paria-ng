@@ -684,32 +684,47 @@ func _tut(step: String) -> void:
 
 
 func _on_swap(a: int, b: int) -> void:
-	views[a].highlight = Palette.RED
-	views[b].highlight = Palette.RED
+	# las cartas pueden irse antes de acabar (mesa siguiente): se comprueba al final
+	var va: CardView = views[a]
+	var vb: CardView = views[b]
+	va.highlight = Palette.RED
+	vb.highlight = Palette.RED
 	Audio.play_sfx("woosh", -6.0)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(views[a], "position", _slot(b), 0.3)
-	tw.tween_property(views[b], "position", _slot(a), 0.3)
+	var alive := func() -> bool:
+		return is_instance_valid(va) and is_instance_valid(vb) and a < views.size() and views[a] == va and views[b] == vb
+	var tw := va.create_tween().set_parallel()
+	tw.tween_property(va, "position", _slot(b), 0.3)
+	tw.tween_property(vb, "position", _slot(a), 0.3)
 	tw.chain().tween_callback(func():
-		views[a].position = _slot(a)
-		views[b].position = _slot(b)
-		_sync(a)
-		_sync(b))
+		if alive.call():
+			va.position = _slot(a)
+			vb.position = _slot(b)
+			_sync(a)
+			_sync(b))
 	tw.chain().tween_interval(0.6)
 	tw.chain().tween_callback(func():
-		views[a].highlight = Color(0, 0, 0, 0)
-		views[b].highlight = Color(0, 0, 0, 0))
+		if is_instance_valid(va):
+			va.highlight = Color(0, 0, 0, 0)
+		if is_instance_valid(vb):
+			vb.highlight = Color(0, 0, 0, 0))
 
 
 func _on_peek(indices: Array) -> void:
+	var vs: Array = []
 	for i in indices:
+		vs.append(views[i])
 		views[i].highlight = Palette.CYAN
 		views[i].flip(true)
+	var e := engine
 	await get_tree().create_timer(PEEK_TIME, false).timeout
-	for i in indices:
-		views[i].highlight = Color(0, 0, 0, 0)
+	for k in indices.size():
+		var v: CardView = vs[k]
+		if not is_instance_valid(v) or e != engine or not views.has(v):
+			continue
+		var i: int = indices[k]
+		v.highlight = Color(0, 0, 0, 0)
 		if not engine.face_up[i] and not engine.matched[i]:
-			views[i].flip(false)
+			v.flip(false)
 
 
 func _on_rearrange() -> void:
