@@ -965,7 +965,7 @@ func test_waves() -> void:
 
 func test_board_sizes() -> void:
 	var run := RoguelikeRun.new(4)
-	var expect := {1: Vector2i(4, 4), 2: Vector2i(4, 4), 3: Vector2i(5, 4), 4: Vector2i(5, 5), 5: Vector2i(6, 5)}
+	var expect := {1: Vector2i(4, 4), 2: Vector2i(4, 4), 3: Vector2i(5, 4), 4: Vector2i(6, 4), 5: Vector2i(6, 5)}
 	for an in expect:
 		run.ante = an
 		eq(run.board_dims(), expect[an], "tablero de la torre %d" % an)
