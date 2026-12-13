@@ -10,7 +10,7 @@ extends RefCounted
 
 signal event(type: String, data: Dictionary)
 
-const COLS := 4
+const COLS := 4  # columnas por defecto
 const COMBOS := {
 	2: {"name": "GREAT", "score": 2000},
 	3: {"name": "COOL", "score": 3250},
@@ -66,9 +66,14 @@ var pair_mode := "same"
 ## un jefe): `phase_mods[i]` y `phase_rules[i]` para la mesa i + 1.
 var wave := 1
 var waves := 1
+## Tamaño del tablero. Si las cartas son impares, una se queda sin pareja.
+var cols := COLS
+var rows := 4
 var phase_mods: Array = []
 var phase_rules: Array = []
 var board_pairs := 0
+## Parejas que hay en la mesa actual (sin contar la carta suelta).
+var built_pairs := 8
 var _deck: Array = []
 var _n_pairs := 8
 var _mode := "same"
@@ -92,7 +97,9 @@ func _init(options: Dictionary = {}) -> void:
 	for m in options.get("modifiers", []):
 		modifiers.append(m)
 	_deck = options.get("deck", CardData.full_deck())
-	_n_pairs = int(options.get("pairs", 8))
+	cols = int(options.get("cols", COLS))
+	rows = int(options.get("rows", 4))
+	_n_pairs = int(options.get("pairs", (cols * rows) / 2))
 	_mode = options.get("pair_mode", "same")
 	waves = maxi(1, int(options.get("waves", 1)))
 	phase_mods = options.get("phase_mods", [])
@@ -117,12 +124,30 @@ func _build_board(deck: Array, n_pairs: int, mode: String) -> void:
 			for v in rng.shuffled(ok_values).slice(0, n_pairs):
 				cards.append(rng.pick(by_value[v]["red"]))
 				cards.append(rng.pick(by_value[v]["black"]))
+	var lone: CardData = null
 	if cards.is_empty():
 		pair_mode = "same"
-		var picked := rng.shuffled(deck).slice(0, n_pairs)
+		var pool := rng.shuffled(deck)
+		var picked: Array = pool.slice(0, n_pairs)
+		while picked.size() < n_pairs:  # mazo corto: se repiten cartas
+			picked.append(pool[picked.size() % pool.size()])
 		for c in picked:
 			cards.append(c)
 			cards.append(c)
+		if pool.size() > n_pairs:
+			lone = pool[n_pairs]
+	built_pairs = cards.size() / 2
+	if cols * rows > cards.size():  # tablero impar: una carta sin pareja
+		if lone == null:
+			lone = deck[0]
+			for c: CardData in deck:
+				var used := false
+				for x in cards:
+					used = used or is_pair(x, c)
+				if not used:
+					lone = c
+					break
+		cards.append(lone)
 	var shuffled := rng.shuffled(cards)
 	cards.assign(shuffled)
 	face_up.resize(cards.size())
@@ -191,9 +216,9 @@ func _on_match(a: int, b: int) -> void:
 		if status != Status.PLAYING:
 			break
 		m.on_match(self, a, b)
-	if status == Status.PLAYING and board_pairs * 2 >= cards.size() and wave < waves:
+	if status == Status.PLAYING and board_pairs >= built_pairs and wave < waves:
 		_next_wave()
-	elif status == Status.PLAYING and board_pairs * 2 >= cards.size():
+	elif status == Status.PLAYING and board_pairs >= built_pairs:
 		_bank_combo()
 		status = Status.WON
 		locked = true
@@ -382,13 +407,13 @@ func hidden_indices() -> Array[int]:
 
 func neighbors(i: int) -> Array[int]:
 	var out: Array[int] = []
-	var r := i / COLS
-	var c := i % COLS
+	var r := i / cols
+	var c := i % cols
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var nr: int = r + d.y
 		var nc: int = c + d.x
-		if nr >= 0 and nc >= 0 and nc < COLS and nr * COLS + nc < cards.size():
-			out.append(nr * COLS + nc)
+		if nr >= 0 and nc >= 0 and nc < cols and nr * cols + nc < cards.size():
+			out.append(nr * cols + nc)
 	return out
 
 

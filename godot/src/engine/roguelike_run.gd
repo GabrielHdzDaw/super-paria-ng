@@ -183,6 +183,18 @@ func board_waves() -> int:
 	return n
 
 
+## Columnas × filas del tablero: crece en las torres altas.
+func board_dims() -> Vector2i:
+	match mini(ante, 5):
+		3:
+			return Vector2i(5, 4)
+		4:
+			return Vector2i(5, 5)
+		5:
+			return Vector2i(6, 5)
+	return Vector2i(4, 4)
+
+
 func is_elite_next() -> bool:
 	return node_kind == "elite"
 
@@ -356,6 +368,9 @@ func start_board() -> GameEngine:
 			mods.append(em)
 	options["modifiers"] = mods
 	options["waves"] = board_waves()
+	var dims := board_dims()
+	options["cols"] = dims.x
+	options["rows"] = dims.y
 	if is_boss_next():
 		var pm: Array = []
 		var pr: Array = []

@@ -577,9 +577,10 @@ class Mirror extends GameModifier:
 	func on_miss_hidden(e: GameEngine) -> void:
 		var perm: Array[int] = []
 		for i in e.cards.size():
-			var r := i / GameEngine.COLS
-			var c := i % GameEngine.COLS
-			perm.append(r * GameEngine.COLS + (GameEngine.COLS - 1 - c))
+			var r := i / e.cols
+			var c := i % e.cols
+			var j := r * e.cols + (e.cols - 1 - c)
+			perm.append(j if j < e.cards.size() else i)
 		e.rearrange(perm)
 
 
