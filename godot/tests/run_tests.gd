@@ -42,10 +42,14 @@ func partner(e: GameEngine, i: int) -> int:
 
 
 func first_hidden(e: GameEngine) -> int:
+	var fallback := -1
 	for i in e.cards.size():
 		if not e.matched[i] and not e.face_up[i]:
-			return i
-	return -1
+			if fallback < 0:
+				fallback = i
+			if partner(e, i) >= 0:
+				return i  # la carta suelta (sin pareja) se salta
+	return fallback
 
 
 func play_pair(e: GameEngine) -> void:
@@ -957,6 +961,32 @@ func test_waves() -> void:
 	eq(run.board_waves(), 1, "torre 1: una mesa")
 	run.ante = 5
 	check(run.board_waves() >= 3, "torre 5: varias mesas")
+
+
+func test_board_sizes() -> void:
+	var run := RoguelikeRun.new(4)
+	var expect := {1: Vector2i(4, 4), 2: Vector2i(4, 4), 3: Vector2i(5, 4), 4: Vector2i(5, 5), 5: Vector2i(6, 5)}
+	for an in expect:
+		run.ante = an
+		eq(run.board_dims(), expect[an], "tablero de la torre %d" % an)
+	var e := GameEngine.new({"seed": 3, "cols": 5, "rows": 5, "time": 300.0, "deck": CardData.suits_deck(["H", "S"])})
+	eq(e.cards.size(), 25, "5x5 = 25 cartas")
+	eq(e.built_pairs, 12, "12 parejas y una suelta")
+	var lone := 0
+	for i in 25:
+		var n := 0
+		for j in 25:
+			if i != j and e.is_pair(e.cards[i], e.cards[j]):
+				n += 1
+		if n == 0:
+			lone += 1
+	eq(lone, 1, "una sola carta sin pareja")
+	e.start()
+	for i in 12:
+		play_pair(e)
+	eq(e.status, GameEngine.Status.WON, "se gana sin levantar la suelta")
+	var big := GameEngine.new({"seed": 3, "cols": 6, "rows": 5, "deck": CardData.suits_deck(["H"])})
+	eq(big.cards.size(), 30, "6x5 con mazo corto: se repiten cartas")
 
 
 func test_meta_upgrades() -> void:

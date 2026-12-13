@@ -41,6 +41,9 @@ var stats_label: Label
 var rival_board: Control
 var lbl_right: Label
 var _board_pos := BOARD_POS
+var _frame: NinePatchRect
+## Espacio para el tablero entre los paneles laterales; si es más grande, se encoge.
+const BOARD_MAX := Vector2(226, 276)
 var rival_views: Array[CardView] = []
 var flash: ColorRect
 var pause_layer: CanvasLayer
@@ -111,6 +114,7 @@ func _build_ui() -> void:
 		_board_pos = VS_POS[_my_side()]
 	frame.position = _board_pos - Vector2(10, 10)
 	frame.size = board_size + Vector2(20, 20)
+	_frame = frame
 	# capa de la mesa: el parallax mueve la capa y el shake mueve el tablero
 	var table := Control.new()
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -266,7 +270,31 @@ func _build_ui() -> void:
 
 
 func _slot(i: int) -> Vector2:
-	return Vector2(i % 4, i / 4) * (CARD + GAP)
+	var c := engine.cols if engine else 4
+	return Vector2(i % c, i / c) * (CARD + GAP)
+
+
+## Centro de la carta i en pantalla (el tablero puede estar encogido).
+func _card_center(i: int) -> Vector2:
+	return board.global_position + board.pivot_offset + (_slot(i) + CARD / 2 - board.pivot_offset) * board.scale
+
+
+## Ajusta el tablero (y su marco) al número de columnas y filas de la mesa.
+func _layout_board() -> void:
+	if Session.mode == Session.Mode.VERSUS or _frame == null:
+		return
+	var sz := Vector2(CARD.x * engine.cols + GAP.x * (engine.cols - 1), CARD.y * engine.rows + GAP.y * (engine.rows - 1))
+	var k := minf(1.0, minf(BOARD_MAX.x / sz.x, BOARD_MAX.y / sz.y))
+	var base := Vector2(CARD.x * 4 + GAP.x * 3, CARD.y * 4 + GAP.y * 3)
+	var center := BOARD_POS + base / 2
+	board.size = sz
+	board.scale = Vector2(k, k)
+	board.set_meta("base_scale", board.scale)
+	board.pivot_offset = sz / 2  # se escala desde el centro
+	_board_pos = (center - sz / 2).round()
+	board.position = _board_pos
+	_frame.position = (center - sz * k / 2).round() - Vector2(10, 10)
+	_frame.size = (sz * k).round() + Vector2(20, 20)
 
 
 # --- Mesa --------------------------------------------------------------------
@@ -290,6 +318,7 @@ func _new_board() -> void:
 		Session.Mode.RUN:
 			engine = Session.run.start_board()
 	engine.event.connect(_on_event)
+	_layout_board()
 	if Session.mode == Session.Mode.VERSUS:
 		_build_rival_board()
 	_spawn_views()
@@ -444,7 +473,19 @@ func _autoplay() -> void:
 				b = x
 				break
 		if b < 0:
-			break
+			# la carta suelta no tiene pareja: prueba con otra
+			var found := false
+			for x in hidden:
+				for y in hidden:
+					if x != y and e.is_pair(e.cards[x], e.cards[y]):
+						a = x
+						b = y
+						found = true
+						break
+				if found:
+					break
+			if not found:
+				break
 		await get_tree().create_timer(0.35, false).timeout
 		if e != engine:
 			return
@@ -554,9 +595,9 @@ func _on_match(d: Dictionary) -> void:
 		_hit_stop(0.04 + 0.01 * mini(combo, 8))
 		_punch(board, 0.02 + 0.005 * mini(combo, 8))
 	_tut("combo" if combo >= 2 else "match")
-	var mid := board.global_position + (_slot(a) + _slot(b)) / 2 + CARD / 2
-	UI.burst(fx_layer, board.global_position + _slot(a) + CARD / 2)
-	UI.burst(fx_layer, board.global_position + _slot(b) + CARD / 2)
+	var mid := (_card_center(a) + _card_center(b)) / 2
+	UI.burst(fx_layer, _card_center(a))
+	UI.burst(fx_layer, _card_center(b))
 	var va: CardView = views[a]
 	var vb: CardView = views[b]
 	get_tree().create_timer(0.2, false).timeout.connect(func():
@@ -584,9 +625,10 @@ func _hit_stop(seconds: float) -> void:
 ## Golpe de escala sobre un nodo (sin mover su posición, que usa el shake).
 func _punch(node: Control, amount: float) -> void:
 	node.pivot_offset = node.size / 2
+	var base: Vector2 = node.get_meta("base_scale", Vector2.ONE)
 	var tw := node.create_tween()
-	tw.tween_property(node, "scale", Vector2.ONE * (1.0 + amount), 0.05)
-	tw.tween_property(node, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "scale", base * (1.0 + amount), 0.05)
+	tw.tween_property(node, "scale", base, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _flash(color: Color, alpha: float) -> void:
@@ -677,7 +719,7 @@ func _on_rearrange() -> void:
 	tw.tween_callback(func():
 		for i in views.size():
 			_sync(i))
-	tw.tween_property(board, "scale:x", 1.0, 0.12)
+	tw.tween_property(board, "scale:x", board.get_meta("base_scale", Vector2.ONE).x, 0.12)
 	board.pivot_offset = board.size / 2
 
 
