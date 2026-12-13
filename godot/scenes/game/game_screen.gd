@@ -292,6 +292,15 @@ func _new_board() -> void:
 	engine.event.connect(_on_event)
 	if Session.mode == Session.Mode.VERSUS:
 		_build_rival_board()
+	_spawn_views()
+	_refresh_hud()
+	_reset_combo_ui()
+	_shown_score = _target_score()
+	lbl_score.text = str(_shown_score)
+	_deal()
+
+
+func _spawn_views() -> void:
 	for i in engine.cards.size():
 		var v := CardView.from_data(engine.cards[i], false)
 		v.add_to_group("gamepad_first")  # con mando, se empieza en las cartas
@@ -300,11 +309,48 @@ func _new_board() -> void:
 		v.pressed.connect(_on_card_pressed.bind(i))
 		board.add_child(v)
 		views.append(v)
+
+
+## Mesa limpia en un combate de varias: se va la vieja y se reparte la nueva.
+func _on_wave(d: Dictionary) -> void:
+	tick_timer.stop()
+	clock.running = false
+	var old := views.duplicate()
+	views.clear()
+	await get_tree().create_timer(0.9, false).timeout  # deja leer el combo
+	for i in old.size():
+		var v: Control = old[i]
+		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_interval(i * 0.015)
+		tw.tween_property(v, "position:y", v.position.y - 260, 0.3)
+		tw.parallel().tween_property(v, "modulate:a", 0.0, 0.3)
+		tw.tween_callback(v.queue_free)
+	Audio.play_sfx("woosh", -4.0, 1.1)
+	var boss := Session.mode == Session.Mode.RUN and Session.run.is_boss_next()
+	var t := UI.title(("%d/%d" % [d["wave"], d["waves"]]), 64, Palette.RED if boss else Palette.GOLD, 6)
+	_center_banner(t)
+	t.scale = Vector2(2.4, 2.4)
+	var bt := t.create_tween()
+	bt.tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	bt.tween_interval(0.5)
+	bt.tween_property(t, "modulate:a", 0.0, 0.25)
+	bt.tween_callback(t.queue_free)
+	if boss:
+		UI.shake(self, 6.0, 0.3)
+		_flash(Palette.RED, 0.35)
+	await get_tree().create_timer(0.8, false).timeout
+	_spawn_views()
+	for i in views.size():
+		var v := views[i]
+		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(i * DEAL_DELAY * 0.6)
+		tw.tween_callback(Audio.play_sfx.bind("flip", -10.0, randf_range(0.9, 1.1)))
+		tw.tween_property(v, "position", _slot(i), 0.3)
+	await get_tree().create_timer(views.size() * DEAL_DELAY * 0.6 + 0.35, false).timeout
+	engine.resume_wave()
+	clock.running = engine.timed
+	tick_timer.start()
 	_refresh_hud()
-	_reset_combo_ui()
-	_shown_score = _target_score()
-	lbl_score.text = str(_shown_score)
-	_deal()
 
 
 func _deal() -> void:
@@ -385,6 +431,9 @@ func _on_card_pressed(i: int) -> void:
 func _autoplay() -> void:
 	var e := engine
 	while is_inside_tree() and e == engine and e.status == GameEngine.Status.PLAYING:
+		if e.locked:
+			await get_tree().create_timer(0.2, false).timeout
+			continue
 		var hidden := e.hidden_indices()
 		if hidden.size() < 2:
 			break
@@ -480,6 +529,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 			_update_combo_ui(d["combo"])
 			Progress.record_max("max_combo", d["combo"])
 			UI.float_text(fx_layer, "+1 COMBO", Vector2(535, 150), Palette.STONE)
+		"wave":
+			_on_wave(d)
 		"won":
 			_end(true)
 		"lost":
@@ -506,9 +557,13 @@ func _on_match(d: Dictionary) -> void:
 	var mid := board.global_position + (_slot(a) + _slot(b)) / 2 + CARD / 2
 	UI.burst(fx_layer, board.global_position + _slot(a) + CARD / 2)
 	UI.burst(fx_layer, board.global_position + _slot(b) + CARD / 2)
+	var va: CardView = views[a]
+	var vb: CardView = views[b]
 	get_tree().create_timer(0.2, false).timeout.connect(func():
-		views[a].matched = true
-		views[b].matched = true)
+		if is_instance_valid(va):
+			va.matched = true
+		if is_instance_valid(vb):
+			vb.matched = true)
 	if combo >= 2:
 		var lvl := mini(combo, 8)
 		Audio.play_combo_voice(lvl)

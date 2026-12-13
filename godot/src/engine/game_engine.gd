@@ -61,7 +61,19 @@ var chip_log: Array[Dictionary] = []
 var broken_cards: Array[CardData] = []
 
 var pair_mode := "same"
-## Entradas del host en orden ("s" start, "f" flip, "t" tick, "h" hide_miss):
+## Mesas múltiples: al limpiar una sale otra, hasta `waves`. El reloj y el
+## combo siguen de una a otra. Cada mesa puede traer efectos propios (fases de
+## un jefe): `phase_mods[i]` y `phase_rules[i]` para la mesa i + 1.
+var wave := 1
+var waves := 1
+var phase_mods: Array = []
+var phase_rules: Array = []
+var board_pairs := 0
+var _deck: Array = []
+var _n_pairs := 8
+var _mode := "same"
+## Entradas del host en orden ("s" start, "f" flip, "t" tick, "h" hide_miss,
+## "w" seguir con la mesa siguiente):
 ## con la misma semilla reproducen la mesa exacta (ver Replay).
 var inputs: Array = []
 var modifiers: Array[GameModifier] = []
@@ -79,8 +91,13 @@ func _init(options: Dictionary = {}) -> void:
 	hide_suits = options.get("hide_suits", false)
 	for m in options.get("modifiers", []):
 		modifiers.append(m)
-	var deck: Array = options.get("deck", CardData.full_deck())
-	_build_board(deck, int(options.get("pairs", 8)), options.get("pair_mode", "same"))
+	_deck = options.get("deck", CardData.full_deck())
+	_n_pairs = int(options.get("pairs", 8))
+	_mode = options.get("pair_mode", "same")
+	waves = maxi(1, int(options.get("waves", 1)))
+	phase_mods = options.get("phase_mods", [])
+	phase_rules = options.get("phase_rules", [])
+	_build_board(_deck, _n_pairs, _mode)
 
 
 func _build_board(deck: Array, n_pairs: int, mode: String) -> void:
@@ -162,6 +179,7 @@ func _on_match(a: int, b: int) -> void:
 	matched[a] = true
 	matched[b] = true
 	pairs += 1
+	board_pairs += 1
 	combo += 1
 	best_combo = maxi(best_combo, combo)
 	first = -1
@@ -173,11 +191,45 @@ func _on_match(a: int, b: int) -> void:
 		if status != Status.PLAYING:
 			break
 		m.on_match(self, a, b)
-	if status == Status.PLAYING and pairs * 2 >= cards.size():
+	if status == Status.PLAYING and board_pairs * 2 >= cards.size() and wave < waves:
+		_next_wave()
+	elif status == Status.PLAYING and board_pairs * 2 >= cards.size():
 		_bank_combo()
 		status = Status.WON
 		locked = true
 		_emit("won", {})
+
+
+## Mesa limpia pero quedan más: se reparte la siguiente (el combo sigue vivo).
+## El host la presenta y llama a resume_wave() para seguir jugando.
+func _next_wave() -> void:
+	locked = true
+	first = -1
+	second = -1
+	wave += 1
+	board_pairs = 0
+	var i := wave - 2
+	var mode := _mode
+	if i < phase_rules.size():
+		var rules: Dictionary = phase_rules[i]
+		mode = rules.get("pair_mode", mode)
+		hide_suits = rules.get("hide_suits", hide_suits)
+		if rules.has("time_per_pair"):
+			time_per_pair = float(rules["time_per_pair"])
+	_build_board(_deck, _n_pairs, mode)
+	var fresh: Array = []
+	if i < phase_mods.size():
+		for m in phase_mods[i]:
+			modifiers.append(m)
+			fresh.append(m)
+	_emit("wave", {"wave": wave, "waves": waves})
+	for m in fresh:
+		m.on_start(self)
+
+
+func resume_wave() -> void:
+	inputs.append("w")
+	locked = false
 
 
 func _on_miss() -> void:

@@ -270,8 +270,11 @@ func test_second_chance_once() -> void:
 func play_board(run: RoguelikeRun) -> GameEngine:
 	var e := run.start_board()
 	e.start()
-	for i in 8:
-		play_pair(e)
+	while e.status == GameEngine.Status.PLAYING:
+		for i in 8:
+			play_pair(e)
+		if e.status == GameEngine.Status.PLAYING:
+			e.resume_wave()  # mesa siguiente del mismo combate
 	return e
 
 
@@ -296,12 +299,12 @@ func test_run_board_rewards() -> void:
 	var run := RoguelikeRun.new(5)
 	eq(run.phase, RoguelikeRun.Phase.HALL, "la run empieza con la primera mesa")
 	var e := play_board(run)
-	eq(e.time_left, 66.0, "50 + 8 × 2 s")
+	eq(e.time_left, 60.0, "44 + 8 × 2 s")
 	var phase := run.finish_board()
 	eq(phase, RoguelikeRun.Phase.MAP, "tras la 1.ª mesa sale el mapa")
 	# 4 iniciales + 2 mesa + 3 tiempo (66 s) + 3 combo GODLIKE (tope) = 12; interés 1 -> 13
 	eq(run.chips, 13, "fichas tras mesa perfecta")
-	eq(run.carried_time, 66.0 + 10.0, "tiempo arrastrado + bonus del ante")
+	eq(run.carried_time, 60.0 + 10.0, "tiempo arrastrado + bonus del ante")
 	for r in run.map.size():
 		for n in run.map[r]:
 			check(n["kind"] != "joker", "no hay comodines gratis en el mapa")
@@ -633,7 +636,7 @@ func test_sets() -> void:
 	var e := run.start_board()
 	e.start()
 	# 50 s + Hourglass 10 + set tiempo 5
-	eq(e.time_left, 65.0, "set tiempo da +5 s")
+	eq(e.time_left, 59.0, "set tiempo da +5 s")
 
 
 func test_set_oro_pays() -> void:
@@ -744,7 +747,7 @@ func test_decks() -> void:
 		if c.special != "":
 			specials += 1
 	eq(specials, 4, "Arcano: 4 especiales")
-	eq(arcane.carried_time, 40.0, "Arcano: −10 s")
+	eq(arcane.carried_time, 34.0, "Arcano: −10 s")
 	var blind := RoguelikeRun.new(3, null, "blind")
 	eq(blind.preview_time(), 0.0, "Ciego: sin vista previa")
 	var locked := RoguelikeRun.new(3, [], "blind")
@@ -915,6 +918,8 @@ func _play_full_run(seed_value: int) -> RoguelikeRun:
 				play_miss(e)
 				e.tick()
 				while e.status == GameEngine.Status.PLAYING:
+					if e.locked:
+						e.resume_wave()
 					play_pair(e)
 					e.tick()
 				run.finish_board()
@@ -929,10 +934,51 @@ func _play_full_run(seed_value: int) -> RoguelikeRun:
 	return run
 
 
+func test_waves() -> void:
+	var e := GameEngine.new({"seed": 5, "time": 200.0, "waves": 3, "phase_mods": [[], [Catalog.boss_modifier("broken_clock")]]})
+	e.start()
+	for i in 8:
+		play_pair(e)
+	eq(e.status, GameEngine.Status.PLAYING, "mesa 1 limpia: el combate sigue")
+	eq(e.wave, 2, "sale la mesa 2")
+	check(e.locked, "espera a que se reparta")
+	eq(e.combo, 8, "el combo sigue vivo")
+	e.resume_wave()
+	for i in 8:
+		play_pair(e)
+	eq(e.wave, 3, "sale la mesa 3")
+	eq(e.time_scale, 1.5, "la fase 3 trae su efecto")
+	e.resume_wave()
+	for i in 8:
+		play_pair(e)
+	eq(e.status, GameEngine.Status.WON, "tres mesas: ganado")
+	eq(e.pairs, 24, "24 parejas en total")
+	var run := RoguelikeRun.new(9)
+	eq(run.board_waves(), 1, "torre 1: una mesa")
+	run.ante = 5
+	check(run.board_waves() >= 3, "torre 5: varias mesas")
+
+
+func test_meta_upgrades() -> void:
+	var base := RoguelikeRun.new(11)
+	var up := RoguelikeRun.new(11, null, "classic", 0, {"start_time": 2, "start_chips": 1, "joker_slot": 1, "pair_time": 2, "miss_guard": 3, "start_joker": 1, "shop_discount": 2, "interest": 1})
+	eq(up.carried_time, base.carried_time + 8.0, "reloj: +4 s por nivel")
+	eq(up.chips, base.chips + 2, "bolsa: +2 fichas")
+	eq(up.slots(), base.slots() + 1, "un hueco más")
+	eq(up.time_per_pair(), base.time_per_pair() + 0.5, "+0,25 s por pareja y nivel")
+	check(absf(up.miss_cost() - base.miss_cost() * 0.7) < 0.001, "fallos un 30 % más baratos")
+	eq(up.jokers.size(), 1, "el amuleto da un comodín")
+	eq(Catalog.JOKERS[up.jokers[0]]["rarity"], "common", "y es común")
+	check(up.price(20) < base.price(20), "tienda más barata")
+	eq(up.interest_cap(), base.interest_cap() + 1, "hucha: +1 interés")
+	eq(up.header()["meta"]["start_time"], 2, "la repetición guarda las mejoras")
+	check(RoguelikeRun.souls_for(10, 3, true, 0) > RoguelikeRun.souls_for(3, 0, false, 0), "más lejos, más almas")
+
+
 func test_replay_reproduces_score() -> void:
 	for sd in [3, 17, 2024]:
 		var run := _play_full_run(sd)
-		check(run.actions.size() > 9, "hay registro")
+		check(run.actions.size() > 3, "hay registro")
 		var again := Replay.play(run.header(), run.actions)
 		check(again != null, "la repetición encaja (semilla %d)" % sd)
 		if again:

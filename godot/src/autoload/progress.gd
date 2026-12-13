@@ -14,7 +14,10 @@ var stats := {
 	"bosses_beaten": 0, "jokers_sold": 0, "specials_bought": 0, "gold_matched": 0, "chips_total": 0, "events_seen": 0,
 	"ascension": 0, "endless_best_ante": 0, "tutorial_done": 0,
 	"ascension_won": 0, "perfect_runs": 0, "dailies_played": 0,
+	"souls": 0, "souls_total": 0, "max_tower": 0,
 }
+## Niveles de las mejoras permanentes (Catalog.META_UPGRADES).
+var meta: Dictionary = {}
 var unlocked_ids: Array = []
 ## Logros conseguidos (ids de Catalog.ACHIEVEMENTS).
 var achievements: Array = []
@@ -30,6 +33,36 @@ func _ready() -> void:
 	for b in Catalog.BOSSES:
 		stats["boss_" + b] = 0
 	_load()
+
+
+func meta_level(id: String) -> int:
+	return int(meta.get(id, 0))
+
+
+## Almas para el siguiente nivel; -1 si ya está al máximo.
+func meta_cost(id: String) -> int:
+	var costs: Array = Catalog.META_UPGRADES[id]["cost"]
+	var l := meta_level(id)
+	return -1 if l >= costs.size() else int(costs[l])
+
+
+func buy_meta(id: String) -> bool:
+	var c := meta_cost(id)
+	if c < 0 or stats["souls"] < c:
+		return false
+	stats["souls"] -= c
+	meta[id] = meta_level(id) + 1
+	_save()
+	return true
+
+
+func give_souls(n: int) -> void:
+	if Session.autoplay or n <= 0:
+		return
+	stats["souls"] += n
+	stats["souls_total"] += n
+	_check()
+	_save()
 
 
 func is_unlocked(id: String) -> bool:
@@ -144,6 +177,7 @@ func _load() -> void:
 	history = cfg.get_value("runs", "history", [])
 	achievements = cfg.get_value("unlocks", "achievements", [])
 	daily = cfg.get_value("runs", "daily", {})
+	meta = cfg.get_value("meta", "levels", {})
 
 
 func _save() -> void:
@@ -154,6 +188,7 @@ func _save() -> void:
 	cfg.set_value("runs", "history", history)
 	cfg.set_value("unlocks", "achievements", achievements)
 	cfg.set_value("runs", "daily", daily)
+	cfg.set_value("meta", "levels", meta)
 	cfg.save(_path())
 
 
@@ -165,4 +200,5 @@ func reset() -> void:
 	achievements.clear()
 	history.clear()
 	daily.clear()
+	meta.clear()
 	_save()

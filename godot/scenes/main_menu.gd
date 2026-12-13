@@ -9,7 +9,7 @@ const CARD_Y := 150.0
 ## Fondo de cada opción: [estilo de niebla, paleta].
 const LOOKS := {
 	"run": [4, "forest"], "arcade": [2, "neon"], "zen": [0, "lagoon"],
-	"versus": [1, "cherry"], "records": [5, "royal"], "collection": [3, "grape"],
+	"versus": [1, "cherry"], "records": [5, "royal"], "upgrades": [3, "vapor"], "collection": [3, "grape"],
 	"gallery": [1, "vapor"],
 }
 
@@ -43,7 +43,7 @@ func _ready() -> void:
 	_options = ["run", "arcade", "zen"]
 	if not Session.demo:
 		_options.append("versus")
-	_options.append_array(["records", "collection"])
+	_options.append_array(["upgrades", "records", "collection"])
 	if _gallery_open():
 		_options.append("gallery")
 
@@ -176,6 +176,7 @@ func _activate() -> void:
 		"zen": Session.start_zen()
 		"versus": Scenes.go("res://scenes/versus/lobby.tscn")
 		"records": Scenes.go("res://scenes/records/records.tscn")
+		"upgrades": Scenes.go("res://scenes/meta/upgrades.tscn")
 		"collection": Scenes.go("res://scenes/collection/collection.tscn")
 		"gallery": Scenes.go("res://scenes/dev/art_gallery.tscn")
 

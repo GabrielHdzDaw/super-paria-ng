@@ -68,6 +68,8 @@ func _ready() -> void:
 				var inf := UI.button("MODO INFINITO", _go_endless)
 				inf.tooltip_text = tr("Sigue jugando torres cada vez más altas hasta perder")
 				buttons.add_child(inf)
+			if r.get("souls", 0) > 0:
+				buttons.add_child(UI.button("MEJORAS", func(): Scenes.go("res://scenes/meta/upgrades.tscn")))
 			buttons.add_child(UI.button("NUEVA RUN", Session.setup_run))
 		"zen":
 			buttons.add_child(UI.button("OTRA SESION", Session.start_zen))
@@ -117,6 +119,8 @@ func _count() -> void:
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
 		_row("MEJOR COMBO", "x%d" % r["best_combo"], Palette.GOLD)
 		_row("SEMILLA", str(r["seed"]), Palette.STONE)
+		if r.get("souls", 0) > 0:
+			_row("ALMAS", "+%d" % r["souls"], Palette.SKY)
 		await _count_to(0, r["score"])
 	else:
 		_row("MESAS", str(r["boards"]))

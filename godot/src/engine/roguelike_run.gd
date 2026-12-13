@@ -9,7 +9,7 @@ extends RefCounted
 
 const ANTES := 5
 const BOARDS_PER_ANTE := 3
-const START_TIME := 50.0
+const START_TIME := 44.0
 const START_CHIPS := 4
 const TIME_PER_PAIR := 2.0
 const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
@@ -124,7 +124,12 @@ var stats := {"pairs": 0, "attempts": 0, "misses": 0, "best_combo": 0, "boards":
 var unlocked: Array = []
 
 
-func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_ascension := 0) -> void:
+## Niveles de las mejoras permanentes (almas) con las que empezó esta run.
+var meta := {}
+
+
+func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_ascension := 0, p_meta := {}) -> void:
+	meta = p_meta.duplicate()
 	seed_value = p_seed if p_seed >= 0 else randi()
 	ascension = clampi(p_ascension, 0, MAX_ASCENSION)
 	unlocked = Catalog.UNLOCKS.keys() if p_unlocked == null else p_unlocked
@@ -137,6 +142,8 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 		bosses.append(b)
 	for b in bosses:
 		boss_extras.append(_roll_extra(b) if asc(5) else "")
+	chips += 2 * lvl("start_chips")
+	carried_time += 4.0 * lvl("start_time")
 	if asc(1):
 		chips -= 2
 	if asc(8):
@@ -149,6 +156,12 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 			var specials := _special_pool()
 			for c in rng.shuffled(deck).slice(0, 4):
 				(c as CardData).special = rng.pick(specials)
+	if lvl("start_joker") > 0:
+		var commons := _jokers_of("common")
+		commons.sort()
+		if not commons.is_empty():
+			var ar := SeededRng.new(posmod(hash([seed_value, "amulet"]), 2147483647))
+			jokers.append(ar.pick(commons))
 	_roll_shop()
 	_gen_map()
 
@@ -157,6 +170,17 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 
 func is_boss_next() -> bool:
 	return node_kind == "boss"
+
+
+## Cuántas mesas seguidas tiene el próximo combate. Más cuanto más alta la torre;
+## las difíciles, una más; los jefes, una por fase.
+func board_waves() -> int:
+	if is_boss_next():
+		return 1 + Catalog.BOSS_PHASES.get(current_boss(), []).size()
+	var n := 1 + (ante - 1) / 2
+	if is_elite_next():
+		n += 1
+	return n
 
 
 func is_elite_next() -> bool:
@@ -191,8 +215,18 @@ func ante_bonus(a: int) -> float:
 	return b / 2.0 if asc(4) else b
 
 
+## Almas que deja una run: más cuanto más lejos llegues.
+static func souls_for(boards_won: int, bosses: int, won: bool, p_ascension: int) -> int:
+	var s := boards_won + 4 * bosses + (15 if won else 0)
+	return int(round(s * (1.0 + 0.15 * p_ascension)))
+
+
+func lvl(id: String) -> int:
+	return int(meta.get(id, 0))
+
+
 func time_per_pair() -> float:
-	return 1.5 if asc(7) else TIME_PER_PAIR
+	return (1.5 if asc(7) else TIME_PER_PAIR) + 0.25 * lvl("pair_time")
 
 
 func board_number() -> int:
@@ -200,11 +234,11 @@ func board_number() -> int:
 
 
 func slots() -> int:
-	return BASE_SLOTS + buffs.count("extra_pocket")
+	return BASE_SLOTS + buffs.count("extra_pocket") + lvl("joker_slot")
 
 
 func interest_cap() -> int:
-	return maxi(0, BASE_INTEREST_CAP + (3 if jokers.has("piggy_bank") else 0) + 2 * buffs.count("compound_interest") - (1 if asc(6) else 0))
+	return maxi(0, BASE_INTEREST_CAP + lvl("interest") + (3 if jokers.has("piggy_bank") else 0) + 2 * buffs.count("compound_interest") - (1 if asc(6) else 0))
 
 
 func discount() -> float:
@@ -216,7 +250,7 @@ func discount() -> float:
 
 
 func price(base: int) -> int:
-	var mult := 1.2 if asc(2) else 1.0
+	var mult := (1.2 if asc(2) else 1.0) * (1.0 - 0.05 * lvl("shop_discount"))
 	return maxi(1, int(round(base * mult * (1.0 - discount()))))
 
 
@@ -253,7 +287,7 @@ func miss_show_time() -> float:
 func miss_cost() -> float:
 	var guard := 1.0 if has_set("guardia") else 0.0
 	var base: float = MISS_COST[mini(ante, ANTES) - 1] + maxi(0, ante - ANTES) + (1.0 if asc(3) else 0.0)
-	return maxf(0.0, base - buffs.count("thick_skin") - guard)
+	return maxf(0.0, base - buffs.count("thick_skin") - guard) * (1.0 - 0.1 * lvl("miss_guard"))
 
 
 func time_price() -> int:
@@ -321,6 +355,18 @@ func start_board() -> GameEngine:
 		if em:
 			mods.append(em)
 	options["modifiers"] = mods
+	options["waves"] = board_waves()
+	if is_boss_next():
+		var pm: Array = []
+		var pr: Array = []
+		for ph in Catalog.BOSS_PHASES.get(current_boss(), []):
+			var list: Array = []
+			if ph.has("mod"):
+				list.append(Catalog.boss_modifier(ph["mod"]))
+			pm.append(list)
+			pr.append(ph.get("rules", {}))
+		options["phase_mods"] = pm
+		options["phase_rules"] = pr
 	bought_time = 0.0
 	engine = GameEngine.new(options)
 	return engine
@@ -1070,7 +1116,7 @@ func _log(a: Array) -> void:
 ## Cabecera para repetir la run: todo lo que fija su estado inicial.
 func header() -> Dictionary:
 	return {"seed": seed_value, "unlocked": unlocked.duplicate(), "deck": deck_id, "ascension": ascension,
-		"max_antes": max_antes, "daily": daily}
+		"max_antes": max_antes, "daily": daily, "meta": meta.duplicate()}
 
 
 func sell_price(id: String) -> int:
