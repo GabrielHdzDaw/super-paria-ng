@@ -39,6 +39,8 @@ var banked: Array[Dictionary] = []
 var pairs := 0
 var attempts := 0
 var misses := 0
+## Fallos en la mesa actual (se reinicia con cada mesa nueva de un combate).
+var board_misses := 0
 
 var timed := true
 var time_left := 0.0
@@ -233,6 +235,7 @@ func _next_wave() -> void:
 	second = -1
 	wave += 1
 	board_pairs = 0
+	board_misses = 0
 	var i := wave - 2
 	var mode := _mode
 	if i < phase_rules.size():
@@ -259,6 +262,7 @@ func resume_wave() -> void:
 
 func _on_miss() -> void:
 	misses += 1
+	board_misses += 1
 	locked = true
 	var protected := false
 	for m in modifiers:
@@ -415,6 +419,29 @@ func neighbors(i: int) -> Array[int]:
 		if nr >= 0 and nc >= 0 and nc < cols and nr * cols + nc < cards.size():
 			out.append(nr * cols + nc)
 	return out
+
+
+## Empareja sola una pareja tapada al azar (carta Rayo). No lo hace si es la
+## última de la mesa: esa la tiene que levantar el jugador.
+func auto_match(source := "") -> bool:
+	if status != Status.PLAYING or first != -1:
+		return false
+	var hidden := hidden_indices()
+	var found: Array = []
+	for i in hidden:
+		for j in hidden:
+			if j > i and is_pair(cards[i], cards[j]):
+				found.append([i, j])
+	if found.size() < 2:
+		return false
+	var p: Array = rng.pick(found)
+	_emit("auto", {"a": p[0], "b": p[1], "source": source})
+	for i in p:
+		face_up[i] = true
+		seen[i] = true
+		_emit("flip", {"index": i})
+	_on_match(p[0], p[1])
+	return true
 
 
 ## Escudos que quedan (carta Escudo). Solo avisa al host.

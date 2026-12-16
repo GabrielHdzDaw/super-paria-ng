@@ -38,7 +38,7 @@ func _tour() -> void:
 	run.jokers.assign(["burning_heart", "royal_court", "hourglass", "pickpocket", "photographic_memory"])
 	run.joker_editions = {"royal_court": "holo"}
 	run.deck.assign(CardData.full_deck().slice(0, 30))
-	var sp := ["magnet", "star", "shield", "gold", "clock", "frozen"]
+	var sp := ["bolt", "lantern", "dice", "chest", "star", "shield", "rewind", "magnet"]
 	for k in sp.size():
 		run.deck[k * 2].special = sp[k]
 	run.deck[1].edition = "holo"

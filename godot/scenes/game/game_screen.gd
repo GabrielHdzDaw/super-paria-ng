@@ -579,6 +579,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 			UI.float_text(fx_layer, tr("CONGELADO %ds") % d["seconds"], Vector2(330, 40), Palette.SKY)
 			lbl_time.label_settings.font_color = Palette.SKY
 			Audio.play_sfx("woosh", -4.0, 1.5)
+		"auto":
+			UI.float_text(fx_layer, tr("¡RAYO!"), (_card_center(d["a"]) + _card_center(d["b"])) / 2, Palette.GOLD)
 		"shield":
 			UI.float_text(fx_layer, tr("ESCUDO x%d") % d["left"], Vector2(535, 135), Palette.CYAN)
 		"combo_boost":
@@ -725,6 +727,10 @@ func _on_swap(a: int, b: int) -> void:
 
 
 func _on_peek(indices: Array) -> void:
+	# si el tablero se está barajando (carta Dado), espera a que termine
+	var wait := 0.26 - (Time.get_ticks_msec() - _rearranged_at) / 1000.0
+	if wait > 0.0:
+		await get_tree().create_timer(wait, false).timeout
 	var vs: Array = []
 	for i in indices:
 		vs.append(views[i])
@@ -742,7 +748,11 @@ func _on_peek(indices: Array) -> void:
 			v.flip(false)
 
 
+var _rearranged_at := -100000
+
+
 func _on_rearrange() -> void:
+	_rearranged_at = Time.get_ticks_msec()
 	Audio.play_sfx("woosh", -4.0)
 	var tw := board.create_tween()
 	tw.tween_property(board, "scale:x", 0.0, 0.12)

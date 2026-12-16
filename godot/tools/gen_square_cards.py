@@ -203,7 +203,7 @@ def back():
     return im
 
 
-NEW_SPECIALS = ("magnet", "star", "shield")
+NEW_SPECIALS = ("magnet", "star", "shield", "bolt", "lantern", "chest", "rewind", "dice")
 
 
 def special(kind, W=S, H=S):
@@ -239,7 +239,31 @@ def special(kind, W=S, H=S):
         frame("cyan", "navy")
         for cx, cy in ((5, 5), (W - 6, 5), (5, H - 6), (W - 6, H - 6)):
             d.polygon([(cx - 2, cy - 2), (cx + 2, cy - 2), (cx + 2, cy), (cx, cy + 3), (cx - 2, cy)], fill=C["cyan"], outline=C["ink"])
-    for x, y in ((1, 1), (S - 2, 1), (1, S - 2), (W - 2, H - 2)):
+    elif kind == "bolt":
+        frame("gold", "violet")
+        for i in range(3, W - 5, 6):
+            d.line([(i, 1), (i + 2, 3), (i + 4, 1)], fill=C["cyan"])
+            d.line([(i, H - 2), (i + 2, H - 4), (i + 4, H - 2)], fill=C["cyan"])
+    elif kind == "lantern":
+        frame("amber", "gold")
+        for y in range(3, H - 3, 4):
+            px[1, y] = C["cream"]
+            px[W - 2, y] = C["cream"]
+    elif kind == "chest":
+        frame("brown", "gold")
+        for cx, cy in ((4, 4), (W - 5, 4), (4, H - 5), (W - 5, H - 5)):
+            d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=C["gold"], outline=C["ink"])
+    elif kind == "rewind":
+        frame("mint", "violet")
+        for i in range(4, W - 6, 7):
+            d.polygon([(i + 3, 1), (i, 2), (i + 3, 3)], fill=C["cream"])
+            d.polygon([(i + 3, H - 4), (i, H - 3), (i + 3, H - 2)], fill=C["cream"])
+    elif kind == "dice":
+        frame("cream", "magenta")
+        for cx, cy in ((5, 5), (W - 6, 5), (5, H - 6), (W - 6, H - 6)):
+            d.rectangle([cx - 2, cy - 2, cx + 2, cy + 2], fill=C["cream"], outline=C["ink"])
+            px[cx, cy] = C["ink"]
+    for x, y in ((1, 1), (W - 2, 1), (1, H - 2), (W - 2, H - 2)):
         px[x, y] = CLEAR
     return im
 
@@ -259,6 +283,23 @@ def badge(kind):
     elif kind == "shield":
         d.polygon([(0, 0), (8, 0), (8, 4), (4, 8), (0, 4)], fill=C["cyan"], outline=C["ink"])
         d.line([(4, 1), (4, 6)], fill=C["sky"])
+    elif kind == "bolt":
+        d.polygon([(5, 0), (1, 5), (4, 5), (3, 8), (8, 3), (5, 3), (7, 0)], fill=C["gold"], outline=C["ink"])
+    elif kind == "lantern":
+        d.rectangle([2, 2, 6, 7], fill=C["gold"], outline=C["ink"])
+        d.line([(3, 0), (5, 0)], fill=C["ink"])
+        d.point([(4, 1)], fill=C["ink"])
+        d.point([(4, 4), (4, 5)], fill=C["cream"])
+    elif kind == "chest":
+        d.rectangle([0, 2, 8, 8], fill=C["brown"], outline=C["ink"])
+        d.line([(1, 4), (7, 4)], fill=C["gold"])
+        d.rectangle([3, 4, 5, 6], fill=C["gold"], outline=C["ink"])
+    elif kind == "rewind":
+        d.ellipse([0, 0, 8, 8], fill=C["mint"], outline=C["ink"])
+        d.polygon([(6, 2), (2, 4), (6, 6)], fill=C["ink"])
+    elif kind == "dice":
+        d.rectangle([0, 0, 8, 8], fill=C["cream"], outline=C["ink"])
+        d.point([(2, 2), (4, 4), (6, 6), (6, 2), (2, 6)], fill=C["ink"])
     return im
 
 

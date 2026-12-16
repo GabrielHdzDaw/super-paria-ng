@@ -135,6 +135,12 @@ EN = {
 # --- modalidad ILUSTRADA (cartas cuadradas y boosts)
 "CARTAS: %s": "CARDS: %s", "CLASICA": "CLASSIC", "ILUSTRADA": "ILLUSTRATED",
 "ILUSTRADA: cartas cuadradas con dibujos; en Run, boosts en vez de comodines": "ILLUSTRATED: square picture cards; in Run, boosts instead of jokers",
+"Rayo": "Bolt", "Linterna": "Lantern", "Cofre": "Chest", "Rebobinar": "Rewind", "Dado": "Dice", "¡RAYO!": "BOLT!",
+"Empareja sola otra pareja tapada al azar": "Matches another random hidden pair by itself",
+"Enseña un momento su fila y su columna": "Briefly reveals its row and column",
+"+1 ficha por cada pareja hecha en la mesa (máx. 6)": "+1 chip per pair made on this board (max 6)",
+"Devuelve 2 s por cada fallo de la mesa (máx. 8 s)": "Gives back 2 s per miss on this board (max 8 s)",
+"Baraja las cartas tapadas y luego las enseña todas un momento": "Shuffles the hidden cards, then briefly shows them all",
 "Imán": "Magnet", "Estrella": "Star", "Escudo": "Shield", "ESCUDO x%d": "SHIELD x%d",
 "Enseña un momento una pareja tapada": "Briefly reveals a hidden pair",
 "+300 puntos por cada pareja del combo actual": "+300 points for each pair in the current combo",

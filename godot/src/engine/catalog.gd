@@ -167,6 +167,11 @@ const SPECIAL_CARDS := {
 	"magnet": {"name": "Imán", "desc": "Enseña un momento una pareja tapada", "price": 4, "weight": 3, "style": "square"},
 	"star": {"name": "Estrella", "desc": "+300 puntos por cada pareja del combo actual", "price": 4, "weight": 3, "style": "square"},
 	"shield": {"name": "Escudo", "desc": "El siguiente fallo de la mesa no resta tiempo ni rompe el combo", "price": 5, "weight": 2, "style": "square"},
+	"bolt": {"name": "Rayo", "desc": "Empareja sola otra pareja tapada al azar", "price": 6, "weight": 1, "style": "square"},
+	"lantern": {"name": "Linterna", "desc": "Enseña un momento su fila y su columna", "price": 4, "weight": 3, "style": "square"},
+	"chest": {"name": "Cofre", "desc": "+1 ficha por cada pareja hecha en la mesa (máx. 6)", "price": 5, "weight": 2, "style": "square"},
+	"rewind": {"name": "Rebobinar", "desc": "Devuelve 2 s por cada fallo de la mesa (máx. 8 s)", "price": 4, "weight": 3, "style": "square"},
+	"dice": {"name": "Dado", "desc": "Baraja las cartas tapadas y luego las enseña todas un momento", "price": 3, "weight": 2, "style": "square"},
 }
 
 
@@ -410,6 +415,31 @@ class SpecialCards extends GameModifier:
 			"shield":
 				shields += 1
 				e.protect_charge(shields, "Shield")
+			"bolt":
+				e.auto_match("Bolt")
+			"lantern":
+				var show: Array[int] = []
+				for i in e.hidden_indices():
+					if i / e.cols == a / e.cols or i % e.cols == a % e.cols:
+						show.append(i)
+				e.peek(show, "Lantern")
+			"chest":
+				e.award_chips(mini(e.board_pairs, 6), "Chest")
+			"rewind":
+				var back := minf(2.0 * e.board_misses, 8.0)
+				if back > 0.0:
+					e.add_time(back, "Rewind")
+			"dice":
+				var hidden := e.hidden_indices()
+				if hidden.size() > 1:
+					var mixed := e.rng.shuffled(hidden)
+					var perm: Array[int] = []
+					for i in e.cards.size():
+						perm.append(i)
+					for k in hidden.size():
+						perm[hidden[k]] = mixed[k]
+					e.rearrange(perm)
+					e.peek(hidden, "Dice")
 			"magnet":
 				var hidden := e.hidden_indices()
 				for i in hidden:

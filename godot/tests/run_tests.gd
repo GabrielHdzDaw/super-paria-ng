@@ -1073,7 +1073,7 @@ func test_square_special_pool() -> void:
 	var square := RoguelikeRun.new(5, null, "classic", 0, {}, "square")
 	eq(square.style, "square", "la run guarda la modalidad")
 	eq(square.header()["style"], "square", "la cabecera lleva la modalidad")
-	for k in ["magnet", "star", "shield"]:
+	for k in ["magnet", "star", "shield", "bolt", "lantern", "chest", "rewind", "dice"]:
 		check(not classic._special_pool().has(k), "%s no sale en la clásica" % k)
 		check(square._special_pool().has(k), "%s sale en la ilustrada" % k)
 	check(square._special_pool().has("gold"), "las de siempre también salen en la ilustrada")
@@ -1127,3 +1127,84 @@ func test_star_and_magnet_cards() -> void:
 		eq(e.bonus_score - before, 300 * combo_after, "Estrella: +300 por pareja del combo")
 	else:
 		check(e.bonus_score > 0 and e.bonus_score % 300 == 0, "Estrella ya jugada")
+
+
+func _effect_engine(effects: Dictionary, seed_value := 7, miss_cost := 0.0) -> GameEngine:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("C", v, effects.get(v, "")))
+	return GameEngine.new({"seed": seed_value, "deck": deck, "time": 30, "miss_cost": miss_cost, "modifiers": [Catalog.SpecialCards.new()]})
+
+
+func _play_value(e: GameEngine, v: String) -> void:
+	for i in e.cards.size():
+		if e.cards[i].value == v and not e.matched[i]:
+			e.flip(i)
+			e.flip(partner(e, i))
+			return
+
+
+func test_bolt_card() -> void:
+	var e := _effect_engine({"A": "bolt"})
+	e.start()
+	_play_value(e, "A")
+	eq(e.pairs, 2, "el Rayo empareja otra más")
+	eq(e.combo, 2, "y cuenta para el combo")
+	eq(e.inputs.size(), 3, "sin entradas de más (el replay lo repite solo)")
+	# no se lleva la última pareja de la mesa
+	var f := _effect_engine({"8": "bolt"})
+	f.start()
+	for v in ["A", "2", "3", "4", "5", "6"]:
+		_play_value(f, v)
+	_play_value(f, "8")
+	eq(f.pairs, 7, "con una sola pareja tapada no hace nada")
+	check(f.status == GameEngine.Status.PLAYING, "la última pareja la levantas tú")
+
+
+func test_lantern_chest_rewind_cards() -> void:
+	var e := _effect_engine({"A": "lantern", "3": "chest", "4": "rewind"}, 8, 2.0)
+	var peeked: Array = []
+	e.event.connect(func(t: String, d: Dictionary):
+		if t == "peek" and d["source"] == "Lantern":
+			peeked.append(d["indices"]))
+	e.start()
+	var a := -1
+	for i in e.cards.size():
+		if e.cards[i].value == "A":
+			a = i
+			break
+	_play_value(e, "A")
+	eq(peeked.size(), 1, "la Linterna enseña cartas")
+	if peeked.size() == 1:
+		for i in peeked[0]:
+			check(i / e.cols == a / e.cols or i % e.cols == a % e.cols, "de su fila o su columna")
+	_play_value(e, "2")
+	var chips := e.chips_earned
+	_play_value(e, "3")
+	eq(e.chips_earned - chips, 3, "Cofre: +1 ficha por pareja de la mesa")
+	play_miss(e)
+	play_miss(e)
+	var t := e.time_left
+	_play_value(e, "4")
+	eq(e.time_left - t, 4.0, "Rebobinar devuelve 2 s por fallo")
+
+
+func test_dice_card() -> void:
+	var e := _effect_engine({"A": "dice"}, 9)
+	var got := {"rearrange": 0, "peek": 0}
+	e.event.connect(func(t: String, d: Dictionary):
+		if t == "rearrange" or (t == "peek" and d["source"] == "Dice"):
+			got[t] += 1)
+	e.start()
+	var before := e.cards.duplicate()
+	_play_value(e, "A")
+	eq(got["rearrange"], 1, "el Dado baraja")
+	eq(got["peek"], 1, "y enseña las tapadas")
+	for i in e.cards.size():
+		if e.matched[i]:
+			check(e.cards[i] == before[i], "las emparejadas no se mueven")
+	var counts := {}
+	for c in e.cards:
+		counts[c.key()] = counts.get(c.key(), 0) + 1
+	for k in counts:
+		eq(counts[k], 2, "siguen todas las parejas")
