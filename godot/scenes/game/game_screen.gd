@@ -819,13 +819,13 @@ func _refresh_hud() -> void:
 		Session.Mode.RUN:
 			var run := Session.run
 			if run.is_boss_next():
-				lbl_left.text = "TORRE %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
+				lbl_left.text = "BARRIO %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
 				lbl_left.label_settings.font_color = Palette.RED
 			elif run.is_elite_next():
-				lbl_left.text = tr("TORRE %d · MESA DIFICIL") % run.ante
+				lbl_left.text = tr("BARRIO %d · MESA DIFICIL") % run.ante
 				lbl_left.label_settings.font_color = Palette.ORANGE
 			else:
-				lbl_left.text = tr("TORRE %d · MESA %d") % [run.ante, run.board_in_ante]
+				lbl_left.text = tr("BARRIO %d · MESA %d") % [run.ante, run.board_in_ante]
 			lbl_chips.text = str(run.chips + engine.chips_earned)
 	if engine.timed:
 		var t := int(ceil(engine.time_left))

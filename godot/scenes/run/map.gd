@@ -22,7 +22,7 @@ const INFO := {
 	"card": ["CARTA SORPRESA", "UNA CARTA ESPECIAL NUEVA O UNA EDICION PARA TU MAZO."],
 	"upgrade": ["MEJORA", "ELIGE 1 DE 3 MEJORAS PERMANENTES."],
 	"mystery": ["MISTERIO", "UN EVENTO, UNA MESA DIFICIL O UN COMODIN. A VECES, ALGO LEGENDARIO."],
-	"start": ["INICIO", "AQUI EMPIEZA LA TORRE."],
+	"start": ["INICIO", "AQUI EMPIEZA EL BARRIO."],
 }
 const RESULT_NAMES := {"event": "UN EVENTO", "elite": "UNA MESA DIFICIL",
 	"legend_joker": "¡UN COMODIN LEGENDARIO!", "legend_buff": "¡UNA MEJORA LEGENDARIA!"}
@@ -38,11 +38,18 @@ var _scroll := 0.0
 var _dragging := false
 var _dragged := 0.0
 var _intro := true
+## Barrio con mapa ilustrado: se recorre de izquierda a derecha en vez de
+## subir una torre.
+var _horizontal := false
+var _sky: Control
+var _zone_name: Label
+var _zone_kind: Label
 
 
 func _ready() -> void:
 	run = Session.run
-	add_child(MapSky.new())
+	_sky = MapSky.new()
+	add_child(_sky)
 	Audio.play_music("hall")
 	_build()
 	Tutorial.step_later("map")
@@ -66,7 +73,10 @@ func _build() -> void:
 	head.size = Vector2(600, 28)
 	head.add_theme_constant_override("separation", 12)
 	root.add_child(head)
-	head.add_child(UI.title((tr("TORRE %d · INFINITO") % run.ante) if run.endless else ("TORRE %d/%d" % [run.ante, run.max_antes]), 20, Palette.GOLD))
+	_horizontal = Districts.map_texture(run.ante) != null
+	_sky.visible = not _horizontal
+	head.add_child(UI.title((tr("BARRIO %d · INFINITO") % run.ante) if run.endless else (tr("BARRIO %d/%d") % [run.ante, run.max_antes]), 20, Palette.GOLD))
+	head.add_child(UI.title(tr(Districts.name_of(run.ante)), 20, Palette.CREAM))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -87,14 +97,21 @@ func _build() -> void:
 	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_world)
 	root.move_child(_world, 0)
-	var tower := Tower.new()
-	tower.rows = rows
-	tower.ground = _ground
-	tower.reached = run.map_row + 1
-	tower.variant = (run.ante - 1) % 5
-	tower.seed_value = hash([run.seed_value, run.ante])
-	tower.size = _world.size
-	_world.add_child(tower)
+	if _horizontal:
+		_world.size = Vector2(Districts.MAP_W, 360)
+		var art := TextureRect.new()
+		art.texture = Districts.map_texture(run.ante)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_world.add_child(art)
+	else:
+		var tower := Tower.new()
+		tower.rows = rows
+		tower.ground = _ground
+		tower.reached = run.map_row + 1
+		tower.variant = (run.ante - 1) % 5
+		tower.seed_value = hash([run.seed_value, run.ante])
+		tower.size = _world.size
+		_world.add_child(tower)
 
 	_links = Control.new()
 	_links.size = _world.size
@@ -125,6 +142,21 @@ func _build() -> void:
 	root.move_child(band, 1)
 	_place_camera()
 
+	# el sitio que miras, en grande (como el rótulo de una zona en el mapa)
+	if _horizontal:
+		var tag := UI.panel()
+		tag.position = Vector2(20, 282)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(tag)
+		var tv := VBoxContainer.new()
+		tv.add_theme_constant_override("separation", 0)
+		tag.add_child(tv)
+		_zone_name = UI.title("", 20, Palette.GOLD)
+		tv.add_child(_zone_name)
+		_zone_kind = UI.text("", Palette.CREAM)
+		tv.add_child(_zone_kind)
+		_show_zone(-2, 0)
+
 	# pie
 	var foot := HBoxContainer.new()
 	foot.position = Vector2(20, 330)
@@ -140,11 +172,18 @@ func _build() -> void:
 
 func _pos(r: int, c: int) -> Vector2:
 	var n: int = 1 if r < 0 else run.map[r].size()
+	if _horizontal:
+		# a lo largo del paseo, de la estación (izquierda) al jefe (derecha)
+		var x := 70.0 + (r + 1) * (Districts.MAP_W - 160.0) / run.map.size()
+		var y := Districts.path_y(x) + (c - (n - 1) / 2.0) * 50.0
+		return Vector2(x, clampf(y, 72.0, 270.0)).round()
 	return Vector2(MID_X + (c - (n - 1) / 2.0) * STEP_X, _ground - BASE_PAD - (r + 1) * STEP_Y).round()
 
 
 ## Límites del desplazamiento: si la torre cabe, queda apoyada abajo.
 func _scroll_range() -> Vector2:
+	if _horizontal:
+		return Vector2(640.0 - Districts.MAP_W, 0.0)
 	var lo := VIEW_BOTTOM - _world_h
 	return Vector2(lo, maxf(lo, 0.0))
 
@@ -152,12 +191,19 @@ func _scroll_range() -> Vector2:
 func _set_scroll(v: float) -> void:
 	var lim := _scroll_range()
 	_scroll = clampf(v, lim.x, lim.y)
-	if _world:
+	if _world and _horizontal:
+		_world.position = Vector2(round(_scroll), 0)
+	elif _world:
 		_world.position.y = round(_scroll)
 
 
 ## El mando pide ver un destino que queda fuera: se desplaza la torre.
 func gamepad_reveal(c: Control) -> void:
+	if _horizontal:
+		var x := c.get_global_rect().get_center().x
+		if x < 80.0 or x > 560.0:
+			_set_scroll(_scroll + (320.0 - x))
+		return
 	var y := c.get_global_rect().get_center().y
 	if y < 60.0 or y > 300.0:
 		_set_scroll(_scroll + (180.0 - y))
@@ -167,9 +213,10 @@ func gamepad_reveal(c: Control) -> void:
 ## se centra en la planta donde estás.
 func _place_camera() -> void:
 	var here := _pos(run.map_row, run.map_col if run.map_row >= 0 else 0)
-	var target := 190.0 - here.y
+	var target := (260.0 - here.x) if _horizontal else (190.0 - here.y)
 	if _intro and run.map_row < 0 and _scroll_range().x < _scroll_range().y:
-		_set_scroll(_scroll_range().y)
+		# al llegar al barrio, la cámara va del jefe (al fondo) a la salida
+		_set_scroll(_scroll_range().x if _horizontal else _scroll_range().y)
 		var tw := create_tween()
 		tw.tween_interval(0.35)
 		tw.tween_method(_set_scroll, _scroll, target, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -185,13 +232,41 @@ func _add_node(root: Control, kind: String, at: Vector2, state: String, r: int, 
 	n.icon = load(ICONS + kind + ".png")
 	n.position = at - Vector2(NODE, NODE) / 2
 	root.add_child(n)
-	InfoPopup.attach(n, func(): return _info(kind, state))
+	InfoPopup.attach(n, func(): return _info(kind, state, r, c))
+	if _horizontal:
+		n.mouse_entered.connect(_show_zone.bind(r, c))
+		n.focus_entered.connect(_show_zone.bind(r, c))
+		n.mouse_exited.connect(_show_zone.bind(-2, 0))
+		if state in ["available", "current"] or kind == "boss" or r < 0:
+			var l := UI.text(tr(Districts.place(run.ante, run.map, r, c)), Palette.CREAM if state != "current" else Palette.GOLD)
+			l.add_theme_constant_override("outline_size", 4)
+			l.add_theme_color_override("font_outline_color", Palette.INK)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.size = Vector2(120, 10)
+			l.position = at + Vector2(-60, NODE / 2 + 1)
+			root.add_child(l)
 	if state == "available":
 		n.pressed.connect(_choose.bind(c))
 		n.add_to_group("gamepad_first")
 
 
-func _info(kind: String, state: String) -> Array:
+## Rótulo grande del sitio que miras; sin ninguno, dónde estás.
+func _show_zone(r: int, c: int) -> void:
+	if _zone_name == null:
+		return
+	if r == -2:
+		r = run.map_row
+		c = run.map_col if r >= 0 else 0
+	var kind := "start" if r < 0 else String(run.map[r][c]["kind"])
+	_zone_name.text = tr(Districts.place(run.ante, run.map, r, c))
+	var what := tr("JEFE") if kind == "boss" else tr(INFO[kind][0])
+	if r == run.map_row and (r < 0 or c == run.map_col):
+		what = tr("ESTAS AQUI")
+	_zone_kind.text = what
+	UI.bump(_zone_name)
+
+
+func _info(kind: String, state: String, r := -1, c := 0) -> Array:
 	var lines: Array
 	if kind == "boss":
 		var b := run.current_boss()
@@ -201,6 +276,8 @@ func _info(kind: String, state: String) -> Array:
 			lines.append([tr("Y ADEMAS: ") + tr(Catalog.BOSSES[extra]["desc"]), Palette.PINK])
 	else:
 		lines = [[tr(INFO[kind][0]), Palette.GOLD], [tr(INFO[kind][1]), Palette.CREAM]]
+	if _horizontal:
+		lines.push_front([tr(Districts.place(run.ante, run.map, r, c)), Palette.CYAN])
 	if state == "available":
 		lines.append([tr("CLIC PARA IR") if not Session.mobile else tr("TOCA PARA IR"), Palette.MINT])
 	return lines
@@ -318,9 +395,9 @@ func _input(event: InputEvent) -> void:
 	# subir y bajar por la torre: rueda o arrastrar
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]:
 			_set_scroll(_scroll + 24.0)
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT]:
 			_set_scroll(_scroll - 24.0)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = mb.pressed
@@ -328,7 +405,7 @@ func _input(event: InputEvent) -> void:
 				_dragged = 0.0
 	elif event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
-		var dy := mm.relative.y
+		var dy := mm.relative.x if _horizontal else mm.relative.y
 		_dragged += absf(dy)
 		_set_scroll(_scroll + dy)
 

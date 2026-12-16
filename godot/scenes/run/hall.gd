@@ -20,8 +20,12 @@ func _ready() -> void:
 	# fuera de una tienda del mapa, el hall solo enseña el mazo y los comodines
 	if not _in_shop() and tab == "shop":
 		tab = "deck"
-	var bg := BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1))
-	add_child(bg)
+	# en la tienda, el local del barrio de fondo
+	var place := Districts.backdrop(run.ante, "shop") if _in_shop() else null
+	if place:
+		add_child(PlaceBackdrop.new(place))
+	else:
+		add_child(BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1)))
 	Audio.play_music("hall")
 	_rebuild()
 	UI.pop_in(_root.get_child(0) as Control)
@@ -45,6 +49,8 @@ func _rebuild() -> void:
 		frame.set(m, 6)
 	frame.position = Vector2(12, 8)
 	frame.size = Vector2(616, 344)
+	if _in_shop() and Districts.backdrop(run.ante, "shop"):
+		frame.self_modulate.a = 0.8  # que se vea el local de fondo
 	_root.add_child(frame)
 
 	# cabecera
@@ -54,9 +60,9 @@ func _rebuild() -> void:
 	head.add_theme_constant_override("separation", 16)
 	_root.add_child(head)
 	if run.endless:
-		head.add_child(UI.title(tr("TORRE %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
+		head.add_child(UI.title(tr("BARRIO %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
 	else:
-		head.add_child(UI.title("TORRE %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
+		head.add_child(UI.title("BARRIO %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
 		head.add_child(UI.title(tr("MESA %d") % run.board_number(), 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))

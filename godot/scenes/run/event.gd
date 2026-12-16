@@ -8,7 +8,11 @@ var _done := false
 
 func _ready() -> void:
 	run = Session.run
-	add_child(BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1)))
+	var place := Districts.backdrop(run.ante, "event")
+	if place:
+		add_child(PlaceBackdrop.new(place))
+	else:
+		add_child(BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1)))
 	Audio.play_music("hall")
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

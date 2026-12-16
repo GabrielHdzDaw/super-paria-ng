@@ -100,6 +100,14 @@ la run en curso guarda la suya en `RoguelikeRun.style`.
 - GODLIKE (x8) es el tope del combo: al llegar se cobra y empieza otra cadena (salvo con Infinity), así
   que jugar perfecto en tableros grandes siempre llega al mínimo.
 
+## Barrios de Paria (boceto)
+
+- Cada mundo de la run es un barrio de Paria (Puerto, Casco Viejo, Centro, Rascacielos, Feria). Las torres desaparecen de los textos.
+- El Puerto ya tiene mapa ilustrado (`assets/art/districts/puerto_map.png`, 1280x360): se recorre de la estación al faro por el paseo marítimo, cada destino es un sitio con nombre y abajo se ve el rótulo del sitio que miras.
+- La tienda (el bazar) y los eventos (el callejón de las redes) tienen su lugar dibujado de fondo.
+- Datos en `src/engine/districts.gd`; arte con `python3 tools/gen_districts.py`. Los demás barrios usan todavía la torre hasta que tengan mapa.
+- Capturas: `res://tests/district_tour.tscn`.
+
 ## Tutorial del modo Run
 
 - La primera vez que empiezas una run (nunca has jugado ninguna) el juego pregunta si quieres hacer el tutorial. Desde Opciones, **REPETIR TUTORIAL** hace que la siguiente run empiece con él.
