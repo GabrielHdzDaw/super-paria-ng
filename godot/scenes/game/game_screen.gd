@@ -38,8 +38,6 @@ var _tock := false
 var lbl_chips: Label
 var chips_box: HBoxContainer
 var clock: ClockIcon
-var combo_big: Label
-var combo_name: Label
 var combo_list: VBoxContainer
 var jokers_grid: GridContainer
 var stats_label: Label
@@ -62,7 +60,6 @@ var _score_tween: Tween
 ## Partes de la pantalla que señala el tutorial del modo Run.
 var _tut_clock: Control
 var _tut_left: Control
-var _tut_combo: Control
 var _tut_score: Control
 ## Rival de la mesa (modo Run, mesas normales del barrio).
 var _rival_id := ""
@@ -186,6 +183,8 @@ func _build_ui() -> void:
 	chips_box.add_child(lbl_chips)
 
 	# columna izquierda: comodines (Run) o estadísticas
+	if Session.mode == Session.Mode.RUN:
+		_rival_id = Session.run.current_rival()
 	var left := VBoxContainer.new()
 	left.position = Vector2(_side_x.x, 60)
 	left.size = Vector2(140, 260)
@@ -206,9 +205,6 @@ func _build_ui() -> void:
 			jokers_grid.add_child(jv)
 		if Session.run.jokers.is_empty():
 			left.add_child(UI.text("(NINGUNO)", Palette.STONE))
-		_rival_id = Session.run.current_rival()
-		if _rival_id != "":
-			left.add_child(_build_rival_box())
 		var rule := Districts.rule_of(Session.run.ante)
 		var rl := UI.text(tr("REGLA: ") + tr(rule[0]), Palette.CYAN)
 		rl.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -226,20 +222,16 @@ func _build_ui() -> void:
 		lbl_right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		chips_box.get_parent().add_child(lbl_right)
 
-	# columna derecha: combo
+	# columna derecha: el rival (si lo hay) y los combos cobrados. El
+	# multiplicador ya no tiene contador fijo: sale junto al nombre del combo.
 	var right := VBoxContainer.new()
 	right.position = Vector2(_side_x.y, 56)
 	right.size = Vector2(170 - (_side_x.y - 450), 270)
-	right.add_theme_constant_override("separation", 0)
+	right.add_theme_constant_override("separation", 4)
 	add_child(right)
 	Parallax.register(right, 5.0)
-	right.add_child(UI.text("COMBO", Palette.PARCHMENT))
-	combo_big = UI.title("x0", 80, Palette.STONE, 8)
-	right.add_child(combo_big)
-	_tut_combo = combo_big
-	combo_name = UI.title(" ", 8, Palette.CREAM, 3)
-	combo_name.label_settings.font = ComboText.FONT
-	right.add_child(combo_name)
+	if _rival_id != "":
+		right.add_child(_build_rival_box())
 	combo_list = VBoxContainer.new()
 	combo_list.add_theme_constant_override("separation", 2)
 	right.add_child(combo_list)
@@ -639,7 +631,7 @@ func _on_match(d: Dictionary) -> void:
 	if combo >= 4:
 		_hit_stop(0.04 + 0.01 * mini(combo, 8))
 		_punch(board, 0.02 + 0.005 * mini(combo, 8))
-	Tutorial.step("match", _tut_combo)
+	Tutorial.step("match", board)
 	if engine.cards[a].special != "" or engine.cards[b].special != "":
 		Tutorial.step("special", board)
 	var mid := (_card_center(a) + _card_center(b)) / 2
@@ -657,7 +649,7 @@ func _on_match(d: Dictionary) -> void:
 		Audio.play_combo_voice(lvl)
 		# desde SEER el texto sale en el centro del tablero
 		var at := mid if lvl < 7 else board.global_position + board.size / 2
-		ComboText.spawn(fx_layer, lvl, _combo_label(combo) + "!", at)
+		ComboText.spawn(fx_layer, lvl, "%s x%d!" % [_combo_label(combo), combo], at)
 	_update_combo_ui(combo)
 	_refresh_hud()
 
@@ -729,21 +721,20 @@ static func rival_portrait(id: String) -> Texture2D:
 
 func _build_rival_box() -> Control:
 	var rd: Dictionary = Rival.ROSTER[_rival_id]
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 1)
+	box.add_child(UI.text("RIVAL", Palette.PARCHMENT))
 	var pic := TextureRect.new()
 	pic.texture = rival_portrait(_rival_id)
-	pic.custom_minimum_size = Vector2(32, 32)
+	pic.custom_minimum_size = Vector2(48, 48)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	box.add_child(pic)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	box.add_child(v)
-	v.add_child(UI.text("RIVAL", Palette.STONE))
-	v.add_child(UI.text(rd["name"], rd["color"]))
+	box.add_child(UI.title(rd["name"], 20, rd["color"]))
+	box.add_child(UI.text(tr(rd["style"]), Palette.GOLD))
 	lbl_rival = UI.text(tr("PAREJAS SUYAS: %d") % 0, Palette.PARCHMENT)
-	v.add_child(lbl_rival)
+	box.add_child(lbl_rival)
 	InfoPopup.attach(box, func(): return [[rd["name"], rd["color"]], [tr(rd["style"]), Palette.GOLD], [tr(rd["bio"]), Palette.CREAM]])
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	_rival_box = box
@@ -981,23 +972,13 @@ func _refresh_hud() -> void:
 		clock.visible = false
 
 
-func _update_combo_ui(combo: int) -> void:
-	combo_big.text = "x%d" % combo
-	if combo >= 2:
-		var lvl := mini(combo, 8)
-		combo_big.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
-		combo_name.text = _combo_label(combo)
-		combo_name.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
-	else:
-		combo_big.label_settings.font_color = Palette.CREAM
-		combo_name.text = " "
-	UI.bump(combo_big)
+## Sin contador fijo: el multiplicador sale con el nombre del combo.
+func _update_combo_ui(_combo: int) -> void:
+	pass
 
 
 func _reset_combo_ui() -> void:
-	combo_big.text = "x0"
-	combo_big.label_settings.font_color = Palette.STONE
-	combo_name.text = " "
+	pass
 
 
 func _add_banked(d: Dictionary) -> void:
