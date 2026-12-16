@@ -100,6 +100,12 @@ func _rebuild() -> void:
 	foot.add_theme_constant_override("separation", 10)
 	v.add_child(foot)
 	foot.add_child(UI.button("VOLVER", Session.to_menu))
+	var me := Avatar.make(Avatar.current(), "portrait", 0.5)
+	me.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(me)
+	foot.add_child(UI.button("TU PERSONAJE", func():
+		AvatarEditor.back_to = "res://scenes/run/run_setup.tscn"
+		Scenes.go("res://scenes/avatar/avatar_editor.tscn")))
 	var go := UI.button("EMPEZAR RUN", _start)
 	go.custom_minimum_size = Vector2(140, 0)
 	foot.add_child(go)

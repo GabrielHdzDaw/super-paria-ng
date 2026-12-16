@@ -45,6 +45,8 @@ var _sky: Control
 var _zone_name: Label
 var _zone_kind: Label
 var _tut_rule: Control
+## Tu personaje, de pie en el sitio donde estás.
+var _walker: Avatar
 
 
 func _ready() -> void:
@@ -142,6 +144,11 @@ func _build() -> void:
 				state = "skipped"
 			_add_node(_world, run.map[r][c]["kind"], _pos(r, c), state, r, c)
 
+	# tu personaje, en el sitio donde estás
+	_walker = Avatar.make(Avatar.current(), "walker", 2.0)
+	_walker.position = _walker_pos(run.map_row, run.map_col if run.map_row >= 0 else 0)
+	_world.add_child(_walker)
+
 	# franja oscura bajo la cabecera para que se lea sobre el cielo
 	var band := ColorRect.new()
 	band.color = Color(Palette.INK, 0.55)
@@ -177,6 +184,10 @@ func _build() -> void:
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
 	foot.add_child(UI.button("MAZO Y COMODINES", func(): Scenes.go("res://scenes/run/hall.tscn")))
+
+
+func _walker_pos(r: int, c: int) -> Vector2:
+	return _pos(r, c) + Vector2(-12 - NODE / 2, -34)
 
 
 func _pos(r: int, c: int) -> Vector2:
@@ -308,6 +319,13 @@ func _choose(c: int) -> void:
 	_busy = true
 	InfoPopup.hide_for(InfoPopup._target, true)
 	Audio.play_sfx("deal", -4.0)
+	# tu personaje camina hasta allí
+	if _walker:
+		_walker.walking = true
+		var tw := _walker.create_tween()
+		tw.tween_property(_walker, "position", _walker_pos(run.map_row, c), 0.55).set_trans(Tween.TRANS_SINE)
+		await tw.finished
+		_walker.walking = false
 	if run.mystery_result != "":
 		# la interrogación se destapa antes de llevarte a su destino
 		Audio.play_sfx("woah", -6.0)

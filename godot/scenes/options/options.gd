@@ -113,6 +113,9 @@ func _show(i: int) -> void:
 				Session.settings["locale"] = "es" if n == 0 else "en"
 				Session.save_settings()
 				Scenes.go("res://scenes/options/options.tscn"))
+			_body.add_child(UI.button("TU PERSONAJE", func():
+				AvatarEditor.back_to = "res://scenes/options/options.tscn"
+				Scenes.go("res://scenes/avatar/avatar_editor.tscn")))
 			_body.add_child(UI.button("REPETIR TUTORIAL", func():
 				Tutorial.request()
 				Toast.say("EL TUTORIAL SALDRA EN TU PROXIMA RUN")))

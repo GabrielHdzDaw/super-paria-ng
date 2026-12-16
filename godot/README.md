@@ -116,6 +116,11 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 - Datos en `src/engine/districts.gd`; arte con `python3 tools/gen_districts.py` (boceto generado por código).
 - Capturas: `res://tests/districts_all_tour.tscn`.
 
+## Tu personaje
+
+- Editor (`scenes/avatar/avatar_editor.tscn`, desde Preparar run u Opciones): 12 piezas (piel, peinado, color de pelo, ojos, cejas, boca, sombrero y su color, ropa, cuello, complemento y fondo), 6 personajes ya hechos y un botón ALEATORIO que mezcla piezas.
+- `src/ui/avatar.gd` lo dibuja en píxeles como retrato (48x48) o como figurita del mapa (12x20), que camina de sitio en sitio. Sale también en el VS contra los rivales. Se guarda en los ajustes (`avatar`).
+
 ## Tutorial del modo Run
 
 - La primera vez que empiezas una run (nunca has jugado ninguna) el juego pregunta si quieres hacer el tutorial. Desde Opciones, **REPETIR TUTORIAL** hace que la siguiente run empiece con él.

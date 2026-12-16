@@ -1471,3 +1471,21 @@ func test_district_rules() -> void:
 	run.ante = 2
 	check(run.preview_time() < before, "callejones")
 	eq(Districts.rule_of(5)[0], "LA TOMBOLA", "la feria")
+
+
+func test_avatar() -> void:
+	for p in Avatar.PRESETS:
+		var n := Avatar.normalize(p)
+		for k in Avatar.PARTS:
+			check((Avatar.PARTS[k] as Array).has(n[k]), "preset %s: %s válido" % [p["name"], k])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seen := {}
+	for i in 20:
+		var r := Avatar.random_spec(rng)
+		for k in Avatar.PARTS:
+			check((Avatar.PARTS[k] as Array).has(r[k]), "aleatorio válido " + k)
+		seen[str(r)] = true
+	check(seen.size() > 15, "el aleatorio mezcla de verdad")
+	var broken := Avatar.normalize({"hair_style": "mohicano", "skin": 7})
+	eq(broken["hair_style"], Avatar.PRESETS[0]["hair_style"], "piezas que no existen se arreglan")

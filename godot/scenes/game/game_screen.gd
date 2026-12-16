@@ -758,6 +758,9 @@ func _rival_intro() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	panel.add_child(h)
+	var me := Avatar.make(Avatar.current(), "portrait", 4.0 / 3.0)
+	me.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(me)
 	var vs := UI.title("VS", 40, rd["color"], 6)
 	vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(vs)
