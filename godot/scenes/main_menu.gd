@@ -173,8 +173,7 @@ func _show_option(dir: int, animate: bool) -> void:
 
 
 func _refresh_size() -> void:
-	var m := Session.arcade_mult()
-	_size_btn.text = "<  " + tr("MESA %s") % Session.arcade_size() + ("  x%s" % str(m) if m != 1.0 else "") + "  >"
+	_size_btn.text = "<  " + tr("MESA %s") % Session.arcade_size() + "  >"
 
 
 ## Siguiente tamaño de mesa de Arcade (4x4 → 5x4 → 6x4 → 6x5 → 4x4).

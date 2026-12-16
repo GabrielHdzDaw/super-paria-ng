@@ -5,15 +5,9 @@ enum Mode { ARCADE, RUN, ZEN, VERSUS }
 
 const SETTINGS_PATH := "user://settings.cfg"
 const ARCADE_TIME := 90.0
-## Tamaños de mesa de Arcade (columnas x filas): tiempo inicial y multiplicador
-## de la puntuación final. Con el multiplicador todos los tamaños comparten
-## récord y ranking.
-const ARCADE_SIZES := {
-	"4x4": {"time": 90.0, "mult": 1.0},
-	"5x4": {"time": 110.0, "mult": 1.25},
-	"6x4": {"time": 130.0, "mult": 1.5},
-	"6x5": {"time": 160.0, "mult": 2.0},
-}
+## Tamaños de mesa de Arcade (columnas x filas) y su tiempo inicial. Cada tamaño
+## tiene su récord local; el ranking online es del 4x4.
+const ARCADE_SIZES := {"4x4": 90.0, "5x4": 110.0, "6x4": 130.0, "6x5": 160.0}
 ## Página de la tienda (se cambia por la del juego cuando Steam asigne el app id).
 const STEAM_URL := "https://store.steampowered.com/"
 const DEMO_ANTES := 2
@@ -44,7 +38,7 @@ var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "vo
 ## Escalado por defecto en móvil la primera vez ("hd" o "fill").
 const MOBILE_SCALING := "fill"
 ## Récords locales (el ranking online llegará después).
-var records := {"arcade": 0, "run": 0, "run_boards": 0}
+var records := {"arcade": 0, "run": 0, "run_boards": 0, "arcade_5x4": 0, "arcade_6x4": 0, "arcade_6x5": 0}
 
 
 func _ready() -> void:
@@ -90,11 +84,12 @@ func arcade_dims() -> Vector2i:
 
 
 func arcade_time() -> float:
-	return ARCADE_SIZES[arcade_size()]["time"]
+	return ARCADE_SIZES[arcade_size()]
 
 
-func arcade_mult() -> float:
-	return ARCADE_SIZES[arcade_size()]["mult"]
+## Clave del récord local de un tamaño de Arcade ("arcade" es el 4x4).
+static func arcade_key(size: String) -> String:
+	return "arcade" if size == "4x4" else "arcade_" + size
 
 
 func start_arcade() -> void:
@@ -266,11 +261,15 @@ func show_summary(data: Dictionary) -> void:
 		return
 	result = data
 	var kind: String = data.get("kind", "")
-	if kind in ["arcade", "run"]:
+	var size: String = data.get("size", "4x4")
+	# sin multiplicador, las mesas grandes dan más puntos: el ranking online es
+	# solo del 4x4 y cada tamaño guarda su récord local
+	if kind == "run" or (kind == "arcade" and size == "4x4"):
 		Leaderboard.submit(kind, int(data.get("score", 0)))
-	if kind in ["arcade", "run"] and data.get("score", 0) > records[kind]:
+	var key := arcade_key(size) if kind == "arcade" else kind
+	if kind in ["arcade", "run"] and data.get("score", 0) > records.get(key, 0):
 		data["record"] = true
-		records[kind] = data["score"]
+		records[key] = data["score"]
 		if kind == "run":
 			records["run_boards"] = maxi(records["run_boards"], data.get("boards", 0))
 		save_settings()

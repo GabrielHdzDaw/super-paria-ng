@@ -935,11 +935,10 @@ func _after_board(won: bool) -> void:
 	match Session.mode:
 		Session.Mode.ARCADE:
 			Session.show_summary({
-				"kind": "arcade", "won": won, "size": Session.arcade_size(), "mult": Session.arcade_mult(),
+				"kind": "arcade", "won": won, "size": Session.arcade_size(),
 				"time": int(floor(engine.time_left)) if won else 0,
 				"combos": engine.banked.duplicate(),
-				# el tamaño de mesa multiplica la puntuación final
-				"score": int(round((engine.arcade_score() if won else engine.combo_score()) * Session.arcade_mult())),
+				"score": engine.arcade_score() if won else engine.combo_score(),
 				"pairs": engine.pairs, "accuracy": engine.accuracy(),
 			})
 		Session.Mode.VERSUS:
