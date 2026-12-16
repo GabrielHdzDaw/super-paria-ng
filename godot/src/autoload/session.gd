@@ -13,6 +13,8 @@ const DEMO_ANTES := 2
 var demo := OS.has_feature("demo") or OS.get_environment("SUPERPARIA_DEMO") == "1"
 
 var mode := Mode.ARCADE
+## Modalidad de cartas de lo que se está jugando o enseñando (ver CardStyle).
+var active_style := "classic"
 var run: RoguelikeRun
 ## Resultado de la última partida para la pantalla de resumen.
 var result := {}
@@ -24,7 +26,7 @@ var zen := {}
 ## Móvil o tablet (Android/iOS). SP_MOBILE=1 lo simula en PC para probar.
 static var mobile := OS.has_feature("mobile") or OS.get_environment("SP_MOBILE") == "1"
 
-var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "last_ascension": 0,
+var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "card_style": "classic", "last_ascension": 0,
 	"four_color": false, "parallax": 1.0, "flashes": 1.0,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
@@ -61,6 +63,7 @@ var versus := {}
 
 func start_versus(seed_value: int) -> void:
 	mode = Mode.VERSUS
+	use_chosen_style()
 	versus = {"seed": seed_value, "me": {"pairs": 0, "score": 0, "combo": 0, "done": false},
 		"rival": {"pairs": 0, "score": 0, "combo": 0, "done": false}}
 	result = {}
@@ -69,6 +72,7 @@ func start_versus(seed_value: int) -> void:
 
 func start_arcade() -> void:
 	mode = Mode.ARCADE
+	use_chosen_style()
 	result = {}
 	Scenes.go("res://scenes/game/game_screen.tscn")
 
@@ -88,18 +92,36 @@ func start_autoplay() -> void:
 func start_zen() -> void:
 	autoplay = false
 	mode = Mode.ZEN
+	use_chosen_style()
 	zen = {"boards": 0, "pairs": 0, "attempts": 0, "best_combo": 0, "seed": randi()}
 	Scenes.go("res://scenes/game/game_screen.tscn")
 
 
 ## Pantalla de preparación: mazo (y, más adelante, dificultad).
+## Modalidad elegida en el menú (CLASICA o ILUSTRADA).
+func chosen_style() -> String:
+	var s: String = settings.get("card_style", CardStyle.CLASSIC)
+	return s if s in CardStyle.ALL else CardStyle.CLASSIC
+
+
+func use_chosen_style() -> void:
+	active_style = chosen_style()
+
+
+func set_chosen_style(s: String) -> void:
+	settings["card_style"] = s
+	active_style = s
+	save_settings()
+
+
 func setup_run() -> void:
 	Scenes.go("res://scenes/run/run_setup.tscn")
 
 
 func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
 	mode = Mode.RUN
-	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension, Progress.meta)
+	use_chosen_style()
+	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension, Progress.meta, active_style)
 	if demo:
 		run.max_antes = DEMO_ANTES
 	settings["last_deck"] = deck
@@ -118,7 +140,8 @@ func start_daily() -> void:
 		return
 	mode = Mode.RUN
 	# todo desbloqueado: la diaria tiene que ser igual para todos
-	run = RoguelikeRun.new(d["seed"], null, d["deck"], d["ascension"])
+	use_chosen_style()
+	run = RoguelikeRun.new(d["seed"], null, d["deck"], d["ascension"], {}, active_style)
 	run.daily = d["date"]
 	Progress.set_daily(d["date"], -1)
 	Scenes.go("res://scenes/run/hall.tscn")
@@ -186,6 +209,7 @@ func finish_run(won: bool) -> void:
 ## Vuelve a la run guardada (hall o elección pendiente).
 func continue_run() -> void:
 	mode = Mode.RUN
+	active_style = run.style
 	match run.phase:
 		RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
 			Scenes.go("res://scenes/run/picker.tscn")
@@ -254,6 +278,7 @@ func load_settings() -> void:
 		settings["scaling"] = MOBILE_SCALING
 	if mobile and not cfg.has_section_key("settings", "parallax"):
 		settings["parallax"] = 0.0  # el dedo salta de un sitio a otro
+	active_style = chosen_style()
 	apply_settings()
 
 

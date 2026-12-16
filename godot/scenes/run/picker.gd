@@ -71,7 +71,7 @@ func _build() -> void:
 		col.custom_minimum_size = Vector2(120, 0)
 		col.add_theme_constant_override("separation", 3)
 		var holder := Control.new()
-		holder.custom_minimum_size = JokerView.SIZE * sc
+		holder.custom_minimum_size = JokerView.view_size() * sc
 		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var ed: String = "" if buff else run.offer_editions.get(id, "")
 		var jv := JokerView.make("buff" if buff else "joker", id).set_edition(ed)

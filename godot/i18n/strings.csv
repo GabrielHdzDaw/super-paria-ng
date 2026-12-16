@@ -194,8 +194,6 @@ ESCALADO,ESCALADO,SCALING
 PIXEL PERFECTO,PIXEL PERFECTO,PIXEL PERFECT
 RELLENAR,RELLENAR,STRETCH
 VSYNC,VSYNC,VSYNC
-MOSTRAR FPS,MOSTRAR FPS,SHOW FPS
-RENDIMIENTO (PIXEL),RENDIMIENTO (PIXEL),PERFORMANCE (PIXEL)
 SI,SI,ON
 NO,NO,OFF
 LIMITE DE FPS,LIMITE DE FPS,FPS LIMIT
@@ -555,3 +553,16 @@ Se lleva %s.,Se lleva %s.,They take %s.
 ¡Doble! +%d fichas.,¡Doble! +%d fichas.,Double! +%d chips.
 Pierdes %d fichas.,Pierdes %d fichas.,You lose %d chips.
 %s ahora es %s.,%s ahora es %s.,%s is now %s.
+MOSTRAR FPS,MOSTRAR FPS,SHOW FPS
+RENDIMIENTO (PIXEL),RENDIMIENTO (PIXEL),PERFORMANCE (PIXEL)
+CARTAS: %s,CARTAS: %s,CARDS: %s
+CLASICA,CLASICA,CLASSIC
+ILUSTRADA,ILUSTRADA,ILLUSTRATED
+"ILUSTRADA: cartas cuadradas con dibujos; en Run, boosts en vez de comodines","ILUSTRADA: cartas cuadradas con dibujos; en Run, boosts en vez de comodines","ILLUSTRATED: square picture cards; in Run, boosts instead of jokers"
+Imán,Imán,Magnet
+Estrella,Estrella,Star
+Escudo,Escudo,Shield
+ESCUDO x%d,ESCUDO x%d,SHIELD x%d
+Enseña un momento una pareja tapada,Enseña un momento una pareja tapada,Briefly reveals a hidden pair
++300 puntos por cada pareja del combo actual,+300 puntos por cada pareja del combo actual,+300 points for each pair in the current combo
+El siguiente fallo de la mesa no resta tiempo ni rompe el combo,El siguiente fallo de la mesa no resta tiempo ni rompe el combo,The next miss on this board costs no time and keeps the combo

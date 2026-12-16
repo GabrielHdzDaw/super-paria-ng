@@ -163,7 +163,16 @@ const SPECIAL_CARDS := {
 	"steel": {"name": "Steel", "desc": "Su pareja suma +1 extra al combo", "price": 5, "weight": 2},
 	"lucky": {"name": "Lucky", "desc": "1 de cada 3 veces: +5 fichas", "price": 4, "weight": 2},
 	"frozen": {"name": "Frozen", "desc": "Congela el reloj 5 s", "price": 5, "weight": 2},
+	# solo en la modalidad ILUSTRADA (cartas cuadradas)
+	"magnet": {"name": "Imán", "desc": "Enseña un momento una pareja tapada", "price": 4, "weight": 3, "style": "square"},
+	"star": {"name": "Estrella", "desc": "+300 puntos por cada pareja del combo actual", "price": 4, "weight": 3, "style": "square"},
+	"shield": {"name": "Escudo", "desc": "El siguiente fallo de la mesa no resta tiempo ni rompe el combo", "price": 5, "weight": 2, "style": "square"},
 }
+
+
+## Las cartas con "style" solo salen en esa modalidad; el resto, en todas.
+static func special_in_style(id: String, style: String) -> bool:
+	return SPECIAL_CARDS.get(id, {}).get("style", style) == style
 
 ## Qué desbloquea cada logro. `stat` y `goal` se comprueban en Progress.
 const UNLOCKS := {
@@ -361,6 +370,8 @@ static func boss_rules(id: String) -> Dictionary:
 ## Run. `times` = 2 con el comodín legendario The Twins.
 class SpecialCards extends GameModifier:
 	var times := 1
+	## Fallos que aún perdona la carta Escudo en esta mesa.
+	var shields := 0
 
 	func _init(p_times := 1) -> void:
 		times = p_times
@@ -394,6 +405,18 @@ class SpecialCards extends GameModifier:
 					e.award_chips(5, "Lucky")
 			"frozen":
 				e.freeze(5, "Frozen")
+			"star":
+				e.add_score(300 * e.combo, "Star")
+			"shield":
+				shields += 1
+				e.protect_charge(shields, "Shield")
+			"magnet":
+				var hidden := e.hidden_indices()
+				for i in hidden:
+					for j in hidden:
+						if j > i and e.is_pair(e.cards[i], e.cards[j]):
+							e.peek([i, j] as Array[int], "Magnet")
+							return
 			"bomb":
 				var hidden := e.hidden_indices()
 				var show: Array[int] = []
@@ -407,10 +430,16 @@ class SpecialCards extends GameModifier:
 			or (e.second >= 0 and e.cards[e.second].edition == "ghost")
 
 	func protect_combo(e: GameEngine) -> bool:
-		return _ghost_miss(e) and e.combo >= 1
+		return (_ghost_miss(e) or shields > 0) and e.combo >= 1
 
 	func miss_cost_factor(e: GameEngine) -> float:
-		return 0.0 if _ghost_miss(e) else 1.0
+		return 0.0 if _ghost_miss(e) or shields > 0 else 1.0
+
+	func on_miss(e: GameEngine) -> void:
+		# el Escudo se gasta en el fallo, aunque la Fantasma ya lo cubriera
+		if shields > 0 and not _ghost_miss(e):
+			shields -= 1
+			e.protect_charge(shields, "Shield")
 
 
 static func is_locked_by_default(id: String) -> bool:

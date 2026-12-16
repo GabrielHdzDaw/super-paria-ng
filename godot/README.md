@@ -69,6 +69,25 @@ SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path godot \
 
 El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la misma partida.
 
+## Modalidad ILUSTRADA (cartas cuadradas)
+
+En el menú principal, debajo de RUN, ARCADE, ZEN y VERSUS, el botón **CARTAS: CLASICA / ILUSTRADA**
+elige la modalidad (se guarda en `settings.cfg`; la run en curso guarda la suya en `RoguelikeRun.style`).
+
+- **Cartas cuadradas de 44 x 44 con dibujos**: cada valor es un dibujo (A estrella, 2 cerezas, 3 seta,
+  4 llave, 5 pez, 6 luna, 7 herradura, 8 ojo, 9 gema, 10 calavera, J gato, Q fantasma, K corona) y cada
+  palo una familia de color (♥ rojo, ♦ naranja, ♠ azul, ♣ verde azulado). Los palos siguen siendo los
+  mismos, así que todas las reglas, jefes y textos valen igual. Al ser cuadradas, el 6x5 de la torre 5
+  cabe sin encoger.
+- **Boosts en vez de comodines** (modo Run): mismos efectos, pero son fichas octogonales con el icono
+  (el color del anillo marca la rareza), no cartas. Ocupan menos y dejan más sitio a la mesa.
+- **Cartas de efecto**: las de siempre más tres solo de esta modalidad: **Imán** (enseña una pareja
+  tapada), **Estrella** (+300 puntos por pareja del combo) y **Escudo** (el siguiente fallo de la mesa
+  no cuesta tiempo ni rompe el combo). Las ediciones (Holo, Fantasma, Marcada) valen para cartas
+  normales y de efecto.
+- Arte: `python3 godot/tools/gen_square_cards.py` (escribe `assets/art/square/`). Hoja de contacto en
+  `docs/img/cartas_ilustradas.png`. Capturas: `res://tests/square_tour.tscn`.
+
 ## Modo Run (v0.4)
 
 - **Comodines con etiqueta** (Tiempo, Oro, Combo, Vista, Guardia): con 3 de la misma se activa su bonus de set. Tres **legendarios** (The Twins, Infinity, Photographic Memory), como mucho uno por run.

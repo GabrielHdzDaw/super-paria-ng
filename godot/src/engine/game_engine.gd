@@ -417,6 +417,11 @@ func neighbors(i: int) -> Array[int]:
 	return out
 
 
+## Escudos que quedan (carta Escudo). Solo avisa al host.
+func protect_charge(left: int, source := "") -> void:
+	_emit("shield", {"left": left, "source": source})
+
+
 ## Congela el reloj unos segundos (carta Frozen).
 func freeze(seconds: int, source := "") -> void:
 	freeze_ticks += seconds

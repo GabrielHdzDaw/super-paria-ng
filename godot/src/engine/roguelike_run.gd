@@ -126,10 +126,14 @@ var unlocked: Array = []
 
 ## Niveles de las mejoras permanentes (almas) con las que empezó esta run.
 var meta := {}
+## Modalidad de cartas (CardStyle): en "square" los comodines se ven como
+## boosts y la tienda ofrece también las cartas de efecto ilustradas.
+var style := "classic"
 
 
-func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_ascension := 0, p_meta := {}) -> void:
+func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_ascension := 0, p_meta := {}, p_style := "classic") -> void:
 	meta = p_meta.duplicate()
+	style = p_style if p_style in CardStyle.ALL else CardStyle.CLASSIC
 	seed_value = p_seed if p_seed >= 0 else randi()
 	ascension = clampi(p_ascension, 0, MAX_ASCENSION)
 	unlocked = Catalog.UNLOCKS.keys() if p_unlocked == null else p_unlocked
@@ -1016,7 +1020,7 @@ func _joker_edition_roll(id: String) -> String:
 func _special_pool() -> Array:
 	var specials: Array = []
 	for k in Catalog.SPECIAL_CARDS.keys():
-		if is_available(k):
+		if is_available(k) and Catalog.special_in_style(k, style):
 			specials.append(k)
 	specials.sort()
 	return specials
@@ -1131,7 +1135,7 @@ func _log(a: Array) -> void:
 ## Cabecera para repetir la run: todo lo que fija su estado inicial.
 func header() -> Dictionary:
 	return {"seed": seed_value, "unlocked": unlocked.duplicate(), "deck": deck_id, "ascension": ascension,
-		"max_antes": max_antes, "daily": daily, "meta": meta.duplicate()}
+		"max_antes": max_antes, "daily": daily, "meta": meta.duplicate(), "style": style}
 
 
 func sell_price(id: String) -> int:

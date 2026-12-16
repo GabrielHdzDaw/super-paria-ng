@@ -21,12 +21,15 @@ var _index := 0
 var _card: MenuCard
 var _dots: HBoxContainer
 var _continue: Button
+## Modalidad de cartas: CLASICA o ILUSTRADA (cuadradas, con boosts en Run).
+var _style_btn: Button
 var _busy := false
 var _t := 0.0
 var _floaters: Array[CardView] = []
 
 
 func _ready() -> void:
+	Session.use_chosen_style()
 	Audio.play_music("menu")
 	_bg = MistBackground.new()
 	add_child(_bg)
@@ -65,6 +68,12 @@ func _ready() -> void:
 	_continue.size = Vector2(120, 0)
 	_continue.add_to_group("gamepad_first")
 	_ui.add_child(_continue)
+	_style_btn = UI.button("", _toggle_style)
+	_style_btn.position = Vector2(320 - 90, 318)
+	_style_btn.size = Vector2(180, 0)
+	_style_btn.tooltip_text = tr("ILUSTRADA: cartas cuadradas con dibujos; en Run, boosts en vez de comodines")
+	_ui.add_child(_style_btn)
+	_refresh_style()
 
 	# esquinas: opciones y salir
 	var gear := IconButton.new("gear")
@@ -151,7 +160,27 @@ func _show_option(dir: int, animate: bool) -> void:
 	elif old:
 		old.queue_free()
 	_continue.visible = kind == "run" and Session.has_run()
+	_style_btn.visible = kind in ["run", "arcade", "zen", "versus"]
 	_refresh_dots()
+
+
+func _refresh_style() -> void:
+	var sq := Session.chosen_style() == CardStyle.SQUARE
+	_style_btn.text = "<  " + tr("CARTAS: %s") % tr(CardStyle.NAMES[Session.chosen_style()]) + "  >"
+	_style_btn.modulate = Color(Palette.MINT) if sq else Color.WHITE
+
+
+## Cambia de modalidad: las cartas del menú pasan a la nueva enseguida.
+func _toggle_style() -> void:
+	var next := CardStyle.CLASSIC if Session.chosen_style() == CardStyle.SQUARE else CardStyle.SQUARE
+	Session.set_chosen_style(next)
+	_refresh_style()
+	_drag = null
+	for c in _floaters:
+		c.queue_free()
+	_floaters.clear()
+	_spawn_floaters()
+	_show_option(0, false)
 
 
 func _refresh_dots() -> void:
@@ -256,7 +285,7 @@ func _spawn_pair(animate: bool) -> void:
 func _card_at(p: Vector2) -> CardView:
 	for i in range(_floaters.size() - 1, -1, -1):
 		var c := _floaters[i]
-		if Rect2(c.position, CardView.SIZE).grow(4).has_point(p):
+		if Rect2(c.position, CardView.view_size()).grow(4).has_point(p):
 			return c
 	return null
 
@@ -299,14 +328,14 @@ func _drop() -> void:
 	_drag = null
 	c.z_index = 0
 	c.scale = Vector2.ONE
-	var center := c.position + CardView.SIZE / 2
+	var center := c.position + CardView.view_size() / 2
 	# deja la carta donde la sueltas (dentro de la pantalla)
-	var pos := c.position.clamp(Vector2(4, 4), Vector2(640, 360) - CardView.SIZE - Vector2(4, 4))
+	var pos := c.position.clamp(Vector2(4, 4), Vector2(640, 360) - CardView.view_size() - Vector2(4, 4))
 	c.set_meta("base", pos)
 	c.set_meta("rest", clampf(c.rotation, -0.3, 0.3))
 	var target: CardView = null
 	for o in _floaters:
-		if o != c and (o.position + CardView.SIZE / 2).distance_to(center) < 34.0:
+		if o != c and (o.position + CardView.view_size() / 2).distance_to(center) < 34.0:
 			target = o
 			break
 	if target == null:
@@ -327,7 +356,7 @@ func _drop() -> void:
 func _match(a: CardView, b: CardView) -> void:
 	_combo = _combo + 1 if _combo_left > 0.0 else 1
 	_combo_left = COMBO_WINDOW
-	var mid := (a.position + b.position) / 2 + CardView.SIZE / 2
+	var mid := (a.position + b.position) / 2 + CardView.view_size() / 2
 	_floaters.erase(a)
 	_floaters.erase(b)
 	a.matched = true
@@ -343,7 +372,7 @@ func _match(a: CardView, b: CardView) -> void:
 	for c: CardView in [a, b]:
 		c.z_index = 40
 		var tw := c.create_tween().set_parallel()
-		tw.tween_property(c, "position", mid - CardView.SIZE / 2, 0.18).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(c, "position", mid - CardView.view_size() / 2, 0.18).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(c, "scale", Vector2(1.3, 1.3), 0.18)
 		tw.chain().tween_property(c, "scale", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tw.chain().tween_callback(c.queue_free)

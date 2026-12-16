@@ -1064,3 +1064,66 @@ func test_joker_editions() -> void:
 	# vender borra la edición
 	run.sell_joker("hourglass")
 	check(not run.joker_editions.has("hourglass"), "vender un comodín borra su edición")
+
+
+# --- Modalidad ILUSTRADA ----------------------------------------------------
+
+func test_square_special_pool() -> void:
+	var classic := RoguelikeRun.new(5)
+	var square := RoguelikeRun.new(5, null, "classic", 0, {}, "square")
+	eq(square.style, "square", "la run guarda la modalidad")
+	eq(square.header()["style"], "square", "la cabecera lleva la modalidad")
+	for k in ["magnet", "star", "shield"]:
+		check(not classic._special_pool().has(k), "%s no sale en la clásica" % k)
+		check(square._special_pool().has(k), "%s sale en la ilustrada" % k)
+	check(square._special_pool().has("gold"), "las de siempre también salen en la ilustrada")
+	eq(RoguelikeRun.new(5, null, "classic", 0, {}, "???").style, "classic", "modalidad desconocida = clásica")
+
+
+func test_shield_card() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("H", v, "shield" if v == "A" else ""))
+	var e := GameEngine.new({"seed": 4, "deck": deck, "time": 20, "miss_cost": 2, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	var a := e.cards.find(deck[0])
+	e.flip(a)
+	e.flip(partner(e, a))
+	eq(e.combo, 1, "pareja del Escudo")
+	play_miss(e)
+	eq(e.time_left, 20.0, "el Escudo para el primer fallo")
+	eq(e.combo, 1, "y no rompe el combo")
+	play_miss(e)
+	eq(e.time_left, 18.0, "el segundo fallo ya cuesta")
+	eq(e.combo, 0, "y rompe el combo")
+
+
+func test_star_and_magnet_cards() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("D", v, "star" if v == "3" else ("magnet" if v == "4" else "")))
+	var e := GameEngine.new({"seed": 6, "deck": deck, "time": 60, "modifiers": [Catalog.SpecialCards.new()]})
+	var peeks: Array = []
+	e.event.connect(func(t: String, d: Dictionary):
+		if t == "peek" and d["source"] == "Magnet":
+			peeks.append(d["indices"]))
+	e.start()
+	play_pair(e)
+	play_pair(e)
+	var m := e.cards.find(deck[3])
+	e.flip(m)
+	e.flip(partner(e, m))
+	eq(peeks.size(), 1, "el Imán enseña algo")
+	if peeks.size() == 1:
+		var p: Array = peeks[0]
+		check(e.is_pair(e.cards[p[0]], e.cards[p[1]]), "lo que enseña es una pareja")
+		check(not e.matched[p[0]] and not e.matched[p[1]], "y está tapada")
+	var s := e.cards.find(deck[2])
+	if not e.matched[s]:
+		var before := e.bonus_score
+		var combo_after := e.combo + 1
+		e.flip(s)
+		e.flip(partner(e, s))
+		eq(e.bonus_score - before, 300 * combo_after, "Estrella: +300 por pareja del combo")
+	else:
+		check(e.bonus_score > 0 and e.bonus_score % 300 == 0, "Estrella ya jugada")

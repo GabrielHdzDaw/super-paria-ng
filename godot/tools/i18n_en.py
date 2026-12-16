@@ -131,6 +131,14 @@ EN = {
 "+5 s.": "+5 s.", "+6 s.": "+6 s.", "Se va silbando con tus 5 fichas.": "They walk off whistling with your 5 chips.",
 "No tienes comodines. Se va con las manos vacías.": "You have no jokers. They leave empty-handed.", "Se lleva %s.": "They take %s.", "+2 fichas.": "+2 chips.",
 "¡Doble! +%d fichas.": "Double! +%d chips.", "Pierdes %d fichas.": "You lose %d chips.", "%s ahora es %s.": "%s is now %s.",
+"MOSTRAR FPS": "SHOW FPS", "RENDIMIENTO (PIXEL)": "PERFORMANCE (PIXEL)",
+# --- modalidad ILUSTRADA (cartas cuadradas y boosts)
+"CARTAS: %s": "CARDS: %s", "CLASICA": "CLASSIC", "ILUSTRADA": "ILLUSTRATED",
+"ILUSTRADA: cartas cuadradas con dibujos; en Run, boosts en vez de comodines": "ILLUSTRATED: square picture cards; in Run, boosts instead of jokers",
+"Imán": "Magnet", "Estrella": "Star", "Escudo": "Shield", "ESCUDO x%d": "SHIELD x%d",
+"Enseña un momento una pareja tapada": "Briefly reveals a hidden pair",
+"+300 puntos por cada pareja del combo actual": "+300 points for each pair in the current combo",
+"El siguiente fallo de la mesa no resta tiempo ni rompe el combo": "The next miss on this board costs no time and keeps the combo",
 }
 
 if __name__ == "__main__":

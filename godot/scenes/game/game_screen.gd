@@ -2,9 +2,14 @@ extends Control
 ## Pantalla de partida para los tres modos. Traduce clics y segundos en
 ## llamadas al motor y reacciona a sus eventos con sonido y animaciones.
 
-const CARD := Vector2(48, 64)
-const GAP := Vector2(6, 5)
-const BOARD_POS := Vector2(215, 56)
+## Tamaño de carta y huecos; en la modalidad ILUSTRADA las cartas son
+## cuadradas y la mesa tiene más sitio (los boosts ocupan menos que los comodines).
+var CARD := Vector2(48, 64)
+var GAP := Vector2(6, 5)
+var BOARD_POS := Vector2(215, 56)
+var _square := false
+## Columnas de los paneles laterales: x de la izquierda, x de la derecha.
+var _side_x := Vector2(40, 450)
 ## Versus: dos mesas a tamaño normal, P1 (quien crea la partida) a la izquierda.
 const VS_POS := [Vector2(90, 56), Vector2(340, 56)]
 const DEAL_DELAY := 0.08
@@ -43,7 +48,7 @@ var lbl_right: Label
 var _board_pos := BOARD_POS
 var _frame: NinePatchRect
 ## Espacio para el tablero entre los paneles laterales; si es más grande, se encoge.
-const BOARD_MAX := Vector2(226, 276)
+var BOARD_MAX := Vector2(226, 276)
 var rival_views: Array[CardView] = []
 var flash: ColorRect
 var pause_layer: CanvasLayer
@@ -67,6 +72,14 @@ const TUTORIAL := {
 
 
 func _ready() -> void:
+	_square = CardStyle.square()
+	if _square:
+		CARD = CardView.SQUARE_SIZE
+		GAP = Vector2(4, 4)
+		BOARD_MAX = Vector2(296, 284)
+		# centro de la mesa en (320, 196), como en la clásica
+		BOARD_POS = Vector2(320, 196) - (CARD * 4 + GAP * 3) / 2
+		_side_x = Vector2(14, 482)
 	_build_ui()
 	tick_timer.wait_time = 1.0
 	tick_timer.timeout.connect(_on_tick)
@@ -176,16 +189,16 @@ func _build_ui() -> void:
 
 	# columna izquierda: comodines (Run) o estadísticas
 	var left := VBoxContainer.new()
-	left.position = Vector2(40, 60)
+	left.position = Vector2(_side_x.x, 60)
 	left.size = Vector2(140, 260)
 	left.add_theme_constant_override("separation", 6)
 	add_child(left)
 	Parallax.register(left, 5.0)
 	if Session.mode == Session.Mode.RUN:
-		left.add_child(UI.text("COMODINES", Palette.PARCHMENT))
+		left.add_child(UI.text(CardStyle.words(tr("COMODINES")), Palette.PARCHMENT))
 		jokers_grid = GridContainer.new()
-		jokers_grid.columns = 2
-		jokers_grid.add_theme_constant_override("h_separation", 10)
+		jokers_grid.columns = 3 if _square else 2
+		jokers_grid.add_theme_constant_override("h_separation", 4 if _square else 10)
 		jokers_grid.add_theme_constant_override("v_separation", 6)
 		left.add_child(jokers_grid)
 		for j in Session.run.jokers:
@@ -208,8 +221,8 @@ func _build_ui() -> void:
 
 	# columna derecha: combo
 	var right := VBoxContainer.new()
-	right.position = Vector2(450, 56)
-	right.size = Vector2(170, 270)
+	right.position = Vector2(_side_x.y, 56)
+	right.size = Vector2(170 - (_side_x.y - 450), 270)
 	right.add_theme_constant_override("separation", 0)
 	add_child(right)
 	Parallax.register(right, 5.0)
@@ -226,7 +239,7 @@ func _build_ui() -> void:
 
 	# puntuación que crece al cerrar combos
 	var score_box := VBoxContainer.new()
-	score_box.position = Vector2(450, 284)
+	score_box.position = Vector2(_side_x.y, 284)
 	score_box.add_theme_constant_override("separation", 0)
 	add_child(score_box)
 	Parallax.register(score_box, 5.0)
@@ -566,6 +579,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 			UI.float_text(fx_layer, tr("CONGELADO %ds") % d["seconds"], Vector2(330, 40), Palette.SKY)
 			lbl_time.label_settings.font_color = Palette.SKY
 			Audio.play_sfx("woosh", -4.0, 1.5)
+		"shield":
+			UI.float_text(fx_layer, tr("ESCUDO x%d") % d["left"], Vector2(535, 135), Palette.CYAN)
 		"combo_boost":
 			_update_combo_ui(d["combo"])
 			Progress.record_max("max_combo", d["combo"])

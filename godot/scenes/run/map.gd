@@ -256,7 +256,7 @@ func _show_reveal() -> void:
 	v.add_child(holder)
 	var cv := CardView.from_data(run.reveal["card"], true)
 	cv.scale = Vector2(2, 2)
-	cv.position = CardView.SIZE / 2.0  # escala sobre el centro
+	cv.position = cv.card_size() / 2.0  # escala sobre el centro
 	cv.interactive = false
 	holder.add_child(cv)
 	InfoPopup.attach(cv, InfoPopup.deck_card_info.bind(run.reveal["card"]))
