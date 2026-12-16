@@ -12,7 +12,7 @@ const DEMO_PATH := "user://progress_demo.cfg"
 var stats := {
 	"max_combo": 0, "board_score": 0, "combos_closed": 0, "flawless_boards": 0, "runs_won": 0, "runs_lost": 0,
 	"bosses_beaten": 0, "jokers_sold": 0, "specials_bought": 0, "gold_matched": 0, "chips_total": 0, "events_seen": 0,
-	"ascension": 0, "endless_best_ante": 0, "tutorial_done": 0,
+	"ascension": 0, "endless_best_ante": 0, "tutorial_done": 0, "tutorial_asked": 0, "tutorial_pending": 0,
 	"ascension_won": 0, "perfect_runs": 0, "dailies_played": 0,
 	"souls": 0, "souls_total": 0, "max_tower": 0,
 }

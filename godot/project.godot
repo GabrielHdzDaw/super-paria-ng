@@ -31,6 +31,7 @@ PostFx="*res://src/ui/post_fx.gd"
 InfoPopup="*res://src/ui/info_popup.gd"
 Cursor="*res://src/ui/cursor.gd"
 Net="*res://src/autoload/net.gd"
+Tutorial="*res://src/ui/tutorial.gd"
 
 [display]
 

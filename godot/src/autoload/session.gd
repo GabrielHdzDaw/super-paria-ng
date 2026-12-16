@@ -140,8 +140,12 @@ func setup_run() -> void:
 	Scenes.go("res://scenes/run/run_setup.tscn")
 
 
-func start_run(seed_value := -1, deck := "classic", ascension := 0) -> void:
+func start_run(seed_value := -1, deck := "classic", ascension := 0, tutorial := false) -> void:
 	mode = Mode.RUN
+	if tutorial:
+		Tutorial.begin()
+	else:
+		Tutorial.stop()
 	use_chosen_style()
 	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension, Progress.meta, active_style)
 	if demo:
@@ -161,6 +165,7 @@ func start_daily() -> void:
 	if Progress.daily_played(d["date"]):
 		return
 	mode = Mode.RUN
+	Tutorial.stop()
 	# todo desbloqueado: la diaria tiene que ser igual para todos
 	use_chosen_style()
 	run = RoguelikeRun.new(d["seed"], null, d["deck"], d["ascension"], {}, active_style)
@@ -188,6 +193,8 @@ static func daily_setup(date: String) -> Dictionary:
 ## diaria y resumen.
 func finish_run(won: bool) -> void:
 	var r := run
+	if Tutorial.active:
+		Tutorial.finish()
 	if won:
 		Progress.add("runs_won")
 		if r.daily == "":

@@ -9,6 +9,10 @@ var tab := "shop"
 var _burn_target: CardData
 var _content: Control
 var _root: Control
+## Partes de la tienda que señala el tutorial.
+var _tut_shop: Control
+var _tut_cards: Control
+var _tut_foot: Control
 
 
 func _ready() -> void:
@@ -21,6 +25,10 @@ func _ready() -> void:
 	Audio.play_music("hall")
 	_rebuild()
 	UI.pop_in(_root.get_child(0) as Control)
+	if _in_shop() and tab == "shop":
+		Tutorial.step_later("shop", _tut_shop)
+		Tutorial.step_later("shop_cards", _tut_cards)
+		Tutorial.step_later("shop_tools", _tut_foot)
 
 
 func _rebuild() -> void:
@@ -108,6 +116,7 @@ func _rebuild() -> void:
 	foot.size = Vector2(584, 24)
 	foot.add_theme_constant_override("separation", 6)
 	_root.add_child(foot)
+	_tut_foot = foot
 	foot.add_child(UI.button("MENU", Session.to_menu))
 	if _in_shop():
 		var time_btn := _price_button("+10 S", run.time_price(), func(): _buy(run.buy_time()))
@@ -178,6 +187,7 @@ func _build_shop() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	_content.add_child(row)
+	_tut_shop = row
 	var i := 0
 	for item in run.shop_jokers:
 		var col := _shop_column()
@@ -190,6 +200,10 @@ func _build_shop() -> void:
 		i += 1
 	var sep := VSeparator.new()
 	row.add_child(sep)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 5)
+	row.add_child(cards)
+	_tut_cards = cards
 	i = 0
 	for item in run.shop_cards:
 		var col := _shop_column()
@@ -203,7 +217,7 @@ func _build_shop() -> void:
 		InfoPopup.attach(cv, InfoPopup.shop_card_info.bind(item))
 		col.add_child(cv)
 		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
-		row.add_child(col)
+		cards.add_child(col)
 		i += 1
 	if run.discount() > 0:
 		var d := UI.text(tr("DESCUENTO -%d%%") % int(run.discount() * 100), Palette.MINT)

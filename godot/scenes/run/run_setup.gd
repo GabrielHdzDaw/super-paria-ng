@@ -100,9 +100,20 @@ func _rebuild() -> void:
 	foot.add_theme_constant_override("separation", 10)
 	v.add_child(foot)
 	foot.add_child(UI.button("VOLVER", Session.to_menu))
-	var go := UI.button("EMPEZAR RUN", func(): Session.start_run(-1, deck, ascension))
+	var go := UI.button("EMPEZAR RUN", _start)
 	go.custom_minimum_size = Vector2(140, 0)
 	foot.add_child(go)
+
+
+## La primera vez se pregunta si quiere tutorial; desde Opciones se puede
+## pedir para la siguiente run.
+func _start() -> void:
+	if Tutorial.pending():
+		Session.start_run(-1, deck, ascension, true)
+	elif Tutorial.should_ask():
+		Tutorial.ask(func(yes: bool): Session.start_run(-1, deck, ascension, yes))
+	else:
+		Session.start_run(-1, deck, ascension)
 
 
 func _unlock_text(id: String) -> String:

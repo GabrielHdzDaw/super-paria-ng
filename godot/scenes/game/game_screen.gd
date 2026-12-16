@@ -59,18 +59,11 @@ var lbl_score: Label
 var lbl_goal: Label
 var _shown_score := 0
 var _score_tween: Tween
-## Tutorial de la primera run: pasos ya enseñados y la burbuja actual.
-var _tutorial := false
-var _tut_seen := {}
-var _tut_bubble: PanelContainer
-
-const TUTORIAL := {
-	"start": "LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.",
-	"match": "PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.",
-	"miss": "FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.",
-	"combo": "COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS FICHAS.",
-	"win": "MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.",
-}
+## Partes de la pantalla que señala el tutorial del modo Run.
+var _tut_clock: Control
+var _tut_left: Control
+var _tut_combo: Control
+var _tut_score: Control
 
 
 func _ready() -> void:
@@ -102,8 +95,6 @@ func _ready() -> void:
 			Audio.play_music("boss" if run.is_boss_next() else "run")
 			preview_time = run.preview_time()
 			miss_show = run.miss_show_time()
-	_tutorial = Session.mode == Session.Mode.RUN and Progress.stats.get("tutorial_done", 0) == 0 \
-		and Session.run.board_number() == 1
 	_new_board()
 
 
@@ -169,6 +160,7 @@ func _build_ui() -> void:
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_theme_constant_override("separation", 6)
 	hud.add_child(center)
+	_tut_clock = center
 	clock = ClockIcon.new(2)
 	clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	center.add_child(clock)
@@ -195,6 +187,7 @@ func _build_ui() -> void:
 	left.size = Vector2(140, 260)
 	left.add_theme_constant_override("separation", 6)
 	add_child(left)
+	_tut_left = left
 	Parallax.register(left, 5.0)
 	if Session.mode == Session.Mode.RUN:
 		left.add_child(UI.text(CardStyle.words(tr("COMODINES")), Palette.PARCHMENT))
@@ -231,6 +224,7 @@ func _build_ui() -> void:
 	right.add_child(UI.text("COMBO", Palette.PARCHMENT))
 	combo_big = UI.title("x0", 80, Palette.STONE, 8)
 	right.add_child(combo_big)
+	_tut_combo = combo_big
 	combo_name = UI.title(" ", 8, Palette.CREAM, 3)
 	combo_name.label_settings.font = ComboText.FONT
 	right.add_child(combo_name)
@@ -244,6 +238,7 @@ func _build_ui() -> void:
 	score_box.position = Vector2(_side_x.y, 284)
 	score_box.add_theme_constant_override("separation", 0)
 	add_child(score_box)
+	_tut_score = score_box
 	Parallax.register(score_box, 5.0)
 	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
 	lbl_score = UI.title("0", 20, Palette.CREAM)
@@ -408,6 +403,7 @@ func _deal() -> void:
 		await _boss_intro()
 	elif Session.mode == Session.Mode.RUN and Session.run.is_elite_next():
 		await _boss_intro(true)
+	await _tutorial_intro()
 	for i in views.size():
 		var v := views[i]
 		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -428,7 +424,6 @@ func _deal() -> void:
 	clock.running = engine.timed
 	tick_timer.start()
 	_refresh_hud()
-	_tut("start")
 	if Session.autoplay:
 		_autoplay()
 
@@ -537,7 +532,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 				Net.send({"t": "match", "a": d["a"], "b": d["b"]})
 			_on_match(d)
 		"miss":
-			_tut("miss")
+			Tutorial.step("miss", board)
 			Platform.buzz(40 if d["broken"] >= 4 else 20)
 			if d["broken"] >= 4:
 				# romper una racha larga duele: sacudida fuerte y destello rojo
@@ -562,6 +557,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 			UI.float_text(fx_layer, "+%d %s" % [d["score"], tr(d["source"]).to_upper()], Vector2(535, 170), Palette.ORCHID)
 		"combo_banked":
 			_add_banked(d)
+			if d.get("score", 0) > 0:
+				Tutorial.step("combo", _tut_score)
 			Progress.add("combos_closed")
 			_update_score()
 		"combo_capped":
@@ -623,7 +620,9 @@ func _on_match(d: Dictionary) -> void:
 	if combo >= 4:
 		_hit_stop(0.04 + 0.01 * mini(combo, 8))
 		_punch(board, 0.02 + 0.005 * mini(combo, 8))
-	_tut("combo" if combo >= 2 else "match")
+	Tutorial.step("match", _tut_combo)
+	if engine.cards[a].special != "" or engine.cards[b].special != "":
+		Tutorial.step("special", board)
 	var mid := (_card_center(a) + _card_center(b)) / 2
 	UI.burst(fx_layer, _card_center(a))
 	UI.burst(fx_layer, _card_center(b))
@@ -698,29 +697,27 @@ func _update_score() -> void:
 	_score_tween.tween_callback(func(): lbl_score.label_settings.font_color = Palette.CREAM)
 
 
-# --- Tutorial ------------------------------------------------------------------
+# --- Tutorial -----------------------------------------------------------------
 
-func _tut(step: String) -> void:
-	if not _tutorial or _tut_seen.has(step):
+## Antes de repartir: en la primera mesa del tutorial se explica la pantalla;
+## en jefes y mesas difíciles, lo que tienen de especial.
+func _tutorial_intro() -> void:
+	if Session.mode != Session.Mode.RUN or not Tutorial.active:
 		return
-	_tut_seen[step] = true
-	if _tut_bubble:
-		_tut_bubble.queue_free()
-	_tut_bubble = PanelContainer.new()
-	_tut_bubble.position = Vector2(14, 196)
-	_tut_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := VBoxContainer.new()
-	_tut_bubble.add_child(v)
-	v.add_child(UI.text(tr("TUTORIAL %d/5") % _tut_seen.size(), Palette.CYAN))
-	var l := UI.text(TUTORIAL[step], Palette.CREAM)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.custom_minimum_size = Vector2(170, 0)
-	v.add_child(l)
-	fx_layer.add_child(_tut_bubble)
-	UI.pop_in(_tut_bubble)
-	Audio.play_sfx("click", -4.0, 1.4)
-	if step == "win":
-		Progress.record_max("tutorial_done", 1)
+	var run := Session.run
+	if run.board_number() == 1:
+		Tutorial.step("intro")
+		Tutorial.step("clock", _tut_clock)
+		if run.board_target() > 0:
+			Tutorial.step("goal", _tut_score)
+		Tutorial.step("jokers", _tut_left)
+		Tutorial.step("board", _frame)
+	if run.is_boss_next():
+		Tutorial.step("boss", lbl_left)
+	elif run.is_elite_next():
+		Tutorial.step("elite", lbl_left)
+	while Tutorial.is_open():
+		await Tutorial.closed
 
 
 func _on_swap(a: int, b: int) -> void:
@@ -889,9 +886,7 @@ func _end(won: bool) -> void:
 	if short:
 		won = false
 	if won:
-		_tut("win")
-	elif _tutorial:
-		Progress.record_max("tutorial_done", 1)
+		Tutorial.step("won", _tut_score)
 	tick_timer.stop()
 	clock.running = false
 	clock.warning = false

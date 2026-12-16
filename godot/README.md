@@ -100,6 +100,13 @@ la run en curso guarda la suya en `RoguelikeRun.style`.
 - GODLIKE (x8) es el tope del combo: al llegar se cobra y empieza otra cadena (salvo con Infinity), así
   que jugar perfecto en tableros grandes siempre llega al mínimo.
 
+## Tutorial del modo Run
+
+- La primera vez que empiezas una run (nunca has jugado ninguna) el juego pregunta si quieres hacer el tutorial. Desde Opciones, **REPETIR TUTORIAL** hace que la siguiente run empiece con él.
+- `src/ui/tutorial.gd` (autoload `Tutorial`): cada pantalla llama a `Tutorial.step(clave, nodo)` cuando toca; la ventana pausa el juego, atenúa la pantalla y marca la parte de la que habla, colocándose donde menos tape.
+- Pasos: run y torres, reloj, puntos mínimos, comodines/boosts, mesa, pareja, fallo, combo, carta de efecto, mesa superada, recuento, mapa, tienda (comodines, mazo y opciones), elegir comodín, evento, mesa difícil, jefe, mejora y despedida. Se puede saltar en cualquier momento.
+- Capturas: `xvfb-run -a godot --path godot --rendering-driver opengl3 res://tests/tutorial_tour.tscn`.
+
 ## Modo Run (v0.4)
 
 - **Comodines con etiqueta** (Tiempo, Oro, Combo, Vista, Guardia): con 3 de la misma se activa su bonus de set. Tres **legendarios** (The Twins, Infinity, Photographic Memory), como mucho uno por run.
@@ -114,7 +121,7 @@ la run en curso guarda la suya en `RoguelikeRun.style`.
 ## Pulido, accesibilidad y demo (v0.5)
 
 - **Juice**: hit-stop en combos de 4 o más, tono que sube con el combo, puntuación que cuenta hacia arriba y sacudida con destello rojo al romper una racha larga.
-- **Tutorial** en la primera mesa de la primera run (se puede repetir desde Opciones).
+- **Tutorial** de la primera run (ver «Tutorial del modo Run»; se puede repetir desde Opciones).
 - **Accesibilidad** en Opciones: baraja de 4 colores (♦ azul, ♣ verde), parallax y destellos desactivables.
 - **Demo**: exporta el preset "Windows Demo" (característica `demo`) o arranca con `SUPERPARIA_DEMO=1`. Run de 2 antes, sin diaria ni infinito, Ascensión máxima 1, guardado aparte y botón de lista de deseados al final. Cambia `Session.STEAM_URL` cuando haya app id.
 

@@ -6,6 +6,8 @@ var run: RoguelikeRun
 
 var _root: CenterContainer
 var _first := true
+## Fila de lo que se ofrece (la señala el tutorial).
+var _tut_row: Control
 
 
 func _ready() -> void:
@@ -14,6 +16,7 @@ func _ready() -> void:
 	add_child(BattleBackground.new("win" if buff else "ante%d" % ((run.ante - 1) % 3 + 1)))
 	Audio.play_music("hall")
 	_build()
+	Tutorial.step_later("buff" if buff else "picker", _tut_row)
 
 
 func _build() -> void:
@@ -64,6 +67,7 @@ func _build() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
+	_tut_row = row
 	var full := not buff and run.jokers.size() >= run.slots()
 	var i := 0
 	for id in run.offer:

@@ -114,8 +114,7 @@ func _show(i: int) -> void:
 				Session.save_settings()
 				Scenes.go("res://scenes/options/options.tscn"))
 			_body.add_child(UI.button("REPETIR TUTORIAL", func():
-				Progress.stats["tutorial_done"] = 0
-				Progress.add("tutorial_done", 0)
+				Tutorial.request()
 				Toast.say("EL TUTORIAL SALDRA EN TU PROXIMA RUN")))
 
 

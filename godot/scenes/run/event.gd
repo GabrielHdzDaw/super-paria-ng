@@ -53,6 +53,7 @@ func _ready() -> void:
 	var info := UI.text(tr("FICHAS %d   TIEMPO %d s   COMODINES %d/%d") % [run.chips, int(run.carried_time), run.jokers.size(), run.slots()], Palette.PARCHMENT)
 	_box.add_child(info)
 	UI.pop_in(panel)
+	Tutorial.step_later("event", _box)
 
 
 func _choose(i: int) -> void:

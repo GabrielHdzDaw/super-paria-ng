@@ -45,6 +45,9 @@ func _ready() -> void:
 	add_child(MapSky.new())
 	Audio.play_music("hall")
 	_build()
+	Tutorial.step_later("map")
+	if Tutorial.seen("buff"):
+		Tutorial.step_later("done", null, 0.6)
 
 
 func _build() -> void:

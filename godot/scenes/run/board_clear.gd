@@ -75,6 +75,10 @@ func _ready() -> void:
 	Audio.play_sfx("applause", -6.0)
 	await get_tree().process_frame
 	UI.burst(self, Vector2(320, 70), [Palette.GOLD, Palette.CREAM, Palette.MAGENTA], 36)
+	if Tutorial.active and not Tutorial.seen("board_clear"):
+		await Tutorial.step_later("board_clear", cols, 0.4)
+		while Tutorial.is_open():
+			await Tutorial.closed
 	_count()
 
 
