@@ -38,7 +38,7 @@ func _tour() -> void:
 	run.jokers.assign(["burning_heart", "royal_court", "hourglass", "pickpocket", "photographic_memory"])
 	run.joker_editions = {"royal_court": "holo"}
 	run.deck.assign(CardData.full_deck().slice(0, 30))
-	var sp := ["bolt", "lantern", "dice", "chest", "star", "shield", "rewind", "magnet"]
+	var sp := ["bolt", "megaphone", "seed", "ladder", "court", "prism", "bonfire", "turbo"]
 	for k in sp.size():
 		run.deck[k * 2].special = sp[k]
 	run.deck[1].edition = "holo"
@@ -96,6 +96,10 @@ func _tour() -> void:
 	Session.active_style = "square"
 	await _show("res://scenes/collection/collection.tscn")
 	await _shot("sq_09_collection", 0.8)
+	var col = get_children().back()
+	col.tab = "cards"
+	col._rebuild()
+	await _shot("sq_09b_collection_cards", 0.8)
 
 	Session.set_chosen_style(CardStyle.CLASSIC)
 	await _show("res://scenes/main_menu.tscn")

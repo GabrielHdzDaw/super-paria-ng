@@ -55,6 +55,8 @@ var pause_layer: CanvasLayer
 var tick_timer := Timer.new()
 var _ending := false
 var lbl_score: Label
+## Modalidad ilustrada: puntos de la mesa frente al mínimo para pasarla.
+var lbl_goal: Label
 var _shown_score := 0
 var _score_tween: Tween
 ## Tutorial de la primera run: pasos ya enseñados y la burbuja actual.
@@ -246,6 +248,10 @@ func _build_ui() -> void:
 	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
 	lbl_score = UI.title("0", 20, Palette.CREAM)
 	score_box.add_child(lbl_score)
+	if Session.mode == Session.Mode.RUN and Session.run.board_target() > 0:
+		score_box.position.y -= 14
+		lbl_goal = UI.text("", Palette.PARCHMENT)
+		score_box.add_child(lbl_goal)
 	score_box.visible = Session.mode != Session.Mode.VERSUS
 
 	if Session.mode == Session.Mode.ZEN:
@@ -339,6 +345,7 @@ func _new_board() -> void:
 	_reset_combo_ui()
 	_shown_score = _target_score()
 	lbl_score.text = str(_shown_score)
+	_refresh_goal()
 	_deal()
 
 
@@ -551,7 +558,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			views[d["b"]].seen_mark = _photo()
 		"bonus":
 			_update_score()
-			UI.float_text(fx_layer, "+%d %s" % [d["score"], d["source"].to_upper()], Vector2(535, 170), Palette.ORCHID)
+			UI.float_text(fx_layer, "+%d %s" % [d["score"], tr(d["source"]).to_upper()], Vector2(535, 170), Palette.ORCHID)
 		"combo_banked":
 			_add_banked(d)
 			Progress.add("combos_closed")
@@ -579,6 +586,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 			UI.float_text(fx_layer, tr("CONGELADO %ds") % d["seconds"], Vector2(330, 40), Palette.SKY)
 			lbl_time.label_settings.font_color = Palette.SKY
 			Audio.play_sfx("woosh", -4.0, 1.5)
+		"note":
+			UI.float_text(fx_layer, "%s %s" % [tr(d["source"]).to_upper(), d["text"]], Vector2(535, 135), Palette.CYAN)
 		"auto":
 			UI.float_text(fx_layer, tr("¡RAYO!"), (_card_center(d["a"]) + _card_center(d["b"])) / 2, Palette.GOLD)
 		"shield":
@@ -661,8 +670,19 @@ func _target_score() -> int:
 	return base + engine.combo_score()
 
 
+## Mesa / mínimo, en verde cuando ya llegas.
+func _refresh_goal() -> void:
+	if lbl_goal == null or engine == null:
+		return
+	var target := Session.run.board_target()
+	var have := engine.combo_score()
+	lbl_goal.text = tr("MESA %d / %d") % [have, target]
+	lbl_goal.add_theme_color_override("font_color", Palette.MINT if have >= target else Palette.PARCHMENT)
+
+
 ## La puntuación sube contando, más deprisa cuanto mayor es el salto.
 func _update_score() -> void:
+	_refresh_goal()
 	var to := _target_score()
 	if _score_tween:
 		_score_tween.kill()
@@ -860,6 +880,11 @@ func _add_banked(d: Dictionary) -> void:
 func _end(won: bool) -> void:
 	if _ending:
 		return
+	# modalidad ilustrada: limpiar la mesa sin llegar a los puntos mínimos también pierde
+	var short := won and Session.mode == Session.Mode.RUN and not Session.run.meets_target(engine)
+	Progress.record_max("board_score", engine.combo_score())
+	if short:
+		won = false
 	if won:
 		_tut("win")
 	elif _tutorial:
@@ -882,7 +907,7 @@ func _end(won: bool) -> void:
 		Audio.stop_music()
 		Audio.play_sfx("gameover")
 		Platform.buzz(120)
-		var t := UI.title("TIME UP!", 80, Palette.RED, 8)
+		var t := UI.title(tr("¡FALTAN PUNTOS!") if short else "TIME UP!", 48 if short else 80, Palette.RED, 8)
 		_center_banner(t)
 		t.scale = Vector2(3, 3)
 		t.create_tween().tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

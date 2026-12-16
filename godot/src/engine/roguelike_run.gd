@@ -15,6 +15,9 @@ const TIME_PER_PAIR := 2.0
 const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
 const MISS_COST := [1.0, 1.5, 2.0, 2.5, 3.0]
 const BOARD_POINTS := 5000
+## Mínimo de puntos por pareja en la modalidad ilustrada (ver board_target).
+const TARGET_PER_PAIR := 650
+const TARGET_PER_PAIR_ANTE := 100
 const BASE_SLOTS := 5
 const BASE_INTEREST_CAP := 2
 ## Economía por mesa (ajustada: antes era demasiado fácil juntar fichas).
@@ -73,6 +76,8 @@ var boards_won := 0
 var chips := START_CHIPS
 var carried_time := START_TIME
 var score := 0
+## Por qué terminó la run: "time" (sin tiempo) o "score" (sin los puntos mínimos).
+var lost_reason := ""
 
 var deck: Array[CardData] = []
 var jokers: Array[String] = []
@@ -185,6 +190,27 @@ func board_waves() -> int:
 	if is_elite_next():
 		n += 1
 	return n
+
+
+## Modalidad ilustrada: puntos mínimos que hay que hacer en la mesa (combos y
+## cartas, sin contar el premio por superarla). Si no llegas, la run termina
+## igual que cuando se acaba el tiempo. 0 = sin mínimo (modalidad clásica).
+## Va por pareja jugada, así que crece con el tamaño del tablero y las fases.
+func board_target() -> int:
+	if style != CardStyle.SQUARE:
+		return 0
+	var dims := board_dims()
+	var pairs := (dims.x * dims.y) / 2 * board_waves()
+	var t := float(pairs * (TARGET_PER_PAIR + TARGET_PER_PAIR_ANTE * (ante - 1)))
+	if is_boss_next():
+		t *= 1.1
+	elif is_elite_next():
+		t *= 1.05
+	return int(round(t / 500.0)) * 500
+
+
+func meets_target(e: GameEngine) -> bool:
+	return e.combo_score() >= board_target()
 
 
 ## Columnas × filas del tablero: crece en las torres altas.
@@ -399,10 +425,12 @@ func finish_board() -> Phase:
 	stats["attempts"] += e.attempts
 	stats["misses"] += e.misses
 	stats["best_combo"] = maxi(stats["best_combo"], e.best_combo)
+	var short := e.status == GameEngine.Status.WON and not meets_target(e)
 	score += e.combo_score()
 	for c in e.broken_cards:
 		deck.erase(c)
-	if e.status != GameEngine.Status.WON:
+	if e.status != GameEngine.Status.WON or short:
+		lost_reason = "score" if short else "time"
 		phase = Phase.LOST
 		return phase
 
@@ -988,7 +1016,8 @@ func _roll_shop() -> void:
 	var weights := []
 	for s in specials:
 		weights.append(Catalog.SPECIAL_CARDS[s]["weight"])
-	for i in (2 if deck_id == "miser" else 3):
+	# la ilustrada ofrece una carta más: el mazo se construye en la tienda
+	for i in (2 if deck_id == "miser" else 3) + (1 if style == CardStyle.SQUARE else 0):
 		var sp: String = rng.weighted(specials, weights)
 		var base: int = Catalog.SPECIAL_CARDS[sp]["price"]
 		if not missing.is_empty():

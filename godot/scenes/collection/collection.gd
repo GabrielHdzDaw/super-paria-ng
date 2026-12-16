@@ -72,8 +72,12 @@ func _rebuild() -> void:
 				v.mouse_entered.connect(_show_info.bind("joker", id))
 				grid.add_child(v)
 		"cards":
-			grid.columns = 7
+			# solo las de la modalidad elegida (la ilustrada tiene muchas más)
+			var sq := CardStyle.square()
+			grid.columns = 11 if sq else 7
 			for id in Catalog.SPECIAL_CARDS:
+				if not Catalog.special_in_style(id, CardStyle.SQUARE if sq else CardStyle.CLASSIC):
+					continue
 				var node: Control
 				if Progress.is_unlocked(id):
 					var cv := CardView.from_data(CardData.new("H", "7", id), true)

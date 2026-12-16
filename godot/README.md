@@ -81,10 +81,15 @@ elige la modalidad (se guarda en `settings.cfg`; la run en curso guarda la suya 
   cabe sin encoger.
 - **Boosts en vez de comodines** (modo Run): mismos efectos, pero son fichas octogonales con el icono
   (el color del anillo marca la rareza), no cartas. Ocupan menos y dejan más sitio a la mesa.
-- **Cartas de efecto**: las de siempre más tres solo de esta modalidad: **Imán** (enseña una pareja
-  tapada), **Estrella** (+300 puntos por pareja del combo) y **Escudo** (el siguiente fallo de la mesa
-  no cuesta tiempo ni rompe el combo). Las ediciones (Holo, Fantasma, Marcada) valen para cartas
-  normales y de efecto.
+- **Construir el mazo**: la tienda ofrece una carta más y hay 25 cartas de efecto propias (además de las 7
+  clásicas) pensadas para combinar entre sí: por palo (Hoguera), por valor (Escalera, Calderilla, Corte),
+  por combo (Estrella, Turbo, Megáfono, Semilla), por cartas de efecto (Coleccionista, Eco, Catalizador),
+  por ediciones (Prisma, Holograma), por tiempo (Arena dorada, Remanso, Rebobinar), por fallos (Rencor,
+  Precisión, Escudo) y de mesa (Rayo, Linterna, Imán, Dado, Cofre, Tragaperras). Diez se desbloquean con
+  hitos (`Catalog.UNLOCKS`). Las ediciones valen para cartas normales y de efecto.
+- **Puntos mínimos por mesa** (`RoguelikeRun.board_target`): 650 por pareja en la torre 1 y +100 por
+  torre (jefe ×1,1, mesa difícil ×1,05). Limpiar la mesa sin llegar termina la run, igual que quedarse
+  sin tiempo. El HUD enseña MESA puntos / mínimo.
 - Arte: `python3 godot/tools/gen_square_cards.py` (escribe `assets/art/square/`). Hoja de contacto en
   `docs/img/cartas_ilustradas.png`. Capturas: `res://tests/square_tour.tscn`.
 

@@ -1105,7 +1105,7 @@ func test_star_and_magnet_cards() -> void:
 	var e := GameEngine.new({"seed": 6, "deck": deck, "time": 60, "modifiers": [Catalog.SpecialCards.new()]})
 	var peeks: Array = []
 	e.event.connect(func(t: String, d: Dictionary):
-		if t == "peek" and d["source"] == "Magnet":
+		if t == "peek" and d["source"] == "Imán":
 			peeks.append(d["indices"]))
 	e.start()
 	play_pair(e)
@@ -1165,7 +1165,7 @@ func test_lantern_chest_rewind_cards() -> void:
 	var e := _effect_engine({"A": "lantern", "3": "chest", "4": "rewind"}, 8, 2.0)
 	var peeked: Array = []
 	e.event.connect(func(t: String, d: Dictionary):
-		if t == "peek" and d["source"] == "Lantern":
+		if t == "peek" and d["source"] == "Linterna":
 			peeked.append(d["indices"]))
 	e.start()
 	var a := -1
@@ -1193,7 +1193,7 @@ func test_dice_card() -> void:
 	var e := _effect_engine({"A": "dice"}, 9)
 	var got := {"rearrange": 0, "peek": 0}
 	e.event.connect(func(t: String, d: Dictionary):
-		if t == "rearrange" or (t == "peek" and d["source"] == "Dice"):
+		if t == "rearrange" or (t == "peek" and d["source"] == "Dado"):
 			got[t] += 1)
 	e.start()
 	var before := e.cards.duplicate()
@@ -1208,3 +1208,142 @@ func test_dice_card() -> void:
 		counts[c.key()] = counts.get(c.key(), 0) + 1
 	for k in counts:
 		eq(counts[k], 2, "siguen todas las parejas")
+
+
+func _deck_with(specs: Dictionary, suit := "H") -> Array[CardData]:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new(suit, v, specs.get(v, "")))
+	return deck
+
+
+func _sc(deck: Array[CardData], seed_value := 11, extra := {}) -> GameEngine:
+	var o := {"seed": seed_value, "deck": deck, "time": 60, "modifiers": [Catalog.SpecialCards.new()]}
+	o.merge(extra, true)
+	return GameEngine.new(o)
+
+
+func test_build_cards_scoring() -> void:
+	# Escalera: 200 x valor
+	var e := _sc(_deck_with({"5": "ladder"}))
+	e.start()
+	_play_value(e, "5")
+	eq(e.bonus_score, 1000, "Escalera del 5")
+	# Hoguera: 250 x parejas de su palo (todas ♥)
+	e = _sc(_deck_with({"3": "bonfire"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "3")
+	eq(e.bonus_score, 500, "Hoguera con 2 parejas de ♥")
+	# Calderilla y Corte
+	var d := _deck_with({"2": "pennies"})
+	d[7] = CardData.new("H", "K", "court")
+	e = _sc(d)
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	eq(e.bonus_score, 800, "Calderilla: 2 parejas bajas")
+	_play_value(e, "K")
+	eq(e.bonus_score, 1400, "Corte: 1 pareja de figuras")
+	# Turbo solo con combo 4
+	e = _sc(_deck_with({"A": "turbo", "6": "turbo"}))
+	e.start()
+	_play_value(e, "A")
+	eq(e.bonus_score, 0, "Turbo sin combo")
+	for v in ["2", "3", "4"]:
+		_play_value(e, v)
+	_play_value(e, "6")
+	eq(e.bonus_score, 2000, "Turbo con combo 5")
+
+
+func test_build_cards_synergies() -> void:
+	# Coleccionista cuenta las de efecto anteriores; el Eco repite la última
+	var e := _sc(_deck_with({"A": "ladder", "2": "echo", "3": "collector"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	eq(e.bonus_score, 200 + 400, "Eco repite la Escalera (con su propio valor, el 2)")
+	_play_value(e, "3")
+	eq(e.bonus_score, 600 + 600, "Coleccionista: 2 de efecto antes")
+	# Catalizador: la siguiente actúa dos veces
+	e = _sc(_deck_with({"A": "catalyst", "4": "ladder"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "4")
+	eq(e.bonus_score, 1600, "Escalera del 4 dos veces")
+	# Megáfono: combos x1,5
+	e = _sc(_deck_with({"A": "megaphone"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	play_miss(e)
+	eq(e.banked[0]["score"], 3000, "GREAT 2000 x1,5")
+	# Prisma y Holograma con ediciones
+	var d := _deck_with({"3": "prism", "2": "hologram"})
+	d[0].edition = "holo"
+	d[2].edition = "ghost"
+	e = _sc(d)
+	e.start()
+	_play_value(e, "2")
+	_play_value(e, "A")
+	eq(e.bonus_score, 2000, "Holo doble tras el Holograma")
+	_play_value(e, "3")
+	eq(e.bonus_score, 2000 + 1000, "Prisma: 2 con edición (contando esta)")
+	# Semilla: +150 en cada pareja posterior
+	e = _sc(_deck_with({"A": "seed"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	_play_value(e, "3")
+	eq(e.bonus_score, 300, "Semilla en 2 parejas")
+
+
+func test_build_cards_time_and_misses() -> void:
+	var e := _sc(_deck_with({"A": "golden_sand", "2": "calm"}), 11, {"time": 30})
+	e.start()
+	_play_value(e, "A")
+	eq(e.time_left, 25.0, "Arena dorada gasta 5 s")
+	eq(e.bonus_score, 2500, "y da 2500")
+	_play_value(e, "2")
+	eq(e.bonus_score, 2500 + 2500, "Remanso: 25 s x 100")
+	e = _sc(_deck_with({"A": "precision", "2": "precision", "3": "grudge"}))
+	e.start()
+	_play_value(e, "A")
+	eq(e.bonus_score, 2500, "Precisión sin fallos")
+	play_miss(e)
+	play_miss(e)
+	_play_value(e, "2")
+	eq(e.bonus_score, 2500, "Precisión ya no")
+	_play_value(e, "3")
+	eq(e.bonus_score, 3500, "Rencor: 2 fallos")
+
+
+func test_board_target() -> void:
+	var classic := RoguelikeRun.new(3)
+	eq(classic.board_target(), 0, "la clásica no tiene mínimo")
+	var sq := RoguelikeRun.new(3, null, "classic", 0, {}, "square")
+	eq(sq.board_target(), 5000, "torre 1: 8 parejas x 650")
+	sq.ante = 5
+	check(sq.board_target() > 40000, "la torre 5 pide mucho más")
+	sq.ante = 1
+	# mesa limpia sin puntos suficientes: la run termina
+	var e := sq.start_board()
+	e.start()
+	while e.status == GameEngine.Status.PLAYING:
+		var i := first_hidden(e)
+		e.flip(i)
+		e.flip(partner(e, i))
+		if e.status == GameEngine.Status.PLAYING:
+			play_miss(e)  # rompe el combo cada vez: pocos puntos
+	eq(e.status, GameEngine.Status.WON, "limpia la mesa")
+	check(e.combo_score() < sq.board_target(), "sin llegar al mínimo")
+	eq(sq.finish_board(), RoguelikeRun.Phase.LOST, "la run se pierde")
+	eq(sq.lost_reason, "score", "por puntos")
+	# la misma mesa jugada perfecta sí pasa
+	var ok := RoguelikeRun.new(3, null, "classic", 0, {}, "square")
+	var f := ok.start_board()
+	f.start()
+	while f.status == GameEngine.Status.PLAYING:
+		play_pair(f)
+	check(ok.meets_target(f), "un combo perfecto llega")
+	check(ok.finish_board() != RoguelikeRun.Phase.LOST, "y la run sigue")

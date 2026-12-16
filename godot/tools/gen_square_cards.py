@@ -204,6 +204,16 @@ def back():
 
 
 NEW_SPECIALS = ("magnet", "star", "shield", "bolt", "lantern", "chest", "rewind", "dice")
+# v0.9: cartas para construir el mazo. id -> (color del marco, color interior)
+BUILD_SPECIALS = {
+    "bonfire": ("orange", "red"), "court": ("gold", "plum"), "pennies": ("amber", "brown"),
+    "ladder": ("parchment", "brown"), "megaphone": ("pink", "magenta"), "turbo": ("orange", "maroon"),
+    "collector": ("teal", "navy"), "seed": ("mint", "teal"), "golden_sand": ("gold", "amber"),
+    "precision": ("cyan", "blue"), "echo": ("orchid", "violet"), "catalyst": ("mint", "plum"),
+    "prism": ("pink", "cyan"), "hologram": ("orchid", "cyan"), "calm": ("sky", "blue"),
+    "slot": ("gold", "red"), "grudge": ("red", "maroon"),
+}
+NEW_SPECIALS = NEW_SPECIALS + tuple(BUILD_SPECIALS)
 
 
 def special(kind, W=S, H=S):
@@ -263,6 +273,15 @@ def special(kind, W=S, H=S):
         for cx, cy in ((5, 5), (W - 6, 5), (5, H - 6), (W - 6, H - 6)):
             d.rectangle([cx - 2, cy - 2, cx + 2, cy + 2], fill=C["cream"], outline=C["ink"])
             px[cx, cy] = C["ink"]
+    elif kind in BUILD_SPECIALS:
+        c1, c2 = BUILD_SPECIALS[kind]
+        frame(c1, c2)
+        # esquinas en escuadra y una marca en el centro de cada lado
+        for cx, cy, sx, sy in ((4, 4, 1, 1), (W - 5, 4, -1, 1), (4, H - 5, 1, -1), (W - 5, H - 5, -1, -1)):
+            d.line([(cx, cy), (cx + 3 * sx, cy)], fill=C[c1])
+            d.line([(cx, cy), (cx, cy + 3 * sy)], fill=C[c1])
+        for x, y in ((W // 2, 1), (W // 2, H - 2), (1, H // 2), (W - 2, H // 2)):
+            px[x, y] = C["cream"]
     for x, y in ((1, 1), (W - 2, 1), (1, H - 2), (W - 2, H - 2)):
         px[x, y] = CLEAR
     return im
@@ -300,6 +319,65 @@ def badge(kind):
     elif kind == "dice":
         d.rectangle([0, 0, 8, 8], fill=C["cream"], outline=C["ink"])
         d.point([(2, 2), (4, 4), (6, 6), (6, 2), (2, 6)], fill=C["ink"])
+    elif kind == "bonfire":
+        d.polygon([(4, 0), (8, 5), (7, 8), (1, 8), (0, 5), (2, 3)], fill=C["orange"], outline=C["ink"])
+        d.polygon([(4, 4), (6, 7), (2, 7)], fill=C["gold"])
+    elif kind == "court":
+        d.polygon([(0, 8), (0, 2), (2, 4), (4, 1), (6, 4), (8, 2), (8, 8)], fill=C["gold"], outline=C["ink"])
+        d.point([(4, 6)], fill=C["red"])
+    elif kind == "pennies":
+        for y in (6, 4, 2):
+            d.ellipse([1, y - 2, 7, y + 2], fill=C["gold"], outline=C["ink"])
+    elif kind == "ladder":
+        d.line([(1, 0), (1, 8)], fill=C["brown"], width=2)
+        d.line([(7, 0), (7, 8)], fill=C["brown"], width=2)
+        for y in (1, 4, 7):
+            d.line([(2, y), (6, y)], fill=C["parchment"])
+    elif kind == "megaphone":
+        d.polygon([(0, 3), (3, 3), (8, 0), (8, 8), (3, 5), (0, 5)], fill=C["pink"], outline=C["ink"])
+    elif kind == "turbo":
+        d.polygon([(0, 0), (4, 4), (0, 8)], fill=C["orange"], outline=C["ink"])
+        d.polygon([(4, 0), (8, 4), (4, 8)], fill=C["red"], outline=C["ink"])
+    elif kind == "collector":
+        for x, y, col in ((0, 0, "teal"), (5, 0, "gold"), (0, 5, "pink"), (5, 5, "cyan")):
+            d.rectangle([x, y, x + 3, y + 3], fill=C[col], outline=C["ink"])
+    elif kind == "seed":
+        d.line([(4, 8), (4, 3)], fill=C["teal"])
+        d.ellipse([0, 1, 4, 5], fill=C["mint"], outline=C["ink"])
+        d.ellipse([4, 0, 8, 4], fill=C["mint"], outline=C["ink"])
+    elif kind == "golden_sand":
+        d.polygon([(0, 0), (8, 0), (4, 4), (8, 8), (0, 8), (4, 4)], fill=C["gold"], outline=C["ink"])
+    elif kind == "precision":
+        d.ellipse([0, 0, 8, 8], fill=C["cream"], outline=C["blue"])
+        d.ellipse([2, 2, 6, 6], fill=C["cyan"], outline=C["blue"])
+        d.point([(4, 4)], fill=C["red"])
+    elif kind == "echo":
+        for r, col in ((1, "cream"), (3, "orchid"), (4, "violet")):
+            d.arc([4 - r * 2, 4 - r, 4 + r * 2 - 4, 4 + r], 300, 60, fill=C[col])
+        d.point([(1, 4)], fill=C["cream"])
+    elif kind == "catalyst":
+        d.polygon([(3, 0), (5, 0), (5, 3), (8, 8), (0, 8), (3, 3)], fill=C["mint"], outline=C["ink"])
+        d.point([(3, 6), (5, 5)], fill=C["cream"])
+    elif kind == "prism":
+        d.polygon([(4, 0), (8, 8), (0, 8)], fill=C["sky"], outline=C["ink"])
+        d.line([(5, 4), (8, 3)], fill=C["red"])
+        d.line([(5, 5), (8, 5)], fill=C["gold"])
+        d.line([(5, 6), (8, 7)], fill=C["cyan"])
+    elif kind == "hologram":
+        d.polygon([(4, 0), (8, 4), (4, 8), (0, 4)], fill=C["orchid"], outline=C["ink"])
+        d.point([(3, 3), (5, 3)], fill=C["cyan"])
+        d.point([(4, 5)], fill=C["pink"])
+    elif kind == "calm":
+        d.line([(0, 3), (2, 2), (4, 3), (6, 2), (8, 3)], fill=C["cyan"])
+        d.line([(0, 6), (2, 5), (4, 6), (6, 5), (8, 6)], fill=C["sky"])
+    elif kind == "slot":
+        d.rectangle([0, 0, 8, 8], fill=C["red"], outline=C["ink"])
+        d.line([(2, 2), (6, 2), (4, 7)], fill=C["gold"])
+    elif kind == "grudge":
+        d.ellipse([0, 0, 8, 8], fill=C["red"], outline=C["ink"])
+        d.line([(2, 3), (4, 4)], fill=C["ink"])
+        d.line([(6, 3), (4, 4)], fill=C["ink"])
+        d.line([(3, 6), (5, 6)], fill=C["ink"])
     return im
 
 

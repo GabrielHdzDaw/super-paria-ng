@@ -444,6 +444,11 @@ func auto_match(source := "") -> bool:
 	return true
 
 
+## Aviso sin efecto en las reglas (cartas que cambian el estado de la mesa).
+func note(text: String, source := "") -> void:
+	_emit("note", {"text": text, "source": source})
+
+
 ## Escudos que quedan (carta Escudo). Solo avisa al host.
 func protect_charge(left: int, source := "") -> void:
 	_emit("shield", {"left": left, "source": source})
