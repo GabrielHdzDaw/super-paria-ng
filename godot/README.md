@@ -71,8 +71,10 @@ El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la
 
 ## Modalidad ILUSTRADA (cartas cuadradas)
 
-En el menú principal, debajo de RUN, ARCADE, ZEN y VERSUS, el botón **CARTAS: CLASICA / ILUSTRADA**
-elige la modalidad (se guarda en `settings.cfg`; la run en curso guarda la suya en `RoguelikeRun.style`).
+Al elegir RUN, ARCADE, ZEN o VERSUS en el menú sale un segundo carrusel, igual que el principal, con
+**CLASICA** e **ILUSTRADA** (y en Arcade, un tercero con el tamaño de mesa: 4x4, 5x4, 6x4 o 6x5, cada uno
+con su tiempo). Clic derecho, Esc o VOLVER vuelve un paso atrás. La elección se guarda en `settings.cfg`;
+la run en curso guarda la suya en `RoguelikeRun.style`.
 
 - **Cartas cuadradas de 44 x 44 con dibujos**: cada valor es un dibujo (A estrella, 2 cerezas, 3 seta,
   4 llave, 5 pez, 6 luna, 7 herradura, 8 ojo, 9 gema, 10 calavera, J gato, Q fantasma, K corona) y cada

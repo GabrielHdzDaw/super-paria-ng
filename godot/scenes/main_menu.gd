@@ -21,10 +21,15 @@ var _index := 0
 var _card: MenuCard
 var _dots: HBoxContainer
 var _continue: Button
-## Modalidad de cartas: CLASICA o ILUSTRADA (cuadradas, con boosts en Run).
-var _style_btn: Button
-## Tamaño de mesa de Arcade.
-var _size_btn: Button
+## Pasos del carrusel: "mode" (modos y menús), "style" (CLASICA o ILUSTRADA
+## tras elegir un modo de juego) y "size" (tamaño de mesa de Arcade).
+var _stage := "mode"
+## Modo de juego elegido en el primer paso.
+var _mode := ""
+## Índice del modo en el primer paso, para volver al mismo sitio.
+var _mode_index := 0
+var _back: Button
+const PLAY_MODES := ["run", "arcade", "zen", "versus"]
 var _busy := false
 var _t := 0.0
 var _floaters: Array[CardView] = []
@@ -45,12 +50,7 @@ func _ready() -> void:
 	add_child(_ui)
 	Parallax.register(_ui, 3.0)
 
-	_options = ["run", "arcade", "zen"]
-	if not Session.demo:
-		_options.append("versus")
-	_options.append_array(["upgrades", "records", "collection"])
-	if _gallery_open():
-		_options.append("gallery")
+	_options.assign(_mode_options())
 
 	# logo
 	var logo := Logos.make_random()
@@ -70,17 +70,11 @@ func _ready() -> void:
 	_continue.size = Vector2(120, 0)
 	_continue.add_to_group("gamepad_first")
 	_ui.add_child(_continue)
-	_size_btn = UI.button("", _next_size)
-	_size_btn.position = Vector2(320 - 75, CARD_Y + MenuCard.SIZE.y + 14)
-	_size_btn.size = Vector2(150, 0)
-	_ui.add_child(_size_btn)
-	_refresh_size()
-	_style_btn = UI.button("", _toggle_style)
-	_style_btn.position = Vector2(320 - 90, 318)
-	_style_btn.size = Vector2(180, 0)
-	_style_btn.tooltip_text = tr("ILUSTRADA: cartas cuadradas con dibujos; en Run, boosts en vez de comodines")
-	_ui.add_child(_style_btn)
-	_refresh_style()
+	_back = UI.button("VOLVER", go_back)
+	_back.position = Vector2(320 - 50, CARD_Y + MenuCard.SIZE.y + 14)
+	_back.size = Vector2(100, 0)
+	_back.visible = false
+	_ui.add_child(_back)
 
 	# esquinas: opciones y salir
 	var gear := IconButton.new("gear")
@@ -100,7 +94,7 @@ func _ready() -> void:
 	_show_option(0, false)
 	_spawn_floaters()
 	Progress.achieved.connect(func(id: String):
-		if id == "JUGGLER" and is_inside_tree() and _gallery_open() and not _options.has("gallery"):
+		if id == "JUGGLER" and is_inside_tree() and _stage == "mode" and _gallery_open() and not _options.has("gallery"):
 			_options.append("gallery")
 			_refresh_dots())
 
@@ -136,7 +130,7 @@ func step(dir: int) -> void:
 
 func _show_option(dir: int, animate: bool) -> void:
 	var kind: String = _options[_index]
-	var look: Array = LOOKS[kind]
+	var look: Array = LOOKS[kind if _stage == "mode" else _mode]
 	_bg.show_look(look[0], look[1], 0.9 if animate else 0.0)
 	var old := _card
 	_card = MenuCard.new(kind)
@@ -167,40 +161,52 @@ func _show_option(dir: int, animate: bool) -> void:
 	elif old:
 		old.queue_free()
 	_continue.visible = kind == "run" and Session.has_run()
-	_style_btn.visible = kind in ["run", "arcade", "zen", "versus"]
-	_size_btn.visible = kind == "arcade"
+	_back.visible = _stage != "mode"
+	if _stage == "style" and Session.active_style != kind:
+		# las cartas del fondo enseñan la modalidad que tienes delante
+		Session.active_style = kind
+		_respawn_floaters()
 	_refresh_dots()
 
 
-func _refresh_size() -> void:
-	_size_btn.text = "<  " + tr("MESA %s") % Session.arcade_size() + "  >"
-
-
-## Siguiente tamaño de mesa de Arcade (4x4 → 5x4 → 6x4 → 6x5 → 4x4).
-func _next_size() -> void:
-	var sizes: Array = Session.ARCADE_SIZES.keys()
-	Session.settings["arcade_size"] = sizes[(sizes.find(Session.arcade_size()) + 1) % sizes.size()]
-	Session.save_settings()
-	_refresh_size()
-
-
-func _refresh_style() -> void:
-	var sq := Session.chosen_style() == CardStyle.SQUARE
-	_style_btn.text = "<  " + tr("CARTAS: %s") % tr(CardStyle.NAMES[Session.chosen_style()]) + "  >"
-	_style_btn.modulate = Color(Palette.MINT) if sq else Color.WHITE
-
-
-## Cambia de modalidad: las cartas del menú pasan a la nueva enseguida.
-func _toggle_style() -> void:
-	var next := CardStyle.CLASSIC if Session.chosen_style() == CardStyle.SQUARE else CardStyle.SQUARE
-	Session.set_chosen_style(next)
-	_refresh_style()
+func _respawn_floaters() -> void:
 	_drag = null
 	for c in _floaters:
 		c.queue_free()
 	_floaters.clear()
 	_spawn_floaters()
-	_show_option(0, false)
+
+
+## Cambia de paso del carrusel: entra deslizándose como un cambio de opción.
+func _enter_stage(stage: String, options: Array, index: int, dir := 1) -> void:
+	_stage = stage
+	_options.assign(options)
+	_index = clampi(index, 0, options.size() - 1)
+	Audio.ui("hover")
+	_show_option(dir, true)
+
+
+## Clic derecho, Esc o VOLVER: un paso atrás.
+func go_back() -> void:
+	if _busy or _stage == "mode":
+		return
+	if _stage == "size":
+		_enter_stage("style", CardStyle.ALL, CardStyle.ALL.find(Session.chosen_style()), -1)
+		return
+	Session.use_chosen_style()
+	_respawn_floaters()
+	_stage = "mode"
+	_enter_stage("mode", _mode_options(), _mode_index, -1)
+
+
+func _mode_options() -> Array:
+	var out := ["run", "arcade", "zen"]
+	if not Session.demo:
+		out.append("versus")
+	out.append_array(["upgrades", "records", "collection"])
+	if _gallery_open():
+		out.append("gallery")
+	return out
 
 
 func _refresh_dots() -> void:
@@ -219,7 +225,25 @@ func _refresh_dots() -> void:
 func _activate() -> void:
 	if _busy:
 		return
-	match _options[_index]:
+	var kind: String = _options[_index]
+	if _stage == "mode" and kind in PLAY_MODES:
+		# primero se elige la modalidad de cartas
+		_mode = kind
+		_mode_index = _index
+		_enter_stage("style", CardStyle.ALL, CardStyle.ALL.find(Session.chosen_style()))
+		return
+	if _stage == "style":
+		Session.set_chosen_style(kind)
+		if _mode == "arcade":
+			var sizes: Array = Session.ARCADE_SIZES.keys()
+			_enter_stage("size", sizes.map(func(z): return "size_" + z), sizes.find(Session.arcade_size()))
+			return
+		kind = _mode
+	elif _stage == "size":
+		Session.settings["arcade_size"] = kind.trim_prefix("size_")
+		Session.save_settings()
+		kind = "arcade"
+	match kind:
 		"run": Session.setup_run()
 		"arcade": Session.start_arcade()
 		"zen": Session.start_zen()
@@ -247,6 +271,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		step(1)
 	elif event.is_action_pressed("ui_accept"):
 		_activate()
+	elif event.is_action_pressed("ui_cancel") and _stage != "mode":
+		go_back()
+		get_viewport().set_input_as_handled()
 
 
 # --- Minijuego: arrastra las cartas del fondo y empareja las del mismo valor ----------
