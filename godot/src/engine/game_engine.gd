@@ -11,6 +11,8 @@ extends RefCounted
 signal event(type: String, data: Dictionary)
 
 const COLS := 4  # columnas por defecto
+## Combo máximo (GODLIKE): al llegar se cobra y se empieza otro.
+const COMBO_CAP := 8
 const COMBOS := {
 	2: {"name": "GREAT", "score": 2000},
 	3: {"name": "COOL", "score": 3250},
@@ -218,6 +220,13 @@ func _on_match(a: int, b: int) -> void:
 		if status != Status.PLAYING:
 			break
 		m.on_match(self, a, b)
+	# GODLIKE es el tope: el combo se cobra y la cadena vuelve a empezar, así
+	# que jugar perfecto en tableros grandes sigue sumando (salvo con Infinity,
+	# que no tiene tope)
+	if status == Status.PLAYING and not uncapped and combo >= COMBO_CAP:
+		_bank_combo()
+		combo = 0
+		_emit("combo_capped", {})
 	if status == Status.PLAYING and board_pairs >= built_pairs and wave < waves:
 		_next_wave()
 	elif status == Status.PLAYING and board_pairs >= built_pairs:

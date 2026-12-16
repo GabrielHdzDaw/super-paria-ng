@@ -192,13 +192,11 @@ func board_waves() -> int:
 	return n
 
 
-## Modalidad ilustrada: puntos mínimos que hay que hacer en la mesa (combos y
-## cartas, sin contar el premio por superarla). Si no llegas, la run termina
-## igual que cuando se acaba el tiempo. 0 = sin mínimo (modalidad clásica).
-## Va por pareja jugada, así que crece con el tamaño del tablero y las fases.
+## Puntos mínimos que hay que hacer en la mesa (combos y cartas, sin contar el
+## premio por superarla), en las dos modalidades. Si no llegas, la run termina
+## igual que cuando se acaba el tiempo. Va por pareja jugada, así que crece con
+## el tamaño del tablero y las fases.
 func board_target() -> int:
-	if style != CardStyle.SQUARE:
-		return 0
 	var dims := board_dims()
 	var pairs := (dims.x * dims.y) / 2 * board_waves()
 	var t := float(pairs * (TARGET_PER_PAIR + TARGET_PER_PAIR_ANTE * (ante - 1)))

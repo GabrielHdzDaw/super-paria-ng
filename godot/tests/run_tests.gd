@@ -946,7 +946,8 @@ func test_waves() -> void:
 	eq(e.status, GameEngine.Status.PLAYING, "mesa 1 limpia: el combate sigue")
 	eq(e.wave, 2, "sale la mesa 2")
 	check(e.locked, "espera a que se reparta")
-	eq(e.combo, 8, "el combo sigue vivo")
+	eq(e.banked.size(), 1, "GODLIKE llega al tope y se cobra")
+	eq(e.combo, 0, "y empieza otra cadena")
 	e.resume_wave()
 	for i in 8:
 		play_pair(e)
@@ -957,6 +958,12 @@ func test_waves() -> void:
 		play_pair(e)
 	eq(e.status, GameEngine.Status.WON, "tres mesas: ganado")
 	eq(e.pairs, 24, "24 parejas en total")
+	eq(e.combo_score(), 3 * 16000, "jugar perfecto: tres GODLIKE")
+	var inf := GameEngine.new({"seed": 5, "time": 200.0, "waves": 2, "modifiers": [Catalog.joker_modifier("infinity", null)]})
+	inf.start()
+	for i in 8:
+		play_pair(inf)
+	eq(inf.combo, 8, "con Infinity no hay tope: el combo sigue")
 	var run := RoguelikeRun.new(9)
 	eq(run.board_waves(), 1, "torre 1: una mesa")
 	run.ante = 5
@@ -1320,7 +1327,7 @@ func test_build_cards_time_and_misses() -> void:
 
 func test_board_target() -> void:
 	var classic := RoguelikeRun.new(3)
-	eq(classic.board_target(), 0, "la clásica no tiene mínimo")
+	eq(classic.board_target(), 5000, "la clásica también tiene mínimo")
 	var sq := RoguelikeRun.new(3, null, "classic", 0, {}, "square")
 	eq(sq.board_target(), 5000, "torre 1: 8 parejas x 650")
 	sq.ante = 5

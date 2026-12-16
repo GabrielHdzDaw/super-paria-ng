@@ -563,6 +563,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 			_add_banked(d)
 			Progress.add("combos_closed")
 			_update_score()
+		"combo_capped":
+			_reset_combo_ui()
 		"combo_protected":
 			UI.float_text(fx_layer, "COMBO SAVED!", Vector2(535, 120), Palette.MINT)
 			Audio.play_sfx("woah", -4.0)

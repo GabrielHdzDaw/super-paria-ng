@@ -87,11 +87,16 @@ elige la modalidad (se guarda en `settings.cfg`; la run en curso guarda la suya 
   por ediciones (Prisma, Holograma), por tiempo (Arena dorada, Remanso, Rebobinar), por fallos (Rencor,
   Precisión, Escudo) y de mesa (Rayo, Linterna, Imán, Dado, Cofre, Tragaperras). Diez se desbloquean con
   hitos (`Catalog.UNLOCKS`). Las ediciones valen para cartas normales y de efecto.
-- **Puntos mínimos por mesa** (`RoguelikeRun.board_target`): 650 por pareja en la torre 1 y +100 por
-  torre (jefe ×1,1, mesa difícil ×1,05). Limpiar la mesa sin llegar termina la run, igual que quedarse
-  sin tiempo. El HUD enseña MESA puntos / mínimo.
 - Arte: `python3 godot/tools/gen_square_cards.py` (escribe `assets/art/square/`). Hoja de contacto en
   `docs/img/cartas_ilustradas.png`. Capturas: `res://tests/square_tour.tscn`.
+
+## Puntos mínimos por mesa (v0.9, las dos modalidades)
+
+- Cada mesa de la run pide un mínimo (`RoguelikeRun.board_target`): 650 puntos por pareja en la torre 1
+  y +100 por torre (jefe ×1,1, mesa difícil ×1,05). Limpiar la mesa sin llegar termina la run, igual que
+  quedarse sin tiempo. El HUD enseña MESA puntos / mínimo.
+- GODLIKE (x8) es el tope del combo: al llegar se cobra y empieza otra cadena (salvo con Infinity), así
+  que jugar perfecto en tableros grandes siempre llega al mínimo.
 
 ## Modo Run (v0.4)
 
