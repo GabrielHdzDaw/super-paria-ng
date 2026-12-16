@@ -64,6 +64,10 @@ var _tut_clock: Control
 var _tut_left: Control
 var _tut_combo: Control
 var _tut_score: Control
+## Rival de la mesa (modo Run, mesas normales del barrio).
+var _rival_id := ""
+var _rival_box: Control
+var lbl_rival: Label
 
 
 func _ready() -> void:
@@ -202,6 +206,9 @@ func _build_ui() -> void:
 			jokers_grid.add_child(jv)
 		if Session.run.jokers.is_empty():
 			left.add_child(UI.text("(NINGUNO)", Palette.STONE))
+		_rival_id = Session.run.current_rival()
+		if _rival_id != "":
+			left.add_child(_build_rival_box())
 	else:
 		stats_label = UI.text("", Palette.PARCHMENT)
 		left.add_child(stats_label)
@@ -403,6 +410,8 @@ func _deal() -> void:
 		await _boss_intro()
 	elif Session.mode == Session.Mode.RUN and Session.run.is_elite_next():
 		await _boss_intro(true)
+	if _rival_id != "":
+		await _rival_intro()
 	await _tutorial_intro()
 	for i in views.size():
 		var v := views[i]
@@ -580,6 +589,11 @@ func _on_event(type: String, d: Dictionary) -> void:
 			_on_swap(d["a"], d["b"])
 		"peek":
 			_on_peek(d["indices"])
+		"rival_miss":
+			var idx: Array[int] = [d["a"], d["b"]]
+			_on_peek(idx, _rival_color(), 0.9)
+		"rival_match":
+			_on_rival_match(d)
 		"rearrange":
 			_on_rearrange()
 		"freeze":
@@ -697,6 +711,121 @@ func _update_score() -> void:
 	_score_tween.tween_callback(func(): lbl_score.label_settings.font_color = Palette.CREAM)
 
 
+# --- Rival ---------------------------------------------------------------------
+
+func _rival_color() -> Color:
+	return Rival.ROSTER[_rival_id]["color"] if _rival_id != "" else Palette.CYAN
+
+
+static func rival_portrait(id: String) -> Texture2D:
+	var p := "res://assets/art/districts/rival_%s.png" % id
+	return load(p) if ResourceLoader.exists(p) else null
+
+
+func _build_rival_box() -> Control:
+	var rd: Dictionary = Rival.ROSTER[_rival_id]
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var pic := TextureRect.new()
+	pic.texture = rival_portrait(_rival_id)
+	pic.custom_minimum_size = Vector2(32, 32)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	box.add_child(pic)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	box.add_child(v)
+	v.add_child(UI.text("RIVAL", Palette.STONE))
+	v.add_child(UI.text(rd["name"], rd["color"]))
+	lbl_rival = UI.text(tr("PAREJAS SUYAS: %d") % 0, Palette.PARCHMENT)
+	v.add_child(lbl_rival)
+	InfoPopup.attach(box, func(): return [[rd["name"], rd["color"]], [tr(rd["style"]), Palette.GOLD], [tr(rd["bio"]), Palette.CREAM]])
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	_rival_box = box
+	return box
+
+
+## Presentación antes de repartir: «VS» con el retrato y una frase.
+func _rival_intro() -> void:
+	var rd: Dictionary = Rival.ROSTER[_rival_id]
+	var panel := UI.panel()
+	fx_layer.add_child(panel)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	panel.add_child(h)
+	var vs := UI.title("VS", 40, rd["color"], 6)
+	vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(vs)
+	var pic := TextureRect.new()
+	pic.texture = rival_portrait(_rival_id)
+	pic.custom_minimum_size = Vector2(64, 64)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(pic)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	h.add_child(v)
+	v.add_child(UI.title(rd["name"], 20, rd["color"]))
+	v.add_child(UI.text(tr(rd["style"]), Palette.GOLD))
+	var hello: Array = rd["hello"]
+	var line := UI.text("\"" + tr(hello[posmod(Session.run.map_row + Session.run.map_col, hello.size())]) + "\"", Palette.CREAM)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD
+	line.custom_minimum_size = Vector2(220, 0)
+	v.add_child(line)
+	await get_tree().process_frame
+	var sz := panel.get_combined_minimum_size()
+	var to := Vector2(640 - sz.x - 16, 360 - sz.y - 24)
+	panel.position = to + Vector2(sz.x + 40, 0)
+	Audio.play_sfx("woosh", -4.0)
+	var tw := panel.create_tween()
+	tw.tween_property(panel, "position", to, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(2.2, false).timeout
+	if is_instance_valid(panel):
+		var out := panel.create_tween()
+		out.tween_property(panel, "position:x", 680.0, 0.2)
+		out.tween_callback(panel.queue_free)
+
+
+func _on_rival_match(d: Dictionary) -> void:
+	var col := _rival_color()
+	Audio.play_sfx("match", -6.0, 0.8)
+	for i in [d["a"], d["b"]]:
+		var v: CardView = views[i]
+		v.highlight = col
+		v.flip(true)
+	var va: CardView = views[d["a"]]
+	var vb: CardView = views[d["b"]]
+	get_tree().create_timer(0.5, false).timeout.connect(func():
+		for v in [va, vb]:
+			if is_instance_valid(v):
+				v.matched = true
+				v.highlight = Color(0, 0, 0, 0)
+				v.modulate = Color(0.55, 0.52, 0.65))
+	var mid := (_card_center(d["a"]) + _card_center(d["b"])) / 2
+	UI.float_text(fx_layer, tr("¡PARA %s!") % Rival.ROSTER[_rival_id]["name"], mid, col)
+	if lbl_rival:
+		lbl_rival.text = tr("PAREJAS SUYAS: %d") % engine.rival_pairs
+		UI.bump(lbl_rival)
+	_refresh_hud()
+
+
+func _rival_says(kind: String) -> void:
+	var lines: Array = Rival.ROSTER[_rival_id][kind]
+	var rd: Dictionary = Rival.ROSTER[_rival_id]
+	var l := UI.text(rd["name"] + ": \"" + tr(lines[0]) + "\"", rd["color"])
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Palette.INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(640, 12)
+	l.position = Vector2(0, 236)
+	l.z_index = 50
+	fx_layer.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+
 # --- Tutorial -----------------------------------------------------------------
 
 ## Antes de repartir: en la primera mesa del tutorial se explica la pantalla;
@@ -712,6 +841,8 @@ func _tutorial_intro() -> void:
 			Tutorial.step("goal", _tut_score)
 		Tutorial.step("jokers", _tut_left)
 		Tutorial.step("board", _frame)
+	if _rival_id != "":
+		Tutorial.step("rival", _rival_box)
 	if run.is_boss_next():
 		Tutorial.step("boss", lbl_left)
 	elif run.is_elite_next():
@@ -746,7 +877,7 @@ func _on_swap(a: int, b: int) -> void:
 			vb.highlight = Color(0, 0, 0, 0))
 
 
-func _on_peek(indices: Array) -> void:
+func _on_peek(indices: Array, color := Palette.CYAN, seconds := PEEK_TIME) -> void:
 	# si el tablero se está barajando (carta Dado), espera a que termine
 	var wait := 0.26 - (Time.get_ticks_msec() - _rearranged_at) / 1000.0
 	if wait > 0.0:
@@ -754,10 +885,10 @@ func _on_peek(indices: Array) -> void:
 	var vs: Array = []
 	for i in indices:
 		vs.append(views[i])
-		views[i].highlight = Palette.CYAN
+		views[i].highlight = color
 		views[i].flip(true)
 	var e := engine
-	await get_tree().create_timer(PEEK_TIME, false).timeout
+	await get_tree().create_timer(seconds, false).timeout
 	for k in indices.size():
 		var v: CardView = vs[k]
 		if not is_instance_valid(v) or e != engine or not views.has(v):
@@ -895,6 +1026,8 @@ func _end(won: bool) -> void:
 			Progress.add("flawless_boards")
 		Audio.play_sfx("applause", -6.0)
 		UI.burst(fx_layer, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
+		if _rival_id != "":
+			_rival_says("lose")
 		var t := UI.title(tr("¡LIMPIO!") if Session.mode != Session.Mode.ZEN else tr("MESA %d") % (Session.zen["boards"] + 1), 40, Palette.GOLD, 6)
 		_center_banner(t)
 		await get_tree().create_timer(1.3, false).timeout
@@ -905,6 +1038,8 @@ func _end(won: bool) -> void:
 		Audio.stop_music()
 		Audio.play_sfx("gameover")
 		Platform.buzz(120)
+		if _rival_id != "":
+			_rival_says("win")
 		var t := UI.title(tr("¡FALTAN PUNTOS!") if short else "TIME UP!", 48 if short else 80, Palette.RED, 8)
 		_center_banner(t)
 		t.scale = Vector2(3, 3)

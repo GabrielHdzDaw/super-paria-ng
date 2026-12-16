@@ -357,11 +357,96 @@ def backdrop_callejon():
     return im
 
 
+def portrait(kind):
+    """Retrato de rival 48x48 (boceto: el arte final será a mano)."""
+    S = 48
+    bg = {"lola": C["pink"], "brea": C["cyan"], "nico": C["gold"], "sirena": C["teal"]}[kind]
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, S - 1, S - 1], fill=dark(bg, 0.35), outline=INK)
+    for k in range(0, S, 4):  # rayas de fondo
+        d.line([k, 1, k - 20, S - 2], fill=dark(bg, 0.25))
+    skin = C["skin"] if kind != "nico" else hexc("#d99a6c")
+    hair = {"lola": C["brown"], "brea": C["cream"], "nico": INK, "sirena": C["teal"]}[kind]
+    # pelo largo detrás
+    if kind == "sirena":
+        d.ellipse([8, 10, 40, 50], fill=hair, outline=INK)
+        for k in range(10, 46, 6):
+            d.arc([4, k, 16, k + 8], 90, 270, fill=C["mint"])
+            d.arc([32, k, 44, k + 8], 270, 90, fill=C["mint"])
+    # cuerpo
+    body = {"lola": C["teal"], "brea": C["navy"], "nico": C["red"], "sirena": C["violet"]}[kind]
+    d.rounded_rectangle([8, 38, 40, 52], 5, fill=body, outline=INK)
+    d.rectangle([20, 34, 28, 40], fill=skin, outline=INK)
+    # cara
+    d.ellipse([13, 12, 35, 37], fill=skin, outline=INK)
+    d.point((15, 22), fill=light(skin, 0.4))
+    # ojos
+    if kind == "nico":
+        d.rectangle([15, 21, 33, 25], fill=INK)
+        d.line([16, 22, 19, 22], fill=C["cyan"])
+        d.line([27, 22, 30, 22], fill=C["cyan"])
+    else:
+        eye = C["blue"] if kind == "sirena" else INK
+        for ex in (19, 28):
+            d.rectangle([ex - 1, 22, ex + 1, 25], fill=C["cream"])
+            d.rectangle([ex, 23, ex + 1, 25], fill=eye)
+        if kind == "lola":  # ojos de despiste
+            d.line([17, 20, 21, 19], fill=INK)
+            d.line([26, 19, 30, 21], fill=INK)
+        if kind == "sirena":
+            d.line([17, 21, 21, 20], fill=INK)
+            d.line([26, 20, 30, 21], fill=INK)
+            d.point((31, 21), fill=INK)
+    # mejillas y boca
+    d.point((17, 29), fill=C["pink"])
+    d.point((30, 29), fill=C["pink"])
+    if kind == "brea":
+        d.chord([14, 26, 34, 42], 0, 180, fill=C["cream"], outline=INK)  # barba
+        d.line([21, 30, 27, 30], fill=INK)
+        d.line([28, 31, 34, 31], fill=C["brown"], width=2)  # pipa
+        d.rectangle([33, 28, 36, 31], fill=C["brown"], outline=INK)
+    elif kind == "nico":
+        d.line([20, 29, 28, 29], fill=INK, width=2)  # bigote
+        d.arc([20, 29, 28, 34], 20, 160, fill=INK)
+        d.arc([16, 38, 32, 46], 20, 160, fill=C["gold"], width=2)  # cadena
+    elif kind == "lola":
+        d.ellipse([21, 30, 26, 34], fill=C["maroon"], outline=INK)  # boca abierta
+    else:
+        d.arc([20, 28, 28, 33], 20, 160, fill=C["maroon"])  # sonrisa de lado
+    # pelo y sombreros
+    if kind == "lola":
+        d.chord([11, 6, 37, 26], 180, 360, fill=C["pink"], outline=INK)  # pañuelo
+        for k in range(14, 36, 5):
+            d.point((k, 12), fill=C["cream"])
+        d.polygon([(34, 16), (42, 12), (40, 22)], fill=C["pink"], outline=INK)
+        d.ellipse([12, 28, 15, 32], fill=C["gold"], outline=INK)  # pendiente
+        d.rectangle([14, 17, 20, 20], fill=hair)
+    elif kind == "brea":
+        d.rectangle([10, 10, 38, 17], fill=C["navy"], outline=INK)  # gorra
+        d.rectangle([8, 16, 40, 19], fill=INK)
+        d.ellipse([21, 11, 27, 16], fill=C["gold"], outline=INK)
+        d.rectangle([12, 19, 15, 24], fill=hair, outline=INK)
+        d.rectangle([33, 19, 36, 24], fill=hair, outline=INK)
+    elif kind == "nico":
+        d.chord([12, 6, 36, 26], 180, 360, fill=hair, outline=INK)
+        d.polygon([(14, 15), (30, 9), (37, 16)], fill=hair, outline=INK)  # tupé
+        d.line([18, 12, 30, 10], fill=C["dusk"])
+    else:
+        d.chord([11, 8, 37, 28], 180, 360, fill=hair, outline=INK)
+        d.polygon([(12, 18), (20, 14), (14, 26)], fill=hair)
+        d.ellipse([33, 28, 37, 32], fill=C["pink"], outline=INK)  # concha
+        d.point((24, 9), fill=C["gold"])
+    return im
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     district_puerto().save(OUT / "puerto_map.png")
     backdrop_bazar().save(OUT / "puerto_shop.png")
     backdrop_callejon().save(OUT / "puerto_event.png")
+    for k in ("lola", "brea", "nico", "sirena"):
+        portrait(k).save(OUT / f"rival_{k}.png")
     print("ok", OUT)
 
 

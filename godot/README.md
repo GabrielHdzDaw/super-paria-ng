@@ -106,6 +106,7 @@ la run en curso guarda la suya en `RoguelikeRun.style`.
 - El Puerto ya tiene mapa ilustrado (`assets/art/districts/puerto_map.png`, 1280x360): se recorre de la estación al faro por el paseo marítimo, cada destino es un sitio con nombre y abajo se ve el rótulo del sitio que miras.
 - La tienda (el bazar) y los eventos (el callejón de las redes) tienen su lugar dibujado de fondo.
 - Datos en `src/engine/districts.gd`; arte con `python3 tools/gen_districts.py`. Los demás barrios usan todavía la torre hasta que tengan mapa.
+- **Rivales** (`src/engine/rival.gd`): en las mesas normales del mapa (no en la primera de la run) juega un rival en tu misma mesa. Cada pocos segundos, si no tienes una carta levantada, levanta dos: si son pareja se la lleva (sin puntos para ti), si no las enseña. Recuerda lo que ve según su atención y lo olvida; nunca se lleva la última pareja. El mínimo de puntos de la mesa baja según el rival. Puerto: Lola Redes (despistada), Capitán Brea (fino), Nico Trapicheo (avaricioso, va a por las cartas que brillan) y La Sirena (tramposa, a veces mira). Retratos de boceto.
 - Capturas: `res://tests/district_tour.tscn`.
 
 ## Tutorial del modo Run

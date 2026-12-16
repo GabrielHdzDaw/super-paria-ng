@@ -29,3 +29,24 @@ func _tour() -> void:
 	run.phase = RoguelikeRun.Phase.EVENT
 	await _show("res://scenes/run/event.tscn")
 	await _shot("d_06_event", 1.0)
+
+	# mesa con rival
+	run.map_row = 0
+	run.map_col = 0
+	run.map[0][0]["kind"] = "board"
+	run.node_kind = "board"
+	run.phase = RoguelikeRun.Phase.HALL
+	print("rival ", run.current_rival())
+	var g = await _show("res://scenes/game/game_screen.tscn")
+	await _shot("d_07_rival_vs", 1.6)
+	await get_tree().create_timer(4.0).timeout
+	var e: GameEngine = g.engine
+	for k in 30:
+		e.tick()
+		await get_tree().create_timer(0.05).timeout
+		if e.rival_pairs > 0:
+			break
+	await _shot("d_08_rival_match", 0.3)
+	for k in 12:
+		e.tick()
+	await _shot("d_09_rival_board", 1.2)

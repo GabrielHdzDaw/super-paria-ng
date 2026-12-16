@@ -260,6 +260,9 @@ func _show_zone(r: int, c: int) -> void:
 	var kind := "start" if r < 0 else String(run.map[r][c]["kind"])
 	_zone_name.text = tr(Districts.place(run.ante, run.map, r, c))
 	var what := tr("JEFE") if kind == "boss" else tr(INFO[kind][0])
+	var rv := run.rival_at(r, c)
+	if rv != "":
+		what += "  ·  VS " + Rival.ROSTER[rv]["name"]
 	if r == run.map_row and (r < 0 or c == run.map_col):
 		what = tr("ESTAS AQUI")
 	_zone_kind.text = what
@@ -278,6 +281,11 @@ func _info(kind: String, state: String, r := -1, c := 0) -> Array:
 		lines = [[tr(INFO[kind][0]), Palette.GOLD], [tr(INFO[kind][1]), Palette.CREAM]]
 	if _horizontal:
 		lines.push_front([tr(Districts.place(run.ante, run.map, r, c)), Palette.CYAN])
+	var rv := run.rival_at(r, c)
+	if rv != "":
+		var rd: Dictionary = Rival.ROSTER[rv]
+		lines.append([tr("RIVAL: ") + rd["name"] + " (" + tr(rd["style"]) + ")", rd["color"]])
+		lines.append([tr("JUEGA EN TU MESA Y SE LLEVA LAS PAREJAS QUE ACIERTE. MINIMO DE PUNTOS MAS BAJO."), Palette.PARCHMENT])
 	if state == "available":
 		lines.append([tr("CLIC PARA IR") if not Session.mobile else tr("TOCA PARA IR"), Palette.MINT])
 	return lines

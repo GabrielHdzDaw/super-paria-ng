@@ -1354,3 +1354,87 @@ func test_board_target() -> void:
 		play_pair(f)
 	check(ok.meets_target(f), "un combo perfecto llega")
 	check(ok.finish_board() != RoguelikeRun.Phase.LOST, "y la run sigue")
+
+
+func _rival_board(rival_id: String, seed_value := 5) -> GameEngine:
+	var e := GameEngine.new({"seed": seed_value, "time": 999.0, "modifiers": [Rival.new(rival_id)]})
+	e.start()
+	return e
+
+
+func test_rival() -> void:
+	# el rival juega solo con los ticks: se lleva parejas y nunca la última
+	var e := _rival_board("brea")
+	var log := []
+	e.event.connect(func(t, _d): if t in ["rival_match", "rival_miss"]: log.append(t))
+	for k in 200:
+		e.tick()
+	check(e.rival_pairs > 0, "el rival se lleva parejas")
+	check(log.has("rival_miss") or e.rival_pairs >= 7, "y a veces falla")
+	eq(e.hidden_indices().size(), 2, "deja la última pareja")
+	eq(e.combo_score(), 0, "sus parejas no dan puntos")
+	eq(e.status, GameEngine.Status.PLAYING, "la mesa sigue")
+	var i := first_hidden(e)
+	e.flip(i)
+	e.flip(partner(e, i))
+	eq(e.status, GameEngine.Status.WON, "la última la cierras tú")
+	# no juega con una carta tuya levantada
+	var f := _rival_board("nico")
+	f.flip(first_hidden(f))
+	for k in 30:
+		f.tick()
+	eq(f.rival_pairs, 0, "espera a que termines tu turno")
+	# misma semilla, mismos turnos (la repetición sale igual)
+	var a := _rival_board("lola", 9)
+	var b := _rival_board("lola", 9)
+	for k in 60:
+		a.tick()
+		b.tick()
+	eq(a.rival_pairs, b.rival_pairs, "determinista")
+	eq(a.matched, b.matched, "mismas cartas")
+	# el fino acierta más que la despistada
+	var fino := 0
+	var desp := 0
+	for s in 6:
+		var x := _rival_board("brea", 100 + s)
+		var y := _rival_board("lola", 100 + s)
+		for k in 48:
+			x.tick()
+			y.tick()
+		fino += x.rival_pairs
+		desp += y.rival_pairs * Rival.ROSTER["brea"]["every"] / Rival.ROSTER["lola"]["every"]
+	check(fino >= desp, "el capitán es más fino que Lola (%d vs %d)" % [fino, desp])
+
+
+func test_rival_in_run() -> void:
+	var run := RoguelikeRun.new(11)
+	eq(run.current_rival(), "", "la primera mesa no tiene rival")
+	run.start_board()
+	# en el mapa del Puerto, las mesas normales tienen rival
+	var found := false
+	for r in run.map.size():
+		for c in run.map[r].size():
+			var rv := run.rival_at(r, c)
+			if run.map[r][c]["kind"] == "board":
+				check(rv != "", "mesa normal con rival")
+				found = true
+			else:
+				eq(rv, "", "solo en mesas normales")
+	check(found, "hay mesas normales en el mapa")
+	run.map_row = 0
+	run.map_col = 0
+	run.node_kind = "board"
+	run.phase = RoguelikeRun.Phase.HALL
+	run.map[0][0]["kind"] = "board"
+	var rv := run.current_rival()
+	check(rv != "", "la mesa elegida tiene rival")
+	var base := RoguelikeRun.new(11)
+	check(run.board_target() < base.board_target(), "mínimo más bajo con rival")
+	var e := run.start_board()
+	var has := false
+	for m in e.modifiers:
+		has = has or m is Rival
+	check(has, "el rival juega en la mesa")
+	# otros barrios sin rivales todavía
+	run.ante = 2
+	eq(run.rival_at(0, 0), "", "el Casco Viejo aún no tiene rivales")

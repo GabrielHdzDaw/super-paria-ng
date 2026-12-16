@@ -43,6 +43,8 @@ var attempts := 0
 var misses := 0
 ## Fallos en la mesa actual (se reinicia con cada mesa nueva de un combate).
 var board_misses := 0
+## Parejas que se ha llevado el rival de la mesa (Rival).
+var rival_pairs := 0
 
 var timed := true
 var time_left := 0.0
@@ -451,6 +453,37 @@ func auto_match(source := "") -> bool:
 		_emit("flip", {"index": i})
 	_on_match(p[0], p[1])
 	return true
+
+
+## El rival se lleva una pareja tapada: cuenta para limpiar la mesa, pero
+## no da puntos, ni tiempo, ni combo al jugador.
+func rival_take(a: int, b: int, who := "") -> bool:
+	if status != Status.PLAYING or first != -1 or locked:
+		return false
+	if matched[a] or matched[b] or face_up[a] or face_up[b] or not is_pair(cards[a], cards[b]):
+		return false
+	matched[a] = true
+	matched[b] = true
+	seen[a] = true
+	seen[b] = true
+	board_pairs += 1
+	rival_pairs += 1
+	_emit("rival_match", {"a": a, "b": b, "who": who})
+	if board_pairs >= built_pairs and wave < waves:
+		_next_wave()
+	elif board_pairs >= built_pairs:
+		_bank_combo()
+		status = Status.WON
+		locked = true
+		_emit("won", {})
+	return true
+
+
+## El rival levanta dos cartas que no son pareja: solo se enseñan.
+func rival_show(a: int, b: int, who := "") -> void:
+	seen[a] = true
+	seen[b] = true
+	_emit("rival_miss", {"a": a, "b": b, "who": who})
 
 
 ## Aviso sin efecto en las reglas (cartas que cambian el estado de la mesa).

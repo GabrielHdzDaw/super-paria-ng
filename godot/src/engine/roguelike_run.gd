@@ -204,7 +204,28 @@ func board_target() -> int:
 		t *= 1.1
 	elif is_elite_next():
 		t *= 1.05
+	elif current_rival() != "":
+		t *= float(Rival.ROSTER[current_rival()]["target"])
 	return int(round(t / 500.0)) * 500
+
+
+## Rival de la mesa que toca: solo en las mesas normales del mapa (no en la
+## primera de la run) de los barrios que tienen rivales. Fijo para cada sitio.
+func current_rival() -> String:
+	if node_kind != "board" or map_row < 0 or phase == Phase.MAP:
+		return ""
+	return rival_at(map_row, map_col)
+
+
+## Rival que espera en un destino del mapa (o "" si no hay).
+func rival_at(r: int, c: int) -> String:
+	if r < 0 or r >= map.size() or map[r][c]["kind"] != "board":
+		return ""
+	var pool := Rival.for_district(Districts.of(ante)["id"])
+	if pool.is_empty():
+		return ""
+	pool.sort()
+	return pool[posmod(hash([seed_value, ante, r, c]), pool.size())]
 
 
 func meets_target(e: GameEngine) -> bool:
@@ -389,6 +410,8 @@ func start_board() -> GameEngine:
 		if extra != "":
 			mods.append(Catalog.boss_modifier(extra))
 		options.merge(Catalog.boss_rules(boss), true)
+	elif current_rival() != "":
+		mods.append(Rival.new(current_rival()))
 	elif is_elite_next() and elite_extra != "":
 		# mesa difícil: lleva uno de los efectos de jefe
 		var em := Catalog.boss_modifier(elite_extra)
