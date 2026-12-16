@@ -440,6 +440,770 @@ def portrait(kind):
     return im
 
 
+
+# --- piezas comunes de los barrios ---------------------------------------------
+
+def draw_path(d, fill, edge, dash=None, width=11):
+    """El camino por el que van los destinos (misma curva en el juego)."""
+    for x in range(W):
+        py = int(path_y(x))
+        d.line([x, py - width, x, py + width], fill=fill)
+        d.point((x, py - width - 1), fill=edge)
+        d.point((x, py + width + 1), fill=edge)
+        if dash and (x // 8) % 2 == 0:
+            d.point((x, py), fill=dash)
+
+
+def blocks(d, rng, x0, x1, top, bottom, roofs, walls, depth=(6, 10), height=(5, 12), gap=1, row_gap=4):
+    """Rellena una manzana con edificios en vista oblicua."""
+    y = top
+    while y < bottom - 12:
+        x = x0
+        hrow = rng.randint(12, 20)
+        while x < x1 - 8:
+            w = min(rng.randint(12, 26), x1 - x)
+            dp = min(rng.randint(*depth), bottom - y - 6)
+            h = min(rng.randint(*height), bottom - y - dp)
+            if dp >= 4 and h >= 3:
+                building(d, x, y, w - 1, dp, h, rng.choice(roofs), rng.choice(walls), rng)
+            x += w + gap
+        y += hrow + row_gap
+
+
+def street_grid(d, rng, road, xs_step=(62, 86), rows=(52, 108), road_w=7):
+    cols_x = []
+    x = -10
+    while x < W:
+        cols_x.append(x)
+        x += rng.randint(*xs_step)
+    for cx in cols_x:
+        d.rectangle([cx, 0, cx + road_w, H], fill=road)
+    for ry in rows:
+        d.rectangle([0, ry, W, ry + road_w], fill=road)
+    return cols_x
+
+
+def fountain(d, x, y):
+    d.ellipse([x - 10, y - 6, x + 10, y + 6], fill=C["stone"], outline=INK)
+    d.ellipse([x - 7, y - 4, x + 7, y + 4], fill=C["cyan"], outline=INK)
+    d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=C["cream"])
+
+
+def lamp(d, x, y, col=None):
+    d.line([x, y, x, y - 8], fill=INK)
+    d.rectangle([x - 1, y - 10, x + 1, y - 8], fill=col or C["gold"])
+
+
+# --- El Casco Viejo: callejuelas, plazas, el río y la catedral -------------------
+
+def district_casco():
+    rng = random.Random(21)
+    land = hexc("#e6d3b0")
+    im = Image.new("RGB", (W, H), land)
+    d = ImageDraw.Draw(im)
+    stone_road = hexc("#c9b89a")
+    roofs = [C["orange"], hexc("#b5532f"), C["amber"], hexc("#a0442a"), C["brown"]]
+    walls = [C["cream"], C["parchment"], hexc("#f0d9a8"), hexc("#e8c48c"), hexc("#f6e0c8")]
+    # callejuelas irregulares
+    cols_x = []
+    x = -10
+    while x < W:
+        cols_x.append(x)
+        x += rng.randint(48, 70)
+    for cx in cols_x:
+        off = rng.randint(-6, 6)
+        d.polygon([(cx, 0), (cx + 6, 0), (cx + 6 + off, H), (cx + off, H)], fill=stone_road)
+    for ry in (40, 96, 250, 300):
+        pts = [(x, ry + int(4 * math.sin(x / 40.0 + ry))) for x in range(0, W + 8, 8)]
+        d.line(pts, fill=stone_road, width=6)
+    # el río cruza de arriba abajo con dos puentes
+    for y in range(H):
+        cx = 380 + int(30 * math.sin(y / 60.0))
+        d.line([cx - 18, y, cx + 18, y], fill=hexc("#4f88c9"))
+        d.point((cx - 19, y), fill=hexc("#7a6a52"))
+        d.point((cx + 19, y), fill=hexc("#7a6a52"))
+        if y % 9 == 0:
+            d.line([cx - 6, y, cx + 2, y], fill=hexc("#8fc0ec"))
+    # manzanas apretadas (por encima y por debajo del camino)
+    for i in range(len(cols_x) - 1):
+        x0, x1 = cols_x[i] + 8, cols_x[i + 1] - 1
+        if abs((x0 + x1) / 2 - 380) < 40:
+            continue
+        mid = int(path_y((x0 + x1) / 2))
+        if rng.random() < 0.13:  # plaza con fuente
+            d.rectangle([x0, mid - 70, x1, mid - 18], fill=hexc("#ead9b9"), outline=INK)
+            fountain(d, (x0 + x1) // 2, mid - 44)
+            for k in range(4):
+                tree(d, rng.randint(x0 + 6, x1 - 6), rng.choice([mid - 62, mid - 26]), hexc("#6fa86a"))
+        else:
+            blocks(d, rng, x0, x1, 4, mid - 16, roofs, walls, depth=(7, 12), height=(4, 9), gap=0, row_gap=2)
+        blocks(d, rng, x0, x1, mid + 16, H, roofs, walls, depth=(7, 12), height=(4, 9), gap=0, row_gap=2)
+    # el camino: empedrado
+    draw_path(d, hexc("#d8c9a8"), INK, dash=hexc("#bfae8c"))
+    for x in range(0, W, 5):
+        py = int(path_y(x))
+        d.point((x, py - 6 + (x % 3)), fill=hexc("#c3b08d"))
+        d.point((x + 2, py + 5 - (x % 3)), fill=hexc("#c3b08d"))
+    # puentes sobre el río
+    for y0 in (int(path_y(380)) - 10,):
+        cx = 380 + int(30 * math.sin(y0 / 60.0))
+        d.rectangle([cx - 24, y0 - 2, cx + 24, y0 + 22], fill=hexc("#b9a27c"), outline=INK)
+        for k in range(cx - 22, cx + 24, 6):
+            d.point((k, y0), fill=INK)
+            d.point((k, y0 + 20), fill=INK)
+    for x in range(10, W - 120, 30):
+        lamp(d, x, int(path_y(x)) - 13)
+    # la catedral al final del camino
+    cx, cy = 1218, 150
+    d.rectangle([cx - 40, cy - 20, cx + 40, cy + 40], fill=hexc("#d8c7a0"), outline=INK)
+    d.polygon([(cx - 44, cy - 20), (cx, cy - 46), (cx + 44, cy - 20)], fill=hexc("#8a5a3c"), outline=INK)
+    for tx in (cx - 34, cx + 26):
+        d.rectangle([tx, cy - 70, tx + 10, cy + 40], fill=hexc("#e4d5b0"), outline=INK)
+        d.polygon([(tx - 2, cy - 70), (tx + 5, cy - 92), (tx + 12, cy - 70)], fill=hexc("#5c7a8a"), outline=INK)
+        d.rectangle([tx + 3, cy - 60, tx + 7, cy - 52], fill=INK)
+    d.ellipse([cx - 12, cy - 12, cx + 12, cy + 12], fill=C["violet"], outline=INK)  # rosetón
+    d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=C["gold"])
+    d.rectangle([cx - 8, cy + 20, cx + 8, cy + 40], fill=hexc("#5a3a2a"), outline=INK)
+    # mercado de abastos (tejado de hierro)
+    building(d, 150, 230, 70, 14, 12, hexc("#6e8a8f"), hexc("#d9c9a8"), rng)
+    return im
+
+
+# --- El Centro: avenidas, parque, rotonda y la estación ---------------------------
+
+def district_centro():
+    rng = random.Random(31)
+    land = hexc("#d6d2cc")
+    im = Image.new("RGB", (W, H), land)
+    d = ImageDraw.Draw(im)
+    asphalt = hexc("#8f8a96")
+    cols_x = street_grid(d, rng, asphalt, xs_step=(80, 104), rows=(48, 112, 262, 318), road_w=10)
+    for cx in cols_x:  # pasos de cebra
+        for ry in (48, 112, 262):
+            for k in range(0, 10, 3):
+                d.line([cx, ry - 3 + k, cx + 10, ry - 3 + k], fill=C["cream"]) if False else None
+    roofs = [hexc("#c4c0bd"), hexc("#a9a4b0"), hexc("#d9d4c8"), hexc("#b78f6a"), C["stone"]]
+    walls = [hexc("#f2ede4"), hexc("#d9e6f2"), hexc("#efe2c4"), hexc("#e6d0d8"), hexc("#cfd8dc")]
+    park_done = False
+    for i in range(len(cols_x) - 1):
+        x0, x1 = cols_x[i] + 11, cols_x[i + 1] - 1
+        mid = int(path_y((x0 + x1) / 2))
+        for top, bottom in ((0, 46), (58, 110), (122, mid - 18), (mid + 18, 260), (272, 316), (328, H)):
+            if bottom - top < 14:
+                continue
+            if not park_done and 300 < x0 < 700 and top == 58:
+                d.rectangle([x0, top, cols_x[i + 2] - 1 if i + 2 < len(cols_x) else x1, bottom + 50], fill=hexc("#8fcf87"), outline=INK)
+                d.ellipse([x0 + 20, top + 14, x0 + 70, top + 40], fill=hexc("#5aa6e0"), outline=INK)  # estanque
+                for k in range(14):
+                    tree(d, rng.randint(x0 + 4, x0 + 150), rng.randint(top + 6, bottom + 44), hexc("#3f9a6a"))
+                park_done = True
+                continue
+            if park_done and top in (58, 122) and 300 < x0 < 700 + 120 and x0 < cols_x[min(i, len(cols_x) - 1)] + 200 and False:
+                continue
+            blocks(d, rng, x0, x1, top + 2, bottom, roofs, walls, depth=(8, 14), height=(10, 20))
+    # la gran avenida (el camino): asfalto con líneas
+    draw_path(d, hexc("#6f6a78"), INK, dash=C["gold"], width=12)
+    for x in range(0, W, 16):  # aceras y farolas
+        py = int(path_y(x))
+        d.point((x, py - 14), fill=C["cream"])
+        d.point((x, py + 14), fill=C["cream"])
+    for x in range(20, W - 140, 40):
+        lamp(d, x, int(path_y(x)) - 15, C["cream"])
+        tree(d, x + 20, int(path_y(x + 20)) + 22, hexc("#3f9a6a"))
+    # rotonda con monumento
+    rx, ry = 640, int(path_y(640))
+    d.ellipse([rx - 26, ry - 16, rx + 26, ry + 16], fill=hexc("#6f6a78"), outline=INK)
+    d.ellipse([rx - 14, ry - 9, rx + 14, ry + 9], fill=hexc("#8fcf87"), outline=INK)
+    d.rectangle([rx - 2, ry - 22, rx + 2, ry], fill=C["stone"], outline=INK)
+    d.ellipse([rx - 4, ry - 28, rx + 4, ry - 20], fill=C["gold"], outline=INK)
+    # bocas de metro
+    for mx in (250, 880):
+        my = int(path_y(mx)) + 20
+        d.rectangle([mx, my, mx + 12, my + 8], fill=C["red"], outline=INK)
+        d.text((mx + 3, my), "M", fill=C["cream"])
+    # la estación central al final
+    sx, sy = 1170, 92
+    d.rectangle([sx - 30, sy, sx + 100, sy + 80], fill=hexc("#cfd8dc"), outline=INK)
+    d.chord([sx - 30, sy - 40, sx + 100, sy + 40], 180, 360, fill=hexc("#9fc6e0"), outline=INK)
+    for k in range(sx - 26, sx + 100, 10):
+        d.line([k, sy - 30, k, sy], fill=hexc("#6f9ab8"))
+    d.rectangle([sx + 30, sy + 4, sx + 42, sy + 16], fill=C["cream"], outline=INK)  # reloj
+    d.line([sx + 36, sy + 10, sx + 36, sy + 6], fill=INK)
+    d.line([sx + 36, sy + 10, sx + 39, sy + 10], fill=INK)
+    for k in range(sx - 20, sx + 96, 14):
+        d.rectangle([k, sy + 40, k + 8, sy + 78], fill=hexc("#4a6b8a"), outline=INK)
+    return im
+
+
+# --- Los Rascacielos: torres de cristal y la Torre Paria -------------------------
+
+def district_torres():
+    rng = random.Random(41)
+    land = hexc("#c9ccd6")
+    im = Image.new("RGB", (W, H), land)
+    d = ImageDraw.Draw(im)
+    road = hexc("#7d7a8c")
+    cols_x = street_grid(d, rng, road, xs_step=(90, 120), rows=(300,), road_w=10)
+    glass = [hexc("#6fa8d6"), hexc("#8fc6e8"), hexc("#5a86b8"), hexc("#a6d8e8"), hexc("#7aa0c8")]
+    concrete = [hexc("#d9dde6"), hexc("#b8bccb"), hexc("#e8e4dc")]
+    def tower(x, base, w, hgt, col, roof):
+        # sombra larga
+        d.polygon([(x + w, base), (x + w + hgt // 3, base - 4), (x + w + hgt // 3, base + 6), (x + w, base + 8)], fill=mix(land, INK, 0.3))
+        d.rectangle([x, base - hgt, x + w, base], fill=col, outline=INK)
+        for wy in range(base - hgt + 4, base - 2, 5):
+            d.line([x + 2, wy, x + w - 2, wy], fill=dark(col, 0.2))
+            if rng.random() < 0.2:
+                d.line([x + 2 + rng.randint(0, max(1, w - 8)), wy, x + 6 + rng.randint(0, max(1, w - 8)), wy], fill=C["gold"])
+        d.line([x + 2, base - hgt + 2, x + 2, base - 2], fill=light(col, 0.5))
+        d.rectangle([x - 1, base - hgt - 4, x + w + 1, base - hgt], fill=roof, outline=INK)
+    for i in range(len(cols_x) - 1):
+        x0, x1 = cols_x[i] + 11, cols_x[i + 1] - 1
+        mid = int(path_y((x0 + x1) / 2))
+        # norte: torres altas apoyadas en la acera del paseo
+        x = x0
+        while x < x1 - 14:
+            w = rng.randint(16, 30)
+            w = min(w, x1 - x)
+            tower(x, mid - 18 - rng.randint(0, 40), w - 2, rng.randint(50, 110), rng.choice(glass), rng.choice(concrete))
+            x += w + 2
+        # sur: bloques bajos y plazas
+        if rng.random() < 0.3:
+            d.rectangle([x0, mid + 18, x1, 296], fill=hexc("#b4d6a8"), outline=INK)
+            fountain(d, (x0 + x1) // 2, (mid + 296) // 2)
+        else:
+            blocks(d, rng, x0, x1, mid + 20, 296, concrete, glass, depth=(8, 14), height=(10, 18))
+    # pasarela elevada (el camino)
+    draw_path(d, hexc("#e8e4f0"), INK, dash=C["cyan"], width=10)
+    for x in range(0, W, 24):
+        py = int(path_y(x))
+        d.rectangle([x, py + 11, x + 3, py + 18], fill=hexc("#9a96a8"), outline=INK)  # pilares
+    # helipuerto y la Torre Paria
+    tx, base = 1196, 250
+    d.polygon([(tx + 40, base), (tx + 110, base - 10), (tx + 110, base + 8), (tx + 40, base + 10)], fill=mix(land, INK, 0.35))
+    d.rectangle([tx, base - 230, tx + 40, base], fill=hexc("#3d5ad6"), outline=INK)
+    for wy in range(base - 226, base - 2, 4):
+        d.line([tx + 2, wy, tx + 38, wy], fill=hexc("#2f47a8"))
+        if rng.random() < 0.3:
+            d.line([tx + 4, wy, tx + 12, wy], fill=C["gold"])
+    d.line([tx + 3, base - 228, tx + 3, base - 2], fill=C["cyan"])
+    d.polygon([(tx - 2, base - 230), (tx + 20, base - 256), (tx + 42, base - 230)], fill=hexc("#6fd6ff"), outline=INK)
+    d.line([tx + 20, base - 256, tx + 20, base - 280], fill=INK)
+    d.ellipse([tx + 18, base - 284, tx + 22, base - 280], fill=C["red"])
+    return im
+
+
+# --- La Feria: casetas, montaña rusa, tiovivo y la noria --------------------------
+
+def district_feria():
+    rng = random.Random(51)
+    grass = hexc("#7cc46e")
+    im = Image.new("RGB", (W, H), grass)
+    d = ImageDraw.Draw(im)
+    for k in range(600):  # textura de césped
+        x, y = rng.randint(0, W - 1), rng.randint(0, H - 1)
+        d.point((x, y), fill=hexc("#6ab05e"))
+    sand = hexc("#e6cf9a")
+    for ry in (60, 290):
+        pts = [(x, ry + int(10 * math.sin(x / 70.0))) for x in range(0, W + 8, 8)]
+        d.line(pts, fill=sand, width=14)
+    for cx in range(80, W, 160):
+        d.line([(cx, 0), (cx + 20, H)], fill=sand, width=10)
+    # casetas a rayas
+    stripes = [(C["red"], C["cream"]), (C["blue"], C["cream"]), (C["magenta"], C["gold"]), (C["teal"], C["cream"]), (C["orange"], C["cream"])]
+    def booth(x, y, w=26):
+        a, b = rng.choice(stripes)
+        d.rectangle([x, y + 8, x + w, y + 20], fill=C["cream"], outline=INK)
+        for k in range(0, w, 4):
+            d.polygon([(x + k, y), (x + k + 4, y), (x + k + 4, y + 9), (x + k, y + 9)], fill=a if (k // 4) % 2 == 0 else b)
+        d.rectangle([x, y, x + w, y + 9], outline=INK)
+        d.rectangle([x + 4, y + 12, x + w - 4, y + 18], fill=dark(a, 0.4))
+    for x in range(10, W - 140, 34):
+        top = int(path_y(x))
+        if rng.random() < 0.8:
+            booth(x, top - 44)
+        if rng.random() < 0.7:
+            booth(x + 6, top + 18)
+    # montaña rusa (arriba)
+    pts = [(x, 30 + int(18 * math.sin(x / 45.0)) + int(10 * math.sin(x / 17.0))) for x in range(120, 560, 3)]
+    for (x, y) in pts[::6]:
+        d.line([x, y, x, 120], fill=hexc("#8a5a3c"))
+    d.line(pts, fill=C["red"], width=3)
+    d.line([(x, y - 2) for (x, y) in pts], fill=INK)
+    for k in range(3):
+        x, y = pts[40 + k * 4]
+        d.rectangle([x - 3, y - 6, x + 3, y - 2], fill=C["gold"], outline=INK)
+    # tiovivo
+    cx, cy = 760, 80
+    d.ellipse([cx - 30, cy - 12, cx + 30, cy + 16], fill=C["pink"], outline=INK)
+    d.polygon([(cx - 34, cy - 4), (cx, cy - 34), (cx + 34, cy - 4)], fill=C["magenta"], outline=INK)
+    for k in range(-24, 28, 12):
+        d.line([cx + k, cy - 6, cx + k, cy + 10], fill=C["gold"])
+        d.rectangle([cx + k - 3, cy + 2, cx + k + 3, cy + 6], fill=C["cream"], outline=INK)
+    # el camino: paseo de tierra con guirnaldas
+    draw_path(d, sand, INK, dash=hexc("#d4b97e"), width=12)
+    for x in range(0, W - 100, 6):
+        py = int(path_y(x)) - 18 + int(3 * math.sin(x / 6.0))
+        d.point((x, py), fill=rng.choice([C["gold"], C["pink"], C["cyan"], C["mint"]]))
+    # algodón de azúcar y globos
+    for k in range(20):
+        x = rng.randint(0, W - 160)
+        y = rng.randint(100, 330)
+        col = rng.choice([C["red"], C["gold"], C["cyan"], C["pink"]])
+        d.ellipse([x, y, x + 5, y + 6], fill=col, outline=INK)
+        d.line([x + 2, y + 6, x + 2, y + 12], fill=INK)
+    # la noria al final
+    nx, ny, r = 1200, 150, 70
+    d.polygon([(nx - 40, ny + r + 30), (nx, ny), (nx + 40, ny + r + 30)], outline=INK, fill=None)
+    d.line([nx - 40, ny + r + 30, nx, ny], fill=C["stone"], width=3)
+    d.line([nx + 40, ny + r + 30, nx, ny], fill=C["stone"], width=3)
+    d.ellipse([nx - r, ny - r, nx + r, ny + r], outline=C["cream"], width=3)
+    d.ellipse([nx - r + 2, ny - r + 2, nx + r - 2, ny + r - 2], outline=INK)
+    for k in range(12):
+        a = k * math.pi / 6
+        ex, ey = nx + int(math.cos(a) * r), ny + int(math.sin(a) * r)
+        d.line([nx, ny, ex, ey], fill=C["cream"])
+        col = [C["red"], C["gold"], C["cyan"], C["mint"], C["pink"], C["orange"]][k % 6]
+        d.rectangle([ex - 5, ey, ex + 5, ey + 8], fill=col, outline=INK)
+    d.ellipse([nx - 6, ny - 6, nx + 6, ny + 6], fill=C["gold"], outline=INK)
+    return im
+
+
+# --- Fondos de los lugares ---------------------------------------------------------
+
+def _sky(d, top, low, h=200):
+    for y in range(0, h):
+        d.line([0, y, 640, y], fill=mix(top, low, y / h))
+
+
+def _floor(d, col, line, y0=270):
+    d.rectangle([0, y0, 640, 360], fill=col)
+    for x in range(-200, 840, 40):
+        d.line([320 + (x - 320) // 4, y0, x, 360], fill=line)
+
+
+def backdrop_ultramarinos():
+    rng = random.Random(61)
+    im = Image.new("RGB", (640, 360), hexc("#3a2418"))
+    d = ImageDraw.Draw(im)
+    # interior de madera con estanterías
+    d.rectangle([0, 0, 640, 270], fill=hexc("#6b4428"))
+    for x in range(0, 640, 24):
+        d.line([x, 0, x, 270], fill=hexc("#5c3a22"))
+    for sy in (40, 100, 160):
+        d.rectangle([20, sy + 40, 620, sy + 46], fill=hexc("#8a5a34"), outline=INK)
+        x = 28
+        while x < 610:
+            kind = rng.random()
+            col = rng.choice([C["red"], C["gold"], C["mint"], C["cream"], C["orange"], C["blue"], C["pink"]])
+            if kind < 0.4:  # tarro
+                d.rectangle([x, sy + 22, x + 12, sy + 40], fill=light(col, 0.4), outline=INK)
+                d.rectangle([x - 1, sy + 18, x + 13, sy + 22], fill=C["stone"], outline=INK)
+                d.rectangle([x + 2, sy + 28, x + 10, sy + 34], fill=C["cream"])
+                x += 16
+            elif kind < 0.75:  # lata
+                d.rectangle([x, sy + 26, x + 9, sy + 40], fill=col, outline=INK)
+                d.line([x + 1, sy + 31, x + 8, sy + 31], fill=C["cream"])
+                x += 12
+            else:  # botella
+                d.rectangle([x + 2, sy + 14, x + 5, sy + 22], fill=hexc("#2f7a4a"), outline=INK)
+                d.rectangle([x, sy + 22, x + 7, sy + 40], fill=hexc("#2f7a4a"), outline=INK)
+                d.rectangle([x + 1, sy + 28, x + 6, sy + 33], fill=C["cream"])
+                x += 11
+    # jamones colgados
+    for x in range(60, 600, 90):
+        d.line([x, 0, x, 18], fill=INK)
+        d.polygon([(x - 6, 18), (x + 6, 18), (x + 10, 44), (x, 52), (x - 10, 44)], fill=hexc("#9a3a2a"), outline=INK)
+    _floor(d, hexc("#8a6a4a"), hexc("#7a5a3a"))
+    d.rectangle([60, 236, 580, 280], fill=hexc("#7a4a2a"), outline=INK)  # mostrador
+    d.rectangle([60, 230, 580, 238], fill=hexc("#a87048"), outline=INK)
+    d.rectangle([480, 210, 520, 232], fill=C["stone"], outline=INK)  # báscula
+    d.ellipse([490, 196, 510, 214], fill=C["cream"], outline=INK)
+    return im
+
+
+def backdrop_soportales():
+    rng = random.Random(62)
+    im = Image.new("RGB", (640, 360), hexc("#2a1e30"))
+    d = ImageDraw.Draw(im)
+    _sky(d, hexc("#2c3a6e"), hexc("#d9805a"), 220)
+    d.rectangle([0, 0, 640, 60], fill=hexc("#d8b98a"))
+    for x in range(-20, 660, 90):  # arcos
+        d.rectangle([x, 60, x + 18, 290], fill=hexc("#e8cfa0"), outline=INK)
+        d.pieslice([x + 18, 40, x + 90, 140], 180, 360, fill=hexc("#d8b98a"), outline=INK)
+        d.rectangle([x + 18, 60, x + 90, 90], fill=hexc("#d8b98a"))
+        d.arc([x + 18, 70, x + 90, 170], 180, 360, fill=INK)
+        lamp(d, x + 54, 112)
+    d.rectangle([0, 0, 640, 62], outline=INK)
+    _floor(d, hexc("#a89878"), hexc("#958566"), 290)
+    for x in range(40, 600, 150):  # mesas de café
+        d.ellipse([x, 300, x + 30, 310], fill=C["cream"], outline=INK)
+        d.line([x + 15, 310, x + 15, 330], fill=INK)
+    return im
+
+
+def backdrop_galerias():
+    rng = random.Random(63)
+    im = Image.new("RGB", (640, 360), hexc("#d8d4e0"))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 640, 40], fill=hexc("#aab4c8"))
+    for x in range(0, 640, 40):  # techo de cristal
+        d.line([x, 0, x + 20, 40], fill=hexc("#8f9ab0"))
+    for row, y0 in enumerate((50, 160)):
+        for x in range(10, 640, 125):
+            col = rng.choice([C["magenta"], C["teal"], C["orange"], C["blue"], C["red"]])
+            d.rectangle([x, y0, x + 115, y0 + 90], fill=hexc("#f2f0f6"), outline=INK)
+            d.rectangle([x, y0, x + 115, y0 + 14], fill=col, outline=INK)
+            d.rectangle([x + 8, y0 + 22, x + 107, y0 + 86], fill=hexc("#b8d8ec"), outline=INK)
+            for k in range(3):  # cosas en el escaparate
+                px = x + 18 + k * 32
+                d.rectangle([px, y0 + 52, px + 18, y0 + 84], fill=rng.choice([C["pink"], C["gold"], C["mint"], C["cream"]]), outline=INK)
+            d.line([x + 10, y0 + 24, x + 40, y0 + 54], fill=C["cream"])
+    d.rectangle([0, 150, 640, 158], fill=hexc("#8f8aa0"), outline=INK)  # barandilla
+    _floor(d, hexc("#e8e4ee"), hexc("#cfc9da"), 260)
+    return im
+
+
+def backdrop_metro():
+    rng = random.Random(64)
+    im = Image.new("RGB", (640, 360), hexc("#2a2a3a"))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 640, 220], fill=hexc("#e8e4dc"))
+    for y in range(0, 220, 10):  # azulejos
+        for x in range(0 if (y // 10) % 2 else 10, 640, 20):
+            d.rectangle([x, y, x + 19, y + 9], outline=hexc("#cfc9be"))
+    d.rectangle([0, 90, 640, 104], fill=C["red"])
+    d.rectangle([220, 30, 420, 60], fill=hexc("#2f47a8"), outline=INK)  # cartel
+    d.rectangle([228, 38, 244, 52], fill=C["red"], outline=INK)
+    # el tren
+    d.rectangle([0, 150, 640, 260], fill=hexc("#c9ccd6"), outline=INK)
+    d.rectangle([0, 160, 640, 168], fill=C["gold"])
+    for x in range(20, 640, 110):
+        d.rectangle([x, 176, x + 70, 230], fill=hexc("#4a6b8a"), outline=INK)
+        d.line([x + 35, 176, x + 35, 230], fill=INK)
+        d.rectangle([x + 80, 176, x + 100, 210], fill=hexc("#6f9ab8"), outline=INK)
+    _floor(d, hexc("#8a8494"), hexc("#7a7484"), 260)
+    d.rectangle([0, 262, 640, 268], fill=C["gold"])
+    return im
+
+
+def backdrop_tienda_cristal():
+    rng = random.Random(65)
+    im = Image.new("RGB", (640, 360), hexc("#14182e"))
+    d = ImageDraw.Draw(im)
+    _sky(d, hexc("#1c2466"), hexc("#43185a"), 270)
+    for x in range(0, 640, 64):  # paneles de cristal
+        d.rectangle([x, 0, x + 62, 270], outline=hexc("#6fd6ff"))
+    for k in range(9):  # vitrinas con focos
+        x = 20 + k * 70
+        d.polygon([(x + 20, 0), (x + 30, 0), (x + 50, 200), (x, 200)], fill=hexc("#2a3a7a"))
+        d.rectangle([x, 200, x + 50, 270], fill=hexc("#e8e4f0"), outline=INK)
+        d.rectangle([x + 8, 170, x + 42, 200], fill=rng.choice([C["cyan"], C["magenta"], C["gold"], C["mint"]]), outline=INK)
+        d.line([x + 10, 174, x + 20, 184], fill=C["cream"])
+    _floor(d, hexc("#2a2440"), hexc("#3a3458"), 270)
+    return im
+
+
+def backdrop_azotea():
+    rng = random.Random(66)
+    im = Image.new("RGB", (640, 360), hexc("#0e0a1c"))
+    d = ImageDraw.Draw(im)
+    _sky(d, hexc("#0e0a1c"), hexc("#43185a"), 250)
+    for k in range(60):
+        d.point((rng.randint(0, 639), rng.randint(0, 120)), fill=C["cream"])
+    x = 0
+    while x < 640:  # skyline
+        w = rng.randint(20, 50)
+        h = rng.randint(60, 180)
+        d.rectangle([x, 250 - h, x + w, 250], fill=hexc("#1c1838"), outline=INK)
+        for wy in range(250 - h + 6, 248, 8):
+            for wx in range(x + 4, x + w - 4, 7):
+                if rng.random() < 0.35:
+                    d.rectangle([wx, wy, wx + 2, wy + 3], fill=C["gold"])
+        x += w + 2
+    d.rectangle([0, 250, 640, 360], fill=hexc("#4a4660"))
+    d.ellipse([200, 270, 440, 340], fill=hexc("#5a5672"), outline=C["gold"])  # helipuerto
+    d.text((312, 296), "H", fill=C["gold"])
+    d.rectangle([0, 244, 640, 252], fill=hexc("#8a86a0"), outline=INK)  # barandilla
+    for k in range(0, 640, 30):
+        d.line([k, 230, k, 248], fill=INK)
+    d.line([0, 230, 640, 230], fill=INK)
+    return im
+
+
+def backdrop_tombola():
+    rng = random.Random(67)
+    im = Image.new("RGB", (640, 360), hexc("#1a0f26"))
+    d = ImageDraw.Draw(im)
+    _sky(d, hexc("#1a0f26"), hexc("#6e2f8a"), 200)
+    # caseta
+    d.rectangle([40, 60, 600, 280], fill=hexc("#f6e9d8"), outline=INK)
+    for x in range(40, 600, 28):
+        d.polygon([(x, 20), (x + 28, 20), (x + 28, 64), (x, 64)], fill=C["red"] if (x // 28) % 2 else C["cream"], outline=INK)
+    for x in range(40, 600, 28):
+        d.pieslice([x, 50, x + 28, 78], 0, 180, fill=C["red"] if (x // 28) % 2 else C["cream"], outline=INK)
+    for x in range(50, 600, 22):  # bombillas
+        d.ellipse([x, 12, x + 6, 18], fill=C["gold"], outline=INK)
+    # peluches y premios en estantes
+    for sy in (100, 160):
+        d.rectangle([60, sy + 40, 580, sy + 46], fill=hexc("#b07a4f"), outline=INK)
+        for x in range(70, 570, 36):
+            col = rng.choice([C["pink"], C["cyan"], C["gold"], C["mint"], C["orchid"], C["orange"]])
+            d.ellipse([x, sy + 14, x + 24, sy + 40], fill=col, outline=INK)
+            d.ellipse([x + 2, sy + 6, x + 10, sy + 16], fill=col, outline=INK)
+            d.ellipse([x + 14, sy + 6, x + 22, sy + 16], fill=col, outline=INK)
+            d.point((x + 8, sy + 22), fill=INK)
+            d.point((x + 16, sy + 22), fill=INK)
+    # el bombo
+    d.ellipse([270, 210, 370, 280], fill=hexc("#e8e4f0"), outline=INK)
+    for k in range(8):
+        d.ellipse([290 + k * 9, 240 + (k % 3) * 8, 298 + k * 9, 248 + (k % 3) * 8], fill=rng.choice([C["red"], C["gold"], C["cyan"]]), outline=INK)
+    _floor(d, hexc("#5a3a2a"), hexc("#4a2a1a"), 280)
+    return im
+
+
+def backdrop_tren_bruja():
+    rng = random.Random(68)
+    im = Image.new("RGB", (640, 360), hexc("#120a1c"))
+    d = ImageDraw.Draw(im)
+    _sky(d, hexc("#120a1c"), hexc("#3d2a52"), 260)
+    d.ellipse([500, 30, 560, 90], fill=C["cream"])
+    d.ellipse([512, 34, 568, 90], fill=hexc("#120a1c"))
+    # fachada del tren de la bruja
+    d.rectangle([60, 80, 580, 270], fill=hexc("#43185a"), outline=INK)
+    d.polygon([(60, 80), (320, 20), (580, 80)], fill=hexc("#6e2f8a"), outline=INK)
+    d.ellipse([280, 36, 360, 76], fill=C["gold"], outline=INK)  # cara de la bruja
+    d.polygon([(300, 40), (320, 6), (340, 40)], fill=INK)
+    d.point((308, 54), fill=INK)
+    d.point((332, 54), fill=INK)
+    d.arc([304, 56, 336, 70], 20, 160, fill=INK)
+    d.rectangle([250, 160, 390, 270], fill=INK)  # túnel
+    d.pieslice([250, 120, 390, 200], 180, 360, fill=INK)
+    for x in (100, 460):  # calaveras y murciélagos
+        d.ellipse([x, 120, x + 40, 160], fill=C["cream"], outline=INK)
+        d.rectangle([x + 8, 132, x + 16, 140], fill=INK)
+        d.rectangle([x + 24, 132, x + 32, 140], fill=INK)
+    for k in range(8):
+        bx, by = rng.randint(80, 560), rng.randint(90, 150)
+        d.polygon([(bx, by), (bx + 6, by + 3), (bx + 12, by), (bx + 6, by + 6)], fill=INK)
+    # vía y vagón
+    d.rectangle([0, 270, 640, 360], fill=hexc("#2a1e30"))
+    d.line([0, 300, 640, 300], fill=C["stone"], width=2)
+    d.line([0, 316, 640, 316], fill=C["stone"], width=2)
+    d.rectangle([420, 270, 520, 300], fill=C["red"], outline=INK)
+    d.ellipse([430, 294, 446, 310], fill=INK)
+    d.ellipse([494, 294, 510, 310], fill=INK)
+    return im
+
+
+# --- Retratos de los rivales (por piezas) -----------------------------------------
+
+def face(spec):
+    """Retrato 48x48 a partir de piezas: fondo, piel, pelo, ojos, boca, sombrero, extra."""
+    S = 48
+    bg = spec["bg"]
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, S - 1, S - 1], fill=dark(bg, 0.35), outline=INK)
+    for k in range(0, S + 20, 4):
+        d.line([k, 1, k - 20, S - 2], fill=dark(bg, 0.25))
+    skin = spec.get("skin", C["skin"])
+    hair = spec.get("hair", C["brown"])
+    style = spec.get("hair_style", "short")
+    if style == "long":
+        d.rounded_rectangle([10, 10, 38, 48], 8, fill=hair, outline=INK)
+    elif style == "bun":
+        d.ellipse([17, 2, 31, 14], fill=hair, outline=INK)
+    elif style == "bob":
+        d.rounded_rectangle([11, 8, 37, 34], 6, fill=hair, outline=INK)
+    elif style == "afro":
+        d.ellipse([6, 2, 42, 28], fill=hair, outline=INK)
+    if spec.get("hat") == "veil":
+        d.polygon([(12, 14), (36, 14), (40, 44), (8, 44)], fill=spec.get("hat_col", C["violet"]), outline=INK)
+    body = spec.get("body", C["blue"])
+    d.rounded_rectangle([8, 38, 40, 52], 5, fill=body, outline=INK)
+    col = spec.get("collar")
+    if col == "tie":
+        d.polygon([(22, 38), (26, 38), (25, 48), (23, 48)], fill=C["red"], outline=INK)
+    elif col == "shirt":
+        d.polygon([(18, 38), (24, 44), (30, 38)], fill=C["cream"], outline=INK)
+    elif col == "ruff":
+        for k in range(10, 40, 4):
+            d.ellipse([k, 35, k + 6, 41], fill=C["cream"], outline=INK)
+    d.rectangle([20, 34, 28, 40], fill=skin, outline=INK)
+    shape = spec.get("face", "round")
+    if shape == "long":
+        d.ellipse([14, 10, 34, 38], fill=skin, outline=INK)
+    elif shape == "wide":
+        d.ellipse([11, 13, 37, 37], fill=skin, outline=INK)
+    else:
+        d.ellipse([13, 12, 35, 37], fill=skin, outline=INK)
+    if spec.get("wrinkles"):
+        d.line([16, 31, 18, 33], fill=dark(skin, 0.3))
+        d.line([32, 31, 30, 33], fill=dark(skin, 0.3))
+        d.line([19, 17, 29, 17], fill=dark(skin, 0.25))
+    eyes = spec.get("eyes", "dot")
+    ecol = spec.get("eye_col", INK)
+    if eyes == "shades":
+        d.rectangle([15, 21, 33, 25], fill=INK)
+        d.line([16, 22, 19, 22], fill=spec.get("shade_col", C["cyan"]))
+        d.line([27, 22, 30, 22], fill=spec.get("shade_col", C["cyan"]))
+    elif eyes == "glasses":
+        for ex in (19, 28):
+            d.rectangle([ex - 3, 20, ex + 3, 26], outline=INK)
+            d.rectangle([ex - 1, 22, ex, 24], fill=ecol)
+        d.line([22, 22, 25, 22], fill=INK)
+    elif eyes == "closed":
+        for ex in (19, 28):
+            d.arc([ex - 3, 21, ex + 3, 26], 0, 180, fill=INK)
+    elif eyes == "wide":
+        for ex in (19, 28):
+            d.ellipse([ex - 3, 20, ex + 3, 27], fill=C["cream"], outline=INK)
+            d.rectangle([ex - 1, 22, ex + 1, 25], fill=ecol)
+    elif eyes == "visor":
+        d.rectangle([13, 20, 35, 26], fill=spec.get("shade_col", C["mint"]), outline=INK)
+        d.line([15, 22, 33, 22], fill=C["cream"])
+    else:
+        for ex in (19, 28):
+            d.rectangle([ex - 1, 22, ex + 1, 25], fill=C["cream"])
+            d.rectangle([ex, 23, ex + 1, 25], fill=ecol)
+    brow = spec.get("brows")
+    if brow == "angry":
+        d.line([16, 19, 21, 21], fill=INK)
+        d.line([31, 19, 26, 21], fill=INK)
+    elif brow == "up":
+        d.line([16, 19, 21, 18], fill=INK)
+        d.line([26, 18, 31, 19], fill=INK)
+    if spec.get("blush", True):
+        d.point((17, 29), fill=C["pink"])
+        d.point((30, 29), fill=C["pink"])
+    mouth = spec.get("mouth", "smile")
+    if mouth == "smile":
+        d.arc([20, 27, 28, 33], 20, 160, fill=C["maroon"])
+    elif mouth == "grin":
+        d.chord([19, 27, 29, 35], 0, 180, fill=C["cream"], outline=INK)
+    elif mouth == "open":
+        d.ellipse([21, 29, 26, 34], fill=C["maroon"], outline=INK)
+    elif mouth == "flat":
+        d.line([21, 31, 27, 31], fill=INK)
+    elif mouth == "smirk":
+        d.line([21, 31, 27, 30], fill=INK)
+        d.point((27, 29), fill=INK)
+    elif mouth == "red":
+        d.ellipse([21, 29, 27, 33], fill=C["red"], outline=INK)
+    if spec.get("mustache"):
+        d.line([20, 29, 28, 29], fill=spec.get("mustache"), width=2)
+    if spec.get("beard"):
+        d.chord([14, 26, 34, 42], 0, 180, fill=spec["beard"], outline=INK)
+        d.line([21, 31, 27, 31], fill=INK)
+    # pelo de arriba
+    if style in ("short", "long", "bun"):
+        d.chord([12, 7, 36, 27], 180, 360, fill=hair, outline=INK)
+    elif style == "spiky":
+        for k in range(12, 36, 5):
+            d.polygon([(k, 16), (k + 3, 4), (k + 6, 16)], fill=hair, outline=INK)
+        d.chord([12, 9, 36, 25], 180, 360, fill=hair)
+    elif style == "bald":
+        d.arc([13, 12, 35, 37], 200, 340, fill=light(skin, 0.4))
+        d.rectangle([12, 20, 15, 26], fill=hair, outline=INK)
+        d.rectangle([33, 20, 36, 26], fill=hair, outline=INK)
+    elif style == "afro":
+        d.chord([10, 4, 38, 22], 180, 360, fill=hair)
+    elif style == "slick":
+        d.chord([12, 6, 36, 26], 180, 360, fill=hair, outline=INK)
+        d.polygon([(14, 15), (30, 9), (37, 16)], fill=hair, outline=INK)
+    elif style == "bob":
+        d.chord([12, 7, 36, 27], 180, 360, fill=hair, outline=INK)
+        d.rectangle([14, 15, 34, 18], fill=hair)
+    hat = spec.get("hat")
+    if hat == "top":
+        d.rectangle([14, 0, 34, 14], fill=INK)
+        d.rectangle([10, 13, 38, 16], fill=INK)
+        d.rectangle([14, 10, 34, 12], fill=spec.get("hat_col", C["red"]))
+    elif hat == "cap":
+        d.chord([12, 6, 36, 24], 180, 360, fill=spec.get("hat_col", C["red"]), outline=INK)
+        d.rectangle([28, 13, 42, 16], fill=spec.get("hat_col", C["red"]), outline=INK)
+    elif hat == "turban":
+        d.ellipse([10, 4, 38, 22], fill=spec.get("hat_col", C["violet"]), outline=INK)
+        d.ellipse([21, 8, 27, 14], fill=C["gold"], outline=INK)
+    elif hat == "beret":
+        d.ellipse([11, 6, 35, 17], fill=spec.get("hat_col", INK), outline=INK)
+    elif hat == "headset":
+        d.arc([10, 10, 38, 36], 180, 360, fill=INK, width=2)
+        d.rectangle([9, 22, 13, 28], fill=C["stone"], outline=INK)
+        d.line([12, 28, 20, 32], fill=INK)
+    elif hat == "clown":
+        d.ellipse([6, 12, 16, 24], fill=C["orange"], outline=INK)
+        d.ellipse([32, 12, 42, 24], fill=C["orange"], outline=INK)
+        d.ellipse([21, 24, 27, 30], fill=C["red"], outline=INK)
+    elif hat == "veil":
+        d.chord([12, 7, 36, 24], 180, 360, fill=spec.get("hat_col", C["violet"]), outline=INK)
+        d.ellipse([21, 9, 27, 15], fill=C["gold"], outline=INK)
+    extra = spec.get("extra")
+    if extra == "earring":
+        d.ellipse([12, 28, 15, 32], fill=C["gold"], outline=INK)
+    elif extra == "chain":
+        d.arc([16, 38, 32, 46], 20, 160, fill=C["gold"], width=2)
+    elif extra == "phone":
+        d.rectangle([34, 24, 40, 36], fill=INK)
+        d.rectangle([35, 25, 39, 33], fill=C["cyan"])
+    elif extra == "star":
+        d.polygon([(38, 4), (40, 9), (45, 9), (41, 12), (42, 17), (38, 14), (34, 17), (35, 12), (31, 9), (36, 9)], fill=C["gold"], outline=INK)
+    elif extra == "crystal":
+        d.ellipse([34, 34, 46, 46], fill=C["cyan"], outline=INK)
+        d.point((37, 37), fill=C["cream"])
+    elif extra == "pen":
+        d.line([34, 28, 40, 18], fill=C["blue"], width=2)
+    elif extra == "flower":
+        d.ellipse([30, 10, 36, 16], fill=C["red"], outline=INK)
+    elif extra == "cig":
+        d.line([27, 31, 33, 31], fill=C["cream"])
+        d.point((34, 31), fill=C["orange"])
+    elif extra == "rosary":
+        for k in range(14, 34, 3):
+            d.point((k, 40 + abs(k - 24) // 3), fill=C["maroon"])
+    return im
+
+
+RIVALS = {
+    # El Casco Viejo
+    "remedios": dict(bg=C["orchid"], skin=C["skin"], hair=C["cream"], hair_style="bun", body=C["ink"], eyes="glasses",
+                     mouth="smile", wrinkles=True, collar="ruff", extra="rosary"),
+    "tito": dict(bg=C["red"], skin=C["skin"], hair=C["orange"], hair_style="spiky", body=C["red"], collar="ruff",
+                 eyes="wide", mouth="open", brows="up"),
+    "clemente": dict(bg=C["amber"], skin=hexc("#e8b090"), hair=C["stone"], hair_style="bald", body=C["brown"], eyes="glasses",
+                     mustache=C["stone"], mouth="flat", wrinkles=True, collar="tie"),
+    "zurda": dict(bg=C["violet"], skin=hexc("#d99a6c"), hair=INK, hair_style="long", body=C["dusk"], eyes="dot",
+                  brows="angry", mouth="smirk", hat="beret", hat_col=C["maroon"], extra="earring"),
+    # El Centro
+    "marga": dict(bg=C["sky"], skin=C["skin"], hair=C["brown"], hair_style="bob", body=C["navy"], eyes="glasses",
+                  mouth="flat", collar="shirt", extra="pen"),
+    "rayo": dict(bg=C["gold"], skin=hexc("#c98a5c"), hair=INK, hair_style="short", body=C["orange"], eyes="dot",
+                 mouth="grin", hat="cap", hat_col=C["gold"], extra="phone"),
+    "vale": dict(bg=C["pink"], skin=C["skin"], hair=C["magenta"], hair_style="long", body=C["pink"], eyes="wide",
+                 eye_col=C["violet"], mouth="red", extra="star"),
+    "trilero": dict(bg=C["teal"], skin=hexc("#e0a27a"), hair=INK, hair_style="slick", body=C["maroon"], eyes="dot",
+                    brows="angry", mouth="smirk", mustache=INK, extra="cig"),
+    # Los Rascacielos
+    "valdes": dict(bg=C["navy"], skin=C["skin"], hair=C["cream"], hair_style="bob", body=INK, eyes="dot", brows="angry",
+                   mouth="flat", collar="shirt", extra="earring"),
+    "becario": dict(bg=C["mint"], skin=C["skin"], hair=C["brown"], hair_style="spiky", body=C["cream"], eyes="glasses",
+                    brows="up", mouth="open", collar="tie", hat="headset"),
+    "toni": dict(bg=C["gold"], skin=hexc("#e8b090"), hair=C["gold"], hair_style="slick", body=C["navy"], eyes="shades",
+                 shade_col=C["gold"], mouth="grin", collar="tie", extra="chain"),
+    "null": dict(bg=hexc("#1c2466"), skin=hexc("#c98a5c"), hair=C["mint"], hair_style="short", body=INK, eyes="visor",
+                 shade_col=C["mint"], mouth="flat", blush=False),
+    # La Feria
+    "zambini": dict(bg=C["maroon"], skin=C["skin"], hair=INK, hair_style="short", body=INK, eyes="dot", brows="up",
+                    mouth="smirk", mustache=INK, hat="top", hat_col=C["red"], collar="shirt"),
+    "olga": dict(bg=C["violet"], skin=hexc("#e0a27a"), hair=INK, hair_style="long", body=C["plum"], eyes="closed",
+                 mouth="red", hat="veil", hat_col=C["orchid"], extra="crystal"),
+    "paco": dict(bg=C["orange"], skin=hexc("#e8b090"), hair=C["brown"], hair_style="bald", body=C["red"], eyes="dot",
+                 mouth="grin", mustache=C["brown"], face="wide", hat="cap", hat_col=C["red"], extra="chain"),
+    "pirulo": dict(bg=C["cyan"], skin=C["cream"], hair=C["orange"], hair_style="afro", body=C["blue"], eyes="wide",
+                   mouth="grin", hat="clown", collar="ruff"),
+}
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     district_puerto().save(OUT / "puerto_map.png")
@@ -447,6 +1211,20 @@ def main():
     backdrop_callejon().save(OUT / "puerto_event.png")
     for k in ("lola", "brea", "nico", "sirena"):
         portrait(k).save(OUT / f"rival_{k}.png")
+    district_casco().save(OUT / "casco_map.png")
+    district_centro().save(OUT / "centro_map.png")
+    district_torres().save(OUT / "torres_map.png")
+    district_feria().save(OUT / "feria_map.png")
+    backdrop_ultramarinos().save(OUT / "casco_shop.png")
+    backdrop_soportales().save(OUT / "casco_event.png")
+    backdrop_galerias().save(OUT / "centro_shop.png")
+    backdrop_metro().save(OUT / "centro_event.png")
+    backdrop_tienda_cristal().save(OUT / "torres_shop.png")
+    backdrop_azotea().save(OUT / "torres_event.png")
+    backdrop_tombola().save(OUT / "feria_shop.png")
+    backdrop_tren_bruja().save(OUT / "feria_event.png")
+    for k, spec in RIVALS.items():
+        face(spec).save(OUT / f"rival_{k}.png")
     print("ok", OUT)
 
 

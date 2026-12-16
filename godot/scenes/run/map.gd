@@ -44,6 +44,7 @@ var _horizontal := false
 var _sky: Control
 var _zone_name: Label
 var _zone_kind: Label
+var _tut_rule: Control
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _ready() -> void:
 	Audio.play_music("hall")
 	_build()
 	Tutorial.step_later("map")
+	Tutorial.step_later("rule", _tut_rule)
 	if Tutorial.seen("buff"):
 		Tutorial.step_later("done", null, 0.6)
 
@@ -77,6 +79,13 @@ func _build() -> void:
 	_sky.visible = not _horizontal
 	head.add_child(UI.title((tr("BARRIO %d · INFINITO") % run.ante) if run.endless else (tr("BARRIO %d/%d") % [run.ante, run.max_antes]), 20, Palette.GOLD))
 	head.add_child(UI.title(tr(Districts.name_of(run.ante)), 20, Palette.CREAM))
+	var rule := Districts.rule_of(run.ante)
+	var rl := UI.text(tr("REGLA: ") + tr(rule[0]), Palette.CYAN)
+	rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rl.mouse_filter = Control.MOUSE_FILTER_PASS
+	InfoPopup.attach(rl, func(): return [[tr(rule[0]), Palette.CYAN], [tr(rule[1]), Palette.CREAM]])
+	head.add_child(rl)
+	_tut_rule = rl
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)

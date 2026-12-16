@@ -209,6 +209,11 @@ func _build_ui() -> void:
 		_rival_id = Session.run.current_rival()
 		if _rival_id != "":
 			left.add_child(_build_rival_box())
+		var rule := Districts.rule_of(Session.run.ante)
+		var rl := UI.text(tr("REGLA: ") + tr(rule[0]), Palette.CYAN)
+		rl.mouse_filter = Control.MOUSE_FILTER_PASS
+		InfoPopup.attach(rl, func(): return [[tr(rule[0]), Palette.CYAN], [tr(rule[1]), Palette.CREAM]])
+		left.add_child(rl)
 	else:
 		stats_label = UI.text("", Palette.PARCHMENT)
 		left.add_child(stats_label)

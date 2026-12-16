@@ -325,6 +325,8 @@ func preview_time() -> float:
 		t += 1.0
 	if has_set("vista"):
 		t += 1.0
+	if Districts.of(ante)["id"] == "casco":
+		t *= 0.75  # Callejones
 	return t
 
 
@@ -417,6 +419,9 @@ func start_board() -> GameEngine:
 		var em := Catalog.boss_modifier(elite_extra)
 		if em:
 			mods.append(em)
+	var rule := Districts.rule_modifier(ante)
+	if rule:
+		mods.append(rule)
 	options["modifiers"] = mods
 	options["waves"] = board_waves()
 	var dims := board_dims()

@@ -1435,6 +1435,39 @@ func test_rival_in_run() -> void:
 	for m in e.modifiers:
 		has = has or m is Rival
 	check(has, "el rival juega en la mesa")
-	# otros barrios sin rivales todavía
+	# cada barrio tiene sus 4 rivales y su mapa
+	for d in Districts.LIST:
+		eq(Rival.for_district(d["id"]).size(), 4, "4 rivales en " + d["name"])
+		check(ResourceLoader.exists(Districts.ART + d["id"] + "_map.png"), "mapa de " + d["name"])
+		check(ResourceLoader.exists(Districts.ART + d["id"] + "_shop.png"), "tienda de " + d["name"])
+		check(ResourceLoader.exists(Districts.ART + d["id"] + "_event.png"), "eventos de " + d["name"])
+	for k in Rival.ROSTER:
+		check(ResourceLoader.exists(Districts.ART + "rival_%s.png" % k), "retrato de " + k)
+
+
+func test_district_rules() -> void:
+	# La Marea (Puerto): cada 20 s cambia dos cartas tapadas
+	var e := GameEngine.new({"seed": 4, "time": 999.0, "modifiers": [Districts.Rule.new("puerto")]})
+	var swaps := [0]
+	e.event.connect(func(t, _d): if t == "swap": swaps[0] += 1)
+	e.start()
+	for k in 40:
+		e.tick()
+	check(swaps[0] >= 1, "la marea mueve cartas")
+	# Vértigo (Rascacielos): los fallos cuestan más
+	var r := Districts.Rule.new("torres")
+	eq(r.miss_cost_factor(e), 1.25, "vértigo")
+	# El Metro (Centro): enseña una pareja
+	var f := GameEngine.new({"seed": 4, "time": 999.0, "modifiers": [Districts.Rule.new("centro")]})
+	var peeks := [0]
+	f.event.connect(func(t, _d): if t == "peek": peeks[0] += 1)
+	f.start()
+	for k in 25:
+		f.tick()
+	eq(peeks[0], 1, "pasa el metro")
+	# Callejones (Casco Viejo): menos vista previa
+	var run := RoguelikeRun.new(3)
+	var before := run.preview_time()
 	run.ante = 2
-	eq(run.rival_at(0, 0), "", "el Casco Viejo aún no tiene rivales")
+	check(run.preview_time() < before, "callejones")
+	eq(Districts.rule_of(5)[0], "LA TOMBOLA", "la feria")
