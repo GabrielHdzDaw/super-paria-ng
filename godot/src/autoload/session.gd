@@ -5,6 +5,15 @@ enum Mode { ARCADE, RUN, ZEN, VERSUS }
 
 const SETTINGS_PATH := "user://settings.cfg"
 const ARCADE_TIME := 90.0
+## Tamaños de mesa de Arcade (columnas x filas): tiempo inicial y multiplicador
+## de la puntuación final. Con el multiplicador todos los tamaños comparten
+## récord y ranking.
+const ARCADE_SIZES := {
+	"4x4": {"time": 90.0, "mult": 1.0},
+	"5x4": {"time": 110.0, "mult": 1.25},
+	"6x4": {"time": 130.0, "mult": 1.5},
+	"6x5": {"time": 160.0, "mult": 2.0},
+}
 ## Página de la tienda (se cambia por la del juego cuando Steam asigne el app id).
 const STEAM_URL := "https://store.steampowered.com/"
 const DEMO_ANTES := 2
@@ -26,7 +35,7 @@ var zen := {}
 ## Móvil o tablet (Android/iOS). SP_MOBILE=1 lo simula en PC para probar.
 static var mobile := OS.has_feature("mobile") or OS.get_environment("SP_MOBILE") == "1"
 
-var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "card_style": "classic", "last_ascension": 0,
+var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "arcade_size": "4x4", "card_style": "classic", "last_ascension": 0,
 	"four_color": false, "parallax": 1.0, "flashes": 1.0,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
@@ -68,6 +77,24 @@ func start_versus(seed_value: int) -> void:
 		"rival": {"pairs": 0, "score": 0, "combo": 0, "done": false}}
 	result = {}
 	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+func arcade_size() -> String:
+	var s: String = settings.get("arcade_size", "4x4")
+	return s if ARCADE_SIZES.has(s) else "4x4"
+
+
+func arcade_dims() -> Vector2i:
+	var p := arcade_size().split("x")
+	return Vector2i(int(p[0]), int(p[1]))
+
+
+func arcade_time() -> float:
+	return ARCADE_SIZES[arcade_size()]["time"]
+
+
+func arcade_mult() -> float:
+	return ARCADE_SIZES[arcade_size()]["mult"]
 
 
 func start_arcade() -> void:

@@ -612,6 +612,14 @@ Pierde 2 runs,Pierde 2 runs,Lose 2 runs
 Haz 12000 puntos en una mesa,Haz 12000 puntos en una mesa,Score 12000 points on one board
 Derrota a 2 jefes,Derrota a 2 jefes,Defeat 2 bosses
 MESA %d / %d,MESA %d / %d,BOARD %d / %d
+MESA %s,MESA %s,BOARD %s
+"PAREJAS  %d/%d
+INTENTOS %d
+PRECISION %d%%","PAREJAS  %d/%d
+INTENTOS %d
+PRECISION %d%%","PAIRS    %d/%d
+TRIES    %d
+ACCURACY %d%%"
 ¡FALTAN PUNTOS!,¡FALTAN PUNTOS!,NOT ENOUGH POINTS!
 Imán,Imán,Magnet
 Estrella,Estrella,Star

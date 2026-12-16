@@ -23,6 +23,8 @@ var _dots: HBoxContainer
 var _continue: Button
 ## Modalidad de cartas: CLASICA o ILUSTRADA (cuadradas, con boosts en Run).
 var _style_btn: Button
+## Tamaño de mesa de Arcade.
+var _size_btn: Button
 var _busy := false
 var _t := 0.0
 var _floaters: Array[CardView] = []
@@ -68,6 +70,11 @@ func _ready() -> void:
 	_continue.size = Vector2(120, 0)
 	_continue.add_to_group("gamepad_first")
 	_ui.add_child(_continue)
+	_size_btn = UI.button("", _next_size)
+	_size_btn.position = Vector2(320 - 75, CARD_Y + MenuCard.SIZE.y + 14)
+	_size_btn.size = Vector2(150, 0)
+	_ui.add_child(_size_btn)
+	_refresh_size()
 	_style_btn = UI.button("", _toggle_style)
 	_style_btn.position = Vector2(320 - 90, 318)
 	_style_btn.size = Vector2(180, 0)
@@ -161,7 +168,21 @@ func _show_option(dir: int, animate: bool) -> void:
 		old.queue_free()
 	_continue.visible = kind == "run" and Session.has_run()
 	_style_btn.visible = kind in ["run", "arcade", "zen", "versus"]
+	_size_btn.visible = kind == "arcade"
 	_refresh_dots()
+
+
+func _refresh_size() -> void:
+	var m := Session.arcade_mult()
+	_size_btn.text = "<  " + tr("MESA %s") % Session.arcade_size() + ("  x%s" % str(m) if m != 1.0 else "") + "  >"
+
+
+## Siguiente tamaño de mesa de Arcade (4x4 → 5x4 → 6x4 → 6x5 → 4x4).
+func _next_size() -> void:
+	var sizes: Array = Session.ARCADE_SIZES.keys()
+	Session.settings["arcade_size"] = sizes[(sizes.find(Session.arcade_size()) + 1) % sizes.size()]
+	Session.save_settings()
+	_refresh_size()
 
 
 func _refresh_style() -> void:

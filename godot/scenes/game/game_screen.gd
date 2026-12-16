@@ -326,7 +326,8 @@ func _new_board() -> void:
 	board.position = _board_pos
 	match Session.mode:
 		Session.Mode.ARCADE:
-			engine = GameEngine.new({"time": Session.ARCADE_TIME})
+			var dims := Session.arcade_dims()
+			engine = GameEngine.new({"time": Session.arcade_time(), "cols": dims.x, "rows": dims.y})
 		Session.Mode.VERSUS:
 			# misma semilla en los dos lados: la misma mesa exacta
 			# mismas cartas para los dos, colocadas distinto en cada mesa
@@ -809,7 +810,7 @@ func _refresh_hud() -> void:
 		Session.Mode.ARCADE:
 			lbl_left.text = "ARCADE"
 			chips_box.visible = false
-			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.attempts, int(engine.accuracy() * 100)]
+			stats_label.text = tr("PAREJAS  %d/%d\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.built_pairs * engine.waves, engine.attempts, int(engine.accuracy() * 100)]
 		Session.Mode.VERSUS:
 			chips_box.visible = false
 			_send_progress()
@@ -934,10 +935,11 @@ func _after_board(won: bool) -> void:
 	match Session.mode:
 		Session.Mode.ARCADE:
 			Session.show_summary({
-				"kind": "arcade", "won": won,
+				"kind": "arcade", "won": won, "size": Session.arcade_size(), "mult": Session.arcade_mult(),
 				"time": int(floor(engine.time_left)) if won else 0,
 				"combos": engine.banked.duplicate(),
-				"score": engine.arcade_score() if won else engine.combo_score(),
+				# el tamaño de mesa multiplica la puntuación final
+				"score": int(round((engine.arcade_score() if won else engine.combo_score()) * Session.arcade_mult())),
 				"pairs": engine.pairs, "accuracy": engine.accuracy(),
 			})
 		Session.Mode.VERSUS:

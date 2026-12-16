@@ -104,6 +104,10 @@ func _count() -> void:
 		total += s[1]
 	if kind == "arcade":
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
+		var mult: float = r.get("mult", 1.0)
+		if mult != 1.0:
+			_row(tr("MESA %s") % r.get("size", "4x4"), "x%s" % str(mult), Palette.CYAN)
+			await _count_to(total, r["score"])
 		_total.text = "%d" % r["score"]
 	elif kind == "run":
 		if r.get("endless", false):
