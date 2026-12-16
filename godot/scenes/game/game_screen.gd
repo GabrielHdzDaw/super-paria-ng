@@ -336,6 +336,8 @@ func _new_board() -> void:
 			engine = GameEngine.new({"timed": false, "seed": seed_value})
 		Session.Mode.RUN:
 			engine = Session.run.start_board()
+	if Session.mode != Session.Mode.RUN:
+		preview_time = GameEngine.base_preview(engine.cards.size())
 	engine.event.connect(_on_event)
 	_layout_board()
 	if Session.mode == Session.Mode.VERSUS:

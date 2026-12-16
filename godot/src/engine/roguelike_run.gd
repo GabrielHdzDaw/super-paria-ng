@@ -320,7 +320,8 @@ func preview_time() -> float:
 		return 0.0
 	if is_boss_next() and Catalog.boss_rules(current_boss()).has("preview"):
 		return Catalog.boss_rules(current_boss())["preview"]
-	var t := 1.0 + 1.0 * buffs.count("sharp_eye")
+	var dims := board_dims()
+	var t := GameEngine.base_preview(dims.x * dims.y) + 1.0 * buffs.count("sharp_eye")
 	if jokers.has("eagle_eye"):
 		t += 1.0
 	if has_set("vista"):

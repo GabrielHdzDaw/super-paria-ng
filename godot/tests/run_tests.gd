@@ -1489,3 +1489,14 @@ func test_avatar() -> void:
 	check(seen.size() > 15, "el aleatorio mezcla de verdad")
 	var broken := Avatar.normalize({"hair_style": "mohicano", "skin": 7})
 	eq(broken["hair_style"], Avatar.PRESETS[0]["hair_style"], "piezas que no existen se arreglan")
+
+
+func test_preview_by_size() -> void:
+	eq(GameEngine.base_preview(16), 1.0, "4x4: 1 s")
+	check(GameEngine.base_preview(20) > 1.0, "5x4 más")
+	check(GameEngine.base_preview(30) > GameEngine.base_preview(24), "6x5 más que 6x4")
+	var run := RoguelikeRun.new(3)
+	var small := run.preview_time()
+	run.ante = 5
+	run.deck_id = "classic"
+	check(run.preview_time() > small * 1.2, "la run da más vista previa en mesas grandes (con Feria incluida)")

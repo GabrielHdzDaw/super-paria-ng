@@ -164,6 +164,12 @@ func _build_board(deck: Array, n_pairs: int, mode: String) -> void:
 	seen.fill(false)
 
 
+## Vista previa de base según el tamaño de la mesa: 1 s para 16 cartas
+## (4x4) y proporcional a partir de ahí (6x5, 30 cartas: 1,9 s).
+static func base_preview(n_cards: int) -> float:
+	return snappedf(maxf(1.0, n_cards / 16.0), 0.05)
+
+
 func is_pair(a: CardData, b: CardData) -> bool:
 	if pair_mode == "two_faced":
 		return a.value == b.value and a.is_red() != b.is_red()
