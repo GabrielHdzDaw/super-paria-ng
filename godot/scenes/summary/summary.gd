@@ -157,6 +157,7 @@ func _go_endless() -> void:
 	if not _run.go_endless():
 		return
 	Session.run = _run
+	Session.checkpoint()
 	Session.mode = Session.Mode.RUN
 	Audio.play_sfx("wow", -2.0)
 	Scenes.go("res://scenes/run/picker.tscn")

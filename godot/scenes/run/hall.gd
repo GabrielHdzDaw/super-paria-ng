@@ -131,7 +131,7 @@ func _rebuild() -> void:
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
-	var play := UI.button(tr("SALIR DE LA TIENDA") if _in_shop() else tr("VOLVER AL MAPA"), _to_map)
+	var play := UI.button(tr("VOLVER AL MAPA"), _to_map)
 	play.custom_minimum_size = Vector2(170, 0)
 	foot.add_child(play)
 
@@ -143,6 +143,7 @@ func _in_shop() -> bool:
 func _to_map() -> void:
 	if _in_shop():
 		run.leave_shop()
+		Session.checkpoint()
 	Scenes.go("res://scenes/run/map.tscn")
 
 
@@ -180,6 +181,7 @@ func _price_button(label: String, price: int, cb: Callable) -> Button:
 
 func _buy(ok: bool) -> void:
 	if ok:
+		Session.checkpoint()
 		Audio.play_sfx("deal", -2.0, 1.2)
 		Audio.play_sfx("score", -6.0)
 	else:

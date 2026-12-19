@@ -317,6 +317,7 @@ func _choose(c: int) -> void:
 	if _busy or not run.choose_node(c):
 		return
 	_busy = true
+	Session.checkpoint()
 	InfoPopup.hide_for(InfoPopup._target, true)
 	Audio.play_sfx("deal", -4.0)
 	# tu personaje camina hasta allí

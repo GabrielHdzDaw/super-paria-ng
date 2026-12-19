@@ -109,6 +109,7 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 	head.add_child(sp)
 	var skip := UI.button("SALTAR  +1 FICHA", func():
 		run.skip_joker()
+		Session.checkpoint()
 		Audio.play_sfx("score")
 		Session.continue_run())
 	head.add_child(skip)
@@ -131,6 +132,7 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 		col.add_child(jv)
 		var sell := UI.button(tr("VENDER +%d") % run.sell_price(id), func():
 			if run.sell_joker(id):
+				Session.checkpoint()
 				Progress.add("jokers_sold")
 				Audio.play_sfx("score", -6.0)
 				_build())
@@ -141,5 +143,6 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 func _pick(id: String, buff: bool) -> void:
 	var ok := run.pick_buff(id) if buff else run.pick_joker(id)
 	if ok:
+		Session.checkpoint()
 		Audio.play_sfx("wow", -4.0)
 		Session.continue_run()

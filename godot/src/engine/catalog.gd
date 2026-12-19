@@ -713,12 +713,13 @@ class Clairvoyant extends GameModifier:
 
 
 class SecondChance extends GameModifier:
-	var run: RefCounted
+	var run_ref: WeakRef
 
 	func _init(p_run: RefCounted) -> void:
-		run = p_run
+		run_ref = weakref(p_run) if p_run else null
 
 	func on_time_up(e: GameEngine) -> bool:
+		var run = run_ref.get_ref() if run_ref else null
 		if run == null or run.second_chance_used:
 			return false
 		run.second_chance_used = true
@@ -787,12 +788,13 @@ class Insurance extends GameModifier:
 
 
 class Snowball extends GameModifier:
-	var run: RefCounted
+	var run_ref: WeakRef
 
 	func _init(p_run: RefCounted) -> void:
-		run = p_run
+		run_ref = weakref(p_run) if p_run else null
 
 	func combo_multiplier() -> float:
+		var run = run_ref.get_ref() if run_ref else null
 		return 1.0 + 0.1 * (run.boards_won if run else 0)
 
 

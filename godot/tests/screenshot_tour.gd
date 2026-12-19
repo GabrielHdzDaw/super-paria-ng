@@ -7,6 +7,7 @@ var current: Node
 
 
 func _ready() -> void:
+	Session.save_path = "user://tour_run.bin"
 	if OS.has_environment("SHOTS_DIR"):
 		out_dir = OS.get_environment("SHOTS_DIR")
 	DirAccess.make_dir_recursive_absolute(out_dir)

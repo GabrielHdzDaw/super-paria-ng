@@ -1500,3 +1500,51 @@ func test_preview_by_size() -> void:
 	run.ante = 5
 	run.deck_id = "classic"
 	check(run.preview_time() > small * 1.2, "la run da más vista previa en mesas grandes (con Feria incluida)")
+
+
+func test_run_lifetime() -> void:
+	var run := RoguelikeRun.new(21)
+	run.jokers.assign(["second_chance", "snowball"])
+	run.start_board()
+	var ref: WeakRef = weakref(run)
+	run = null
+	check(ref.get_ref() == null, "modifiers release run")
+
+
+func test_run_save() -> void:
+	const Save := preload("res://src/engine/run_save.gd")
+	var folder := OS.get_environment("TEMP") if OS.has_environment("TEMP") else "user://"
+	var path := folder.path_join("test_run_%d.bin" % OS.get_process_id())
+	var run := RoguelikeRun.new(42, null, "classic", 2)
+	play_board(run)
+	run.finish_board()
+	run.phase = RoguelikeRun.Phase.SHOP
+	run.chips = 100
+	check(run.buy_card(0))
+	check(Save.save(path, run), "write run")
+	var loaded := Save.restore(path)
+	check(loaded != null, "read run")
+	if loaded == null:
+		Save.clear(path)
+		return
+	eq(loaded.phase, run.phase)
+	eq(loaded.map, run.map)
+	eq(loaded.actions, run.actions)
+	eq(loaded.stats, run.stats)
+	eq(loaded.chips, run.chips)
+	check(not loaded.buy_card(0))
+	var index := loaded.shop_cards.size() - 1
+	var card: CardData = loaded.shop_cards[index].card
+	check(loaded.deck.has(card))
+	check(loaded.buy_card(index))
+	eq(card.edition, loaded.shop_cards[index].edition)
+	eq(loaded.rng.next_float(), run.rng.next_float())
+	check(Save.save(path, loaded))
+	check(Save.save(path, loaded))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("incomplete")
+	f.close()
+	var backup := Save.restore(path)
+	check(backup != null and backup.chips == loaded.chips, "recover backup")
+	check(Save.clear(path))
+	check(Save.restore(path) == null)

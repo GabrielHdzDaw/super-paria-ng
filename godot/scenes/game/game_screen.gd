@@ -1082,7 +1082,8 @@ func _after_board(won: bool) -> void:
 			var ante := run.ante
 			var board := run.board_in_ante
 			var score_before := run.score
-			var phase := run.finish_board()
+			run.finish_board()
+			Session.checkpoint()
 			if won:
 				var earned := 0
 				for e in run.last_breakdown:
@@ -1175,7 +1176,8 @@ func _toggle_pause() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	v.add_child(UI.button("CONTINUAR", _toggle_pause))
-	v.add_child(UI.button("MENU PRINCIPAL", func():
+	var daily := Session.mode == Session.Mode.RUN and Session.run.daily != ""
+	v.add_child(UI.button("ABANDONAR" if daily else "MENU", func():
 		get_tree().paused = false
 		Session.to_menu()))
 	UI.pop_in(p)

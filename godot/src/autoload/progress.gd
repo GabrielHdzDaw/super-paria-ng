@@ -189,7 +189,8 @@ func _save() -> void:
 	cfg.set_value("unlocks", "achievements", achievements)
 	cfg.set_value("runs", "daily", daily)
 	cfg.set_value("meta", "levels", meta)
-	cfg.save(_path())
+	if cfg.save(_path()) != OK:
+		Session.save_error()
 
 
 ## Solo para pruebas y para el botón de la colección.

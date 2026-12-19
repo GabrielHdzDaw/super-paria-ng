@@ -16,7 +16,7 @@ func _ready() -> void:
 	_rebuild()
 
 
-func _rebuild() -> void:
+func _rebuild(confirm := "") -> void:
 	if _root:
 		_root.queue_free()
 	_root = CenterContainer.new()
@@ -93,12 +93,21 @@ func _rebuild() -> void:
 		var sc: int = Progress.daily[d["date"]]
 		daily.add_child(UI.text(tr("HOY: %s") % (str(sc) + tr(" PTS") if sc >= 0 else tr("SIN TERMINAR")), Palette.GOLD))
 	else:
-		daily.add_child(UI.button("JUGAR DIARIA", Session.start_daily))
+		daily.add_child(UI.button("JUGAR DIARIA", _request_start.bind("daily")))
+		daily.visible = confirm == ""
 
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 10)
 	v.add_child(foot)
+	if confirm != "":
+		foot.add_child(UI.text("¿REEMPLAZAR PARTIDA?", Palette.GOLD))
+		foot.add_child(UI.button("VOLVER", _rebuild))
+		if confirm == "daily":
+			foot.add_child(UI.button("JUGAR DIARIA", Session.start_daily))
+		else:
+			foot.add_child(UI.button("EMPEZAR", _start))
+		return
 	foot.add_child(UI.button("VOLVER", Session.to_menu))
 	var me := Avatar.make(Avatar.current(), "portrait", 0.5)
 	me.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -106,9 +115,18 @@ func _rebuild() -> void:
 	foot.add_child(UI.button("TU PERSONAJE", func():
 		AvatarEditor.back_to = "res://scenes/run/run_setup.tscn"
 		Scenes.go("res://scenes/avatar/avatar_editor.tscn")))
-	var go := UI.button("EMPEZAR RUN", _start)
+	var go := UI.button("EMPEZAR", _request_start.bind("run"))
 	go.custom_minimum_size = Vector2(140, 0)
 	foot.add_child(go)
+
+
+func _request_start(kind: String) -> void:
+	if Session.has_run():
+		_rebuild(kind)
+	elif kind == "daily":
+		Session.start_daily()
+	else:
+		_start()
 
 
 ## La primera vez se pregunta si quiere tutorial; desde Opciones se puede

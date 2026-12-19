@@ -36,6 +36,7 @@ var _floaters: Array[CardView] = []
 
 
 func _ready() -> void:
+	Session.restore_interrupted_board()
 	Session.use_chosen_style()
 	Audio.play_music("menu")
 	_bg = MistBackground.new()
@@ -65,7 +66,7 @@ func _ready() -> void:
 	_dots = HBoxContainer.new()
 	_dots.add_theme_constant_override("separation", 5)
 	_ui.add_child(_dots)
-	_continue = UI.button("CONTINUAR RUN", Session.continue_run)
+	_continue = UI.button("CONTINUAR", Session.continue_run)
 	_continue.position = Vector2(320 - 60, CARD_Y + MenuCard.SIZE.y + 14)
 	_continue.size = Vector2(120, 0)
 	_continue.add_to_group("gamepad_first")

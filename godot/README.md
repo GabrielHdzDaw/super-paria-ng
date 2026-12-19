@@ -5,7 +5,7 @@ Migración de Super Paria NG (Angular) a Godot 4.7, en pixel art.
 ## Abrir el proyecto
 
 1. Instala [Godot 4.7](https://godotengine.org/download) (versión estándar, no .NET).
-2. En el gestor de proyectos, **Importar** y elige `godot/project.godot`.
+2. En el gestor de proyectos, **Importar** y elige `project.godot`.
 3. F5 para jugar. Modos ARCADE, RUN y ZEN, más OPCIONES (volúmenes, pantalla completa, vibración).
    *GALERIA (DEV)* enseña todas las cartas.
 
@@ -16,6 +16,12 @@ en el resumen, acelera el recuento con el izquierdo). Esc hace lo mismo que el d
 **COLECCION** enseña los 25 comodines, 7 cartas especiales, mejoras y jefes. 10 comodines y
 3 cartas (Steel, Lucky, Frozen) se desbloquean con logros (`Catalog.UNLOCKS`); el progreso
 se guarda en `user://progress.cfg`.
+
+## Guardado de partidas
+
+**Continuar** recupera la partida desde el mapa, la tienda, una elección o el inicio de la mesa.
+En la diaria solo se guarda entre mesas. Abandonar una mesa diaria consume el intento.
+Hay una ranura por versión (`user://run.bin` o `user://run_demo.bin`) con respaldo `.bak`.
 
 ## Estructura
 
@@ -37,22 +43,23 @@ se guarda en `user://progress.cfg`.
 ## Regenerar los placeholders
 
 ```bash
-python3 godot/tools/gen_placeholders.py   # requiere Pillow
+python3 tools/gen_placeholders.py   # requiere Pillow
 ```
 
 ## Tests
 
 ```bash
 # 527 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
-godot --headless --path godot -s res://tests/run_tests.gd
+godot --headless --path . -s res://tests/run_tests.gd
+godot --headless --path . -s res://tests/run_resume.gd
 
 # capturas de todas las pantallas en user://shots (o SHOTS_DIR)
-godot --path godot res://tests/screenshot_tour.tscn
+godot --path . res://tests/screenshot_tour.tscn
 ```
 
 ```bash
 # tiempo por fotograma de varias pantallas simulando un móvil 2400x1080
-SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path godot \
+SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path . \
   --rendering-driver opengl3 --resolution 2400x1080 res://tests/perf_bench.tscn
 ```
 
@@ -89,7 +96,7 @@ la run en curso guarda la suya en `RoguelikeRun.style`.
   por ediciones (Prisma, Holograma), por tiempo (Arena dorada, Remanso, Rebobinar), por fallos (Rencor,
   Precisión, Escudo) y de mesa (Rayo, Linterna, Imán, Dado, Cofre, Tragaperras). Diez se desbloquean con
   hitos (`Catalog.UNLOCKS`). Las ediciones valen para cartas normales y de efecto.
-- Arte: `python3 godot/tools/gen_square_cards.py` (escribe `assets/art/square/`). Hoja de contacto en
+- Arte: `python3 tools/gen_square_cards.py` (escribe `assets/art/square/`). Hoja de contacto en
   `docs/img/cartas_ilustradas.png`. Capturas: `res://tests/square_tour.tscn`.
 
 ## Puntos mínimos por mesa (v0.9, las dos modalidades)
@@ -126,7 +133,7 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 - La primera vez que empiezas una run (nunca has jugado ninguna) el juego pregunta si quieres hacer el tutorial. Desde Opciones, **REPETIR TUTORIAL** hace que la siguiente run empiece con él.
 - `src/ui/tutorial.gd` (autoload `Tutorial`): cada pantalla llama a `Tutorial.step(clave, nodo)` cuando toca; la ventana pausa el juego, atenúa la pantalla y marca la parte de la que habla, colocándose donde menos tape.
 - Pasos: run y torres, reloj, puntos mínimos, comodines/boosts, mesa, pareja, fallo, combo, carta de efecto, mesa superada, recuento, mapa, tienda (comodines, mazo y opciones), elegir comodín, evento, mesa difícil, jefe, mejora y despedida. Se puede saltar en cualquier momento.
-- Capturas: `xvfb-run -a godot --path godot --rendering-driver opengl3 res://tests/tutorial_tour.tscn`.
+- Capturas: `xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/tutorial_tour.tscn`.
 
 ## Modo Run (v0.4)
 

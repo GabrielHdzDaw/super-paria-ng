@@ -2,3 +2,6 @@
 /android/
 *.translation
 __pycache__/
+/android-keys/
+/builds/
+/SuperParia-godot.zip

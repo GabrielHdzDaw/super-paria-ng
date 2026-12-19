@@ -64,6 +64,7 @@ func _choose(i: int) -> void:
 	if _done or not run.resolve_event(i):
 		return
 	_done = true
+	Session.checkpoint()
 	Progress.add("events_seen")
 	for c in _box.get_children():
 		if c is Button:

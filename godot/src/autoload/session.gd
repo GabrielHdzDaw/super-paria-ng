@@ -18,6 +18,8 @@ var demo := OS.has_feature("demo") or OS.get_environment("SUPERPARIA_DEMO") == "
 var mode := Mode.ARCADE
 ## Modalidad de cartas de lo que se está jugando o enseñando (ver CardStyle).
 var active_style := "classic"
+const RunSave := preload("res://src/engine/run_save.gd")
+var save_path := "user://run_demo.bin" if demo else "user://run.bin"
 var run: RoguelikeRun
 ## Resultado de la última partida para la pantalla de resumen.
 var result := {}
@@ -44,6 +46,30 @@ var records := {"arcade": 0, "run": 0, "run_boards": 0, "arcade_5x4": 0, "arcade
 func _ready() -> void:
 	_migrate_user_dir()
 	load_settings()
+	run = RunSave.restore(save_path)
+
+
+var _last_save_error := -5000
+
+
+func save_error() -> void:
+	if Time.get_ticks_msec() - _last_save_error >= 5000:
+		_last_save_error = Time.get_ticks_msec()
+		Toast.say.call_deferred(tr("NO SE PUDO GUARDAR"))
+
+
+func checkpoint() -> void:
+	if not run:
+		return
+	if run.phase in [RoguelikeRun.Phase.WON, RoguelikeRun.Phase.LOST] or (run.daily != "" and run.phase == RoguelikeRun.Phase.HALL):
+		clear_checkpoint()
+	elif has_run() and not RunSave.save(save_path, run):
+		save_error()
+
+
+func clear_checkpoint() -> void:
+	if not RunSave.clear(save_path):
+		save_error()
 
 
 ## v0.6 guarda en una carpeta propia (%APPDATA%/SuperParia) para Steam Cloud.
@@ -147,12 +173,14 @@ func start_run(seed_value := -1, deck := "classic", ascension := 0, tutorial := 
 	else:
 		Tutorial.stop()
 	use_chosen_style()
+	clear_checkpoint()
 	run = RoguelikeRun.new(seed_value, Progress.unlocked_ids.duplicate(), deck, mini(ascension, 1) if demo else ascension, Progress.meta, active_style)
 	if demo:
 		run.max_antes = DEMO_ANTES
 	settings["last_deck"] = deck
 	settings["last_ascension"] = ascension
 	save_settings()
+	checkpoint()
 	# la run empieza jugando la primera mesa; después sale el mapa
 	Scenes.go("res://scenes/game/game_screen.tscn")
 
@@ -170,8 +198,9 @@ func start_daily() -> void:
 	use_chosen_style()
 	run = RoguelikeRun.new(d["seed"], null, d["deck"], d["ascension"], {}, active_style)
 	run.daily = d["date"]
+	clear_checkpoint()
 	Progress.set_daily(d["date"], -1)
-	Scenes.go("res://scenes/run/hall.tscn")
+	Scenes.go("res://scenes/game/game_screen.tscn")
 
 
 static func today() -> String:
@@ -283,6 +312,11 @@ func show_summary(data: Dictionary) -> void:
 	Scenes.go("res://scenes/summary/summary.tscn")
 
 
+func restore_interrupted_board() -> void:
+	if mode == Mode.RUN and run and run.phase == RoguelikeRun.Phase.BOARD:
+		run = RunSave.restore(save_path)
+
+
 func to_menu() -> void:
 	autoplay = false
 	if mode == Mode.VERSUS:
@@ -321,7 +355,8 @@ func save_settings() -> void:
 		cfg.set_value("settings", k, settings[k])
 	for k in records:
 		cfg.set_value("records", k, records[k])
-	cfg.save(SETTINGS_PATH)
+	if cfg.save(SETTINGS_PATH) != OK:
+		save_error()
 	apply_settings()
 
 
