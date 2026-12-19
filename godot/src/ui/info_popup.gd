@@ -155,7 +155,7 @@ func _draw_arrow() -> void:
 # --- Contenido -----------------------------------------------------------------
 
 static func _t(s: String) -> String:
-	return TranslationServer.translate(s)
+	return CardStyle.words(TranslationServer.translate(s))
 
 
 static func joker_info(id: String, edition := "", run: RoguelikeRun = null, owned := false) -> Array:

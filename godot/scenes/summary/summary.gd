@@ -62,11 +62,11 @@ func _ready() -> void:
 		"run":
 			if r.get("demo_end", false):
 				var wl := UI.button("LISTA DE DESEADOS", func(): OS.shell_open(Session.STEAM_URL))
-				wl.tooltip_text = tr("Gracias por jugar. El juego completo tiene 5 torres, Ascension, diaria y modo infinito.")
+				wl.tooltip_text = tr("Gracias por jugar. El juego completo tiene 5 barrios, Ascension, diaria y modo infinito.")
 				buttons.add_child(wl)
 			if r.get("can_endless", false) and _run:
 				var inf := UI.button("MODO INFINITO", _go_endless)
-				inf.tooltip_text = tr("Sigue jugando torres cada vez más altas hasta perder")
+				inf.tooltip_text = tr("Sigue jugando barrios cada vez más difíciles hasta perder")
 				buttons.add_child(inf)
 			if r.get("souls", 0) > 0:
 				buttons.add_child(UI.button("MEJORAS", func(): Scenes.go("res://scenes/meta/upgrades.tscn")))
@@ -104,10 +104,11 @@ func _count() -> void:
 		total += s[1]
 	if kind == "arcade":
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
+		_row("MESA", r.get("size", "4x4"), Palette.CYAN)
 		_total.text = "%d" % r["score"]
 	elif kind == "run":
 		if r.get("endless", false):
-			_row("TORRE ALCANZADA", str(r["ante"]), Palette.GOLD)
+			_row("BARRIO ALCANZADO", str(r["ante"]), Palette.GOLD)
 			_row("MESAS", str(r["boards"]))
 		else:
 			_row("MESAS", str(r["boards"]))
@@ -139,7 +140,8 @@ func _count() -> void:
 			UI.pop_in(rec)
 			UI.burst(self, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
 		else:
-			_row("RECORD", str(Session.records[kind]), Palette.STONE)
+			var key: String = Session.arcade_key(r.get("size", "4x4")) if kind == "arcade" else kind
+			_row("RECORD", str(Session.records.get(key, 0)), Palette.STONE)
 
 
 ## Clic izquierdo: acelera el recuento. Clic derecho: menú.
@@ -155,6 +157,7 @@ func _go_endless() -> void:
 	if not _run.go_endless():
 		return
 	Session.run = _run
+	Session.checkpoint()
 	Session.mode = Session.Mode.RUN
 	Audio.play_sfx("wow", -2.0)
 	Scenes.go("res://scenes/run/picker.tscn")

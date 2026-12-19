@@ -9,6 +9,10 @@ var tab := "shop"
 var _burn_target: CardData
 var _content: Control
 var _root: Control
+## Partes de la tienda que señala el tutorial.
+var _tut_shop: Control
+var _tut_cards: Control
+var _tut_foot: Control
 
 
 func _ready() -> void:
@@ -16,11 +20,19 @@ func _ready() -> void:
 	# fuera de una tienda del mapa, el hall solo enseña el mazo y los comodines
 	if not _in_shop() and tab == "shop":
 		tab = "deck"
-	var bg := BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1))
-	add_child(bg)
+	# en la tienda, el local del barrio de fondo
+	var place := Districts.backdrop(run.ante, "shop") if _in_shop() else null
+	if place:
+		add_child(PlaceBackdrop.new(place))
+	else:
+		add_child(BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1)))
 	Audio.play_music("hall")
 	_rebuild()
 	UI.pop_in(_root.get_child(0) as Control)
+	if _in_shop() and tab == "shop":
+		Tutorial.step_later("shop", _tut_shop)
+		Tutorial.step_later("shop_cards", _tut_cards)
+		Tutorial.step_later("shop_tools", _tut_foot)
 
 
 func _rebuild() -> void:
@@ -37,6 +49,8 @@ func _rebuild() -> void:
 		frame.set(m, 6)
 	frame.position = Vector2(12, 8)
 	frame.size = Vector2(616, 344)
+	if _in_shop() and Districts.backdrop(run.ante, "shop"):
+		frame.self_modulate.a = 0.8  # que se vea el local de fondo
 	_root.add_child(frame)
 
 	# cabecera
@@ -46,9 +60,9 @@ func _rebuild() -> void:
 	head.add_theme_constant_override("separation", 16)
 	_root.add_child(head)
 	if run.endless:
-		head.add_child(UI.title(tr("TORRE %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
+		head.add_child(UI.title(tr("BARRIO %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
 	else:
-		head.add_child(UI.title("TORRE %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
+		head.add_child(UI.title("BARRIO %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
 		head.add_child(UI.title(tr("MESA %d") % run.board_number(), 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))
@@ -108,6 +122,7 @@ func _rebuild() -> void:
 	foot.size = Vector2(584, 24)
 	foot.add_theme_constant_override("separation", 6)
 	_root.add_child(foot)
+	_tut_foot = foot
 	foot.add_child(UI.button("MENU", Session.to_menu))
 	if _in_shop():
 		var time_btn := _price_button("+10 S", run.time_price(), func(): _buy(run.buy_time()))
@@ -116,7 +131,7 @@ func _rebuild() -> void:
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
-	var play := UI.button(tr("SALIR DE LA TIENDA") if _in_shop() else tr("VOLVER AL MAPA"), _to_map)
+	var play := UI.button(tr("VOLVER AL MAPA"), _to_map)
 	play.custom_minimum_size = Vector2(170, 0)
 	foot.add_child(play)
 
@@ -128,6 +143,7 @@ func _in_shop() -> bool:
 func _to_map() -> void:
 	if _in_shop():
 		run.leave_shop()
+		Session.checkpoint()
 	Scenes.go("res://scenes/run/map.tscn")
 
 
@@ -165,6 +181,7 @@ func _price_button(label: String, price: int, cb: Callable) -> Button:
 
 func _buy(ok: bool) -> void:
 	if ok:
+		Session.checkpoint()
 		Audio.play_sfx("deal", -2.0, 1.2)
 		Audio.play_sfx("score", -6.0)
 	else:
@@ -178,6 +195,7 @@ func _build_shop() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	_content.add_child(row)
+	_tut_shop = row
 	var i := 0
 	for item in run.shop_jokers:
 		var col := _shop_column()
@@ -190,6 +208,10 @@ func _build_shop() -> void:
 		i += 1
 	var sep := VSeparator.new()
 	row.add_child(sep)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 5)
+	row.add_child(cards)
+	_tut_cards = cards
 	i = 0
 	for item in run.shop_cards:
 		var col := _shop_column()
@@ -203,7 +225,7 @@ func _build_shop() -> void:
 		InfoPopup.attach(cv, InfoPopup.shop_card_info.bind(item))
 		col.add_child(cv)
 		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
-		row.add_child(col)
+		cards.add_child(col)
 		i += 1
 	if run.discount() > 0:
 		var d := UI.text(tr("DESCUENTO -%d%%") % int(run.discount() * 100), Palette.MINT)

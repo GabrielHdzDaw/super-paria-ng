@@ -7,6 +7,10 @@ extends Control
 signal pressed
 
 const SIZE := Vector2(48, 64)
+## Modalidad ILUSTRADA (CardStyle): cartas cuadradas con dibujo.
+const SQUARE_SIZE := Vector2(44, 44)
+const SQUARE_MINI := Vector2(24, 24)
+const SQUARE_ART := "res://assets/art/square/"
 const ART := "res://assets/art/placeholder/"
 const FONT: FontFile = preload("res://assets/fonts/Silkscreen-Regular.ttf")
 
@@ -86,13 +90,20 @@ var interactive := true
 var mini := false:
 	set(v):
 		mini = v
-		custom_minimum_size = MINI_SIZE if v else SIZE
+		custom_minimum_size = (SQUARE_MINI if square else MINI_SIZE) if v else card_size()
 		size = custom_minimum_size
 		tilt_enabled = not v
+		_tilt.resize(card_size())
 		material = null if v else _tilt.material
 		pivot_offset = size / 2
 		queue_redraw()
 var data: CardData
+## Carta cuadrada ilustrada. Por defecto, la modalidad activa.
+var square := false:
+	set(v):
+		square = v
+		mini = mini  # recalcula el tamaño
+		queue_redraw()
 
 var _hover := false
 ## Tilt 3D con brillo al pasar el ratón (como en Angular). Se desactiva en mini.
@@ -118,11 +129,19 @@ func set_card(c: CardData) -> void:
 
 
 func _init() -> void:
-	custom_minimum_size = SIZE
-	size = SIZE
-	pivot_offset = SIZE / 2
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	material = _tilt.material
+	square = CardStyle.square()
+
+
+## Tamaño de esta carta (sin contar la versión mini).
+func card_size() -> Vector2:
+	return SQUARE_SIZE if square else SIZE
+
+
+## Tamaño de las cartas de la modalidad activa.
+static func view_size() -> Vector2:
+	return SQUARE_SIZE if CardStyle.square() else SIZE
 
 
 func _ready() -> void:
@@ -183,6 +202,9 @@ func _draw() -> void:
 	if mini:
 		_draw_mini()
 		return
+	if square:
+		_draw_square()
+		return
 	var lift := Vector2.ZERO
 	if not face_up:
 		draw_texture(_tex("cards/card_back.png"), lift)
@@ -235,49 +257,54 @@ func _draw() -> void:
 ## derecha, recortada a la carta.
 func _draw_shine() -> void:
 	var t := _shine / SHINE_PERIOD
-	var x := floorf(lerpf(-SHINE_WIDTH - 30.0, SIZE.x + 6.0, t))
+	var sz := card_size()
+	var x := floorf(lerpf(-SHINE_WIDTH - 30.0, sz.x + 6.0, t))
 	var y := floorf(lerpf(-24.0, 12.0, t))
 	var skew := 30.0  # desplazamiento horizontal a lo alto de la carta (≈ skewX -30°)
 	var pts := PackedVector2Array([
 		Vector2(x + skew, y), Vector2(x + skew + SHINE_WIDTH, y),
-		Vector2(x + SHINE_WIDTH, y + SIZE.y + 30.0), Vector2(x, y + SIZE.y + 30.0),
+		Vector2(x + SHINE_WIDTH, y + sz.y + 30.0), Vector2(x, y + sz.y + 30.0),
 	])
-	var card := PackedVector2Array([Vector2(2, 2), Vector2(SIZE.x - 2, 2), Vector2(SIZE.x - 2, SIZE.y - 2), Vector2(2, SIZE.y - 2)])
+	var card := PackedVector2Array([Vector2(2, 2), Vector2(sz.x - 2, 2), Vector2(sz.x - 2, sz.y - 2), Vector2(2, sz.y - 2)])
 	for poly in Geometry2D.intersect_polygons(pts, card):
 		draw_colored_polygon(poly, Color(1, 1, 1, 0.3))
 
 
 ## Acabado de la cara: holo = franjas de colores; fantasma = velo frío.
 func _draw_edition() -> void:
+	var sz := card_size()
 	match edition:
 		"holo":
 			# el arcoíris lo pinta el shader (card_tilt.gdshader); aquí solo el marco y la H
-			draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Palette.ORCHID, false, 1.0)
-			draw_string(FONT, Vector2(3, 61), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.MAGENTA)
+			draw_rect(Rect2(Vector2(1, 1), sz - Vector2(2, 2)), Palette.ORCHID, false, 1.0)
+			draw_string(FONT, Vector2(3, sz.y - 3), "H", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.MAGENTA)
 		"ghost":
-			for i in range(0, 44, 4):
+			for i in range(0, sz.x - 4, 4):
 				draw_rect(Rect2(Vector2(2 + i, 1), Vector2(2, 1)), Palette.MINT)
-				draw_rect(Rect2(Vector2(2 + i, 62), Vector2(2, 1)), Palette.MINT)
+				draw_rect(Rect2(Vector2(2 + i, sz.y - 2), Vector2(2, 1)), Palette.MINT)
 		"marked":
-			draw_rect(Rect2(Vector2(3, 54), Vector2(7, 7)), Palette.GOLD)
-			draw_rect(Rect2(Vector2(4, 55), Vector2(5, 5)), Palette.INK, false, 1.0)
+			draw_rect(Rect2(Vector2(3, sz.y - 10), Vector2(7, 7)), Palette.GOLD)
+			draw_rect(Rect2(Vector2(4, sz.y - 9), Vector2(5, 5)), Palette.INK, false, 1.0)
 
 
 ## Dorso: la edición Marcada enseña el valor; Photographic Memory, un ojo.
 func _draw_back_marks() -> void:
+	var sz := card_size()
 	if edition == "marked":
-		draw_rect(Rect2(Vector2(14, 22), Vector2(20, 20)), Palette.INK)
-		draw_rect(Rect2(Vector2(15, 23), Vector2(18, 18)), Palette.CREAM)
+		var o := ((sz - Vector2(20, 20)) / 2).floor()
+		draw_rect(Rect2(o, Vector2(20, 20)), Palette.INK)
+		draw_rect(Rect2(o + Vector2(1, 1), Vector2(18, 18)), Palette.CREAM)
 		var w := FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		draw_string(FONT, Vector2(24 - w / 2, 31), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.suit_color(suit))
-		draw_texture(_tex(_suits() + "%s_5.png" % suit), Vector2(22, 33))
+		draw_string(FONT, o + Vector2(10 - w / 2, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _ink())
+		draw_texture(_pip(), o + Vector2(8, 11))
 	elif edition == "holo":
-		draw_rect(Rect2(Vector2(1, 1), SIZE - Vector2(2, 2)), Color(Palette.ORCHID, 0.9), false, 1.0)
+		draw_rect(Rect2(Vector2(1, 1), sz - Vector2(2, 2)), Color(Palette.ORCHID, 0.9), false, 1.0)
 	if seen_mark:
-		draw_rect(Rect2(Vector2(35, 5), Vector2(9, 6)), Palette.INK)
-		draw_rect(Rect2(Vector2(36, 6), Vector2(7, 4)), Palette.CREAM)
-		draw_rect(Rect2(Vector2(38, 6), Vector2(3, 4)), Palette.CYAN)
-		draw_rect(Rect2(Vector2(39, 7), Vector2(1, 2)), Palette.INK)
+		var x := sz.x - 13
+		draw_rect(Rect2(Vector2(x, 5), Vector2(9, 6)), Palette.INK)
+		draw_rect(Rect2(Vector2(x + 1, 6), Vector2(7, 4)), Palette.CREAM)
+		draw_rect(Rect2(Vector2(x + 3, 6), Vector2(3, 4)), Palette.CYAN)
+		draw_rect(Rect2(Vector2(x + 4, 7), Vector2(1, 2)), Palette.INK)
 
 
 ## Cara sin palo (The Thief): valor grande y gris, sin pips ni color.
@@ -294,20 +321,22 @@ func _draw_hidden_suit() -> void:
 
 func _draw_highlight() -> void:
 	if highlight.a > 0.0:
-		var s := MINI_SIZE if mini else SIZE
-		draw_rect(Rect2(Vector2.ZERO, s), highlight, false, 2.0)
+		draw_rect(Rect2(Vector2.ZERO, size), highlight, false, 2.0)
 
 
 func _draw_mini() -> void:
-	var s := MINI_SIZE
+	var s := SQUARE_MINI if square else MINI_SIZE
 	draw_rect(Rect2(Vector2(1, 0), s - Vector2(2, 0)), Palette.INK)
 	draw_rect(Rect2(Vector2(0, 1), s - Vector2(0, 2)), Palette.INK)
 	var hov := _hover and interactive
 	draw_rect(Rect2(Vector2(1, 1), s - Vector2(2, 2)), Palette.PINK if hov else Palette.CREAM)
-	var ink := Palette.suit_color(suit)
+	var ink := _ink()
 	draw_string(FONT, Vector2(3, 10), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
-	var pip := _tex(_suits() + "%s_7.png" % suit)
-	draw_texture(pip, Vector2(s.x - 9, s.y - 9))
+	if square:
+		draw_rect(Rect2(Vector2(1, 1), Vector2(s.x - 2, 1)), Palette.named(FAMILY_COLOR[suit]))
+		draw_texture(_pip(), Vector2(s.x - 8, s.y - 8))
+	else:
+		draw_texture(_tex(_suits() + "%s_7.png" % suit), Vector2(s.x - 9, s.y - 9))
 	if special != "":
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(2, s.y - 11))
 	if edition != "":
@@ -320,6 +349,58 @@ func _draw_mini() -> void:
 func _draw_index(origin: Vector2, ink: Color) -> void:
 	draw_string(FONT, origin + Vector2(3, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
 	draw_texture(_tex(_suits() + "%s_5.png" % suit), origin + Vector2(4, 11))
+
+
+## Color de cada familia (palo) en las cartas ilustradas.
+const FAMILY_COLOR := {"H": "RED", "D": "AMBER", "S": "BLUE", "C": "TEAL"}
+
+
+func _ink() -> Color:
+	return Palette.named(FAMILY_COLOR[suit]) if square else Palette.suit_color(suit)
+
+
+func _pip() -> Texture2D:
+	if square:
+		return _tex_sq("pip_%s.png" % suit)
+	return _tex(_suits() + "%s_5.png" % suit)
+
+
+## Carta cuadrada: marco de la familia, dibujo del valor, índice y palo.
+func _draw_square() -> void:
+	var s := SQUARE_SIZE
+	if not face_up:
+		draw_texture(_tex_sq("back.png"), Vector2.ZERO)
+		_draw_back_marks()
+		_draw_highlight()
+		return
+	var fam := "X" if hide_suit else suit
+	draw_texture(_tex_sq("face_%s.png" % fam), Vector2.ZERO)
+	if special != "":
+		draw_texture(_tex_sq("special_%s.png" % special), Vector2.ZERO)
+	draw_texture(_tex_sq("motif_%s_%s.png" % [value, fam]), Vector2(9, 10))
+	if hide_suit:
+		draw_string(FONT, Vector2(4, 11), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.DUSK)
+		draw_string(FONT, Vector2(s.x - 9, s.y - 3), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.STONE)
+	else:
+		draw_string(FONT, Vector2(4, 11), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _ink())
+		draw_texture(_pip(), Vector2(s.x - 9, s.y - 9))
+	if special != "":
+		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(s.x - 12, 3))
+	_draw_edition()
+	if matched:
+		draw_rect(Rect2(Vector2(1, 1), s - Vector2(2, 2)), Color(Palette.NIGHT, 0.2))
+		_draw_shine()
+	_draw_highlight()
+
+
+static func _tex_sq(rel: String) -> Texture2D:
+	return _tex_abs(SQUARE_ART + rel)
+
+
+static func _tex_abs(path: String) -> Texture2D:
+	if not _cache.has(path):
+		_cache[path] = load(path)
+	return _cache[path]
 
 
 func _suits() -> String:

@@ -32,7 +32,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
 
-	var head := UI.text(tr("TORRE %d · MESA %d") % [r["ante"], r["board"]], Palette.STONE)
+	var head := UI.text(tr("BARRIO %d · MESA %d") % [r["ante"], r["board"]], Palette.STONE)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
 	var title_text: String = tr("JEFE DERROTADO!") if r["boss"] != "" else tr("MESA SUPERADA!")
@@ -75,6 +75,10 @@ func _ready() -> void:
 	Audio.play_sfx("applause", -6.0)
 	await get_tree().process_frame
 	UI.burst(self, Vector2(320, 70), [Palette.GOLD, Palette.CREAM, Palette.MAGENTA], 36)
+	if Tutorial.active and not Tutorial.seen("board_clear"):
+		await Tutorial.step_later("board_clear", cols, 0.4)
+		while Tutorial.is_open():
+			await Tutorial.closed
 	_count()
 
 

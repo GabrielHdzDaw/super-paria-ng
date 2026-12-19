@@ -5,7 +5,7 @@ Migración de Super Paria NG (Angular) a Godot 4.7, en pixel art.
 ## Abrir el proyecto
 
 1. Instala [Godot 4.7](https://godotengine.org/download) (versión estándar, no .NET).
-2. En el gestor de proyectos, **Importar** y elige `godot/project.godot`.
+2. En el gestor de proyectos, **Importar** y elige `project.godot`.
 3. F5 para jugar. Modos ARCADE, RUN y ZEN, más OPCIONES (volúmenes, pantalla completa, vibración).
    *GALERIA (DEV)* enseña todas las cartas.
 
@@ -16,6 +16,12 @@ en el resumen, acelera el recuento con el izquierdo). Esc hace lo mismo que el d
 **COLECCION** enseña los 25 comodines, 7 cartas especiales, mejoras y jefes. 10 comodines y
 3 cartas (Steel, Lucky, Frozen) se desbloquean con logros (`Catalog.UNLOCKS`); el progreso
 se guarda en `user://progress.cfg`.
+
+## Guardado de partidas
+
+**Continuar** recupera la partida desde el mapa, la tienda, una elección o el inicio de la mesa.
+En la diaria solo se guarda entre mesas. Abandonar una mesa diaria consume el intento.
+Hay una ranura por versión (`user://run.bin` o `user://run_demo.bin`) con respaldo `.bak`.
 
 ## Estructura
 
@@ -37,22 +43,23 @@ se guarda en `user://progress.cfg`.
 ## Regenerar los placeholders
 
 ```bash
-python3 godot/tools/gen_placeholders.py   # requiere Pillow
+python3 tools/gen_placeholders.py   # requiere Pillow
 ```
 
 ## Tests
 
 ```bash
 # 527 comprobaciones del motor (reglas, economía, jefes, comodines, semillas)
-godot --headless --path godot -s res://tests/run_tests.gd
+godot --headless --path . -s res://tests/run_tests.gd
+godot --headless --path . -s res://tests/run_resume.gd
 
 # capturas de todas las pantallas en user://shots (o SHOTS_DIR)
-godot --path godot res://tests/screenshot_tour.tscn
+godot --path . res://tests/screenshot_tour.tscn
 ```
 
 ```bash
 # tiempo por fotograma de varias pantallas simulando un móvil 2400x1080
-SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path godot \
+SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path . \
   --rendering-driver opengl3 --resolution 2400x1080 res://tests/perf_bench.tscn
 ```
 
@@ -69,6 +76,65 @@ SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path godot \
 
 El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la misma partida.
 
+## Modalidad ILUSTRADA (cartas cuadradas)
+
+Al elegir RUN, ARCADE, ZEN o VERSUS en el menú sale un segundo carrusel, igual que el principal, con
+**CLASICA** e **ILUSTRADA** (y en Arcade, un tercero con el tamaño de mesa: 4x4, 5x4, 6x4 o 6x5, cada uno
+con su tiempo). Clic derecho, Esc o VOLVER vuelve un paso atrás. La elección se guarda en `settings.cfg`;
+la run en curso guarda la suya en `RoguelikeRun.style`.
+
+- **Cartas cuadradas de 44 x 44 con dibujos**: cada valor es un dibujo (A estrella, 2 cerezas, 3 seta,
+  4 llave, 5 pez, 6 luna, 7 herradura, 8 ojo, 9 gema, 10 calavera, J gato, Q fantasma, K corona) y cada
+  palo una familia de color (♥ rojo, ♦ naranja, ♠ azul, ♣ verde azulado). Los palos siguen siendo los
+  mismos, así que todas las reglas, jefes y textos valen igual. Al ser cuadradas, el 6x5 de la torre 5
+  cabe sin encoger.
+- **Boosts en vez de comodines** (modo Run): mismos efectos, pero son fichas octogonales con el icono
+  (el color del anillo marca la rareza), no cartas. Ocupan menos y dejan más sitio a la mesa.
+- **Construir el mazo**: la tienda ofrece una carta más y hay 25 cartas de efecto propias (además de las 7
+  clásicas) pensadas para combinar entre sí: por palo (Hoguera), por valor (Escalera, Calderilla, Corte),
+  por combo (Estrella, Turbo, Megáfono, Semilla), por cartas de efecto (Coleccionista, Eco, Catalizador),
+  por ediciones (Prisma, Holograma), por tiempo (Arena dorada, Remanso, Rebobinar), por fallos (Rencor,
+  Precisión, Escudo) y de mesa (Rayo, Linterna, Imán, Dado, Cofre, Tragaperras). Diez se desbloquean con
+  hitos (`Catalog.UNLOCKS`). Las ediciones valen para cartas normales y de efecto.
+- Arte: `python3 tools/gen_square_cards.py` (escribe `assets/art/square/`). Hoja de contacto en
+  `docs/img/cartas_ilustradas.png`. Capturas: `res://tests/square_tour.tscn`.
+
+## Puntos mínimos por mesa (v0.9, las dos modalidades)
+
+- Cada mesa de la run pide un mínimo (`RoguelikeRun.board_target`): 650 puntos por pareja en la torre 1
+  y +100 por torre (jefe ×1,1, mesa difícil ×1,05). Limpiar la mesa sin llegar termina la run, igual que
+  quedarse sin tiempo. El HUD enseña MESA puntos / mínimo.
+- GODLIKE (x8) es el tope del combo: al llegar se cobra y empieza otra cadena (salvo con Infinity), así
+  que jugar perfecto en tableros grandes siempre llega al mínimo.
+
+## Barrios de Paria
+
+Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se recorre de izquierda a derecha por un camino con un nombre para cada sitio), su tienda y sus eventos dibujados de fondo, cuatro rivales y una regla propia que se nota en todas sus mesas:
+
+| Barrio | Del... al jefe | Tienda / eventos | Regla |
+|---|---|---|---|
+| El Puerto | La Estación → El Faro | El Bazar / El Callejón de las Redes | La Marea: cada 20 s cambia dos cartas tapadas |
+| El Casco Viejo | La Puerta de la Muralla → La Catedral | Ultramarinos Pepa / Los Soportales | Callejones: 25 % menos de vista previa |
+| El Centro | La Salida del Metro → La Estación Central | Las Galerías / El Andén | El Metro: cada 25 s enseña una pareja |
+| Los Rascacielos | El Vestíbulo → La Torre Paria | El Escaparate / La Azotea | Vértigo: los fallos cuestan un 25 % más |
+| La Feria | La Taquilla → La Noria | La Tómbola / El Tren de la Bruja | La Tómbola: 1 de cada 5 parejas da una ficha |
+
+- **Rivales** (`src/engine/rival.gd`, 20 en total): en las mesas normales del mapa (no en la primera de la run) juega un rival en tu misma mesa. Cada pocos segundos, si no tienes una carta levantada, levanta dos: si son pareja se la lleva (sin puntos para ti), si no las enseña. Recuerda lo que ve según su atención y lo olvida; nunca se lleva la última pareja. El mínimo de puntos baja según el rival. Cada uno tiene carácter (despistado, fino, avaricioso, tramposo, nervioso, implacable...), biografía, frases y retrato (boceto por piezas).
+- Datos en `src/engine/districts.gd`; arte con `python3 tools/gen_districts.py` (boceto generado por código).
+- Capturas: `res://tests/districts_all_tour.tscn`.
+
+## Tu personaje
+
+- Editor (`scenes/avatar/avatar_editor.tscn`, desde Preparar run u Opciones): 12 piezas (piel, peinado, color de pelo, ojos, cejas, boca, sombrero y su color, ropa, cuello, complemento y fondo), 6 personajes ya hechos y un botón ALEATORIO que mezcla piezas.
+- `src/ui/avatar.gd` lo dibuja en píxeles como retrato (48x48) o como figurita del mapa (12x20), que camina de sitio en sitio. Sale también en el VS contra los rivales. Se guarda en los ajustes (`avatar`).
+
+## Tutorial del modo Run
+
+- La primera vez que empiezas una run (nunca has jugado ninguna) el juego pregunta si quieres hacer el tutorial. Desde Opciones, **REPETIR TUTORIAL** hace que la siguiente run empiece con él.
+- `src/ui/tutorial.gd` (autoload `Tutorial`): cada pantalla llama a `Tutorial.step(clave, nodo)` cuando toca; la ventana pausa el juego, atenúa la pantalla y marca la parte de la que habla, colocándose donde menos tape.
+- Pasos: run y torres, reloj, puntos mínimos, comodines/boosts, mesa, pareja, fallo, combo, carta de efecto, mesa superada, recuento, mapa, tienda (comodines, mazo y opciones), elegir comodín, evento, mesa difícil, jefe, mejora y despedida. Se puede saltar en cualquier momento.
+- Capturas: `xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/tutorial_tour.tscn`.
+
 ## Modo Run (v0.4)
 
 - **Comodines con etiqueta** (Tiempo, Oro, Combo, Vista, Guardia): con 3 de la misma se activa su bonus de set. Tres **legendarios** (The Twins, Infinity, Photographic Memory), como mucho uno por run.
@@ -83,7 +149,7 @@ El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la
 ## Pulido, accesibilidad y demo (v0.5)
 
 - **Juice**: hit-stop en combos de 4 o más, tono que sube con el combo, puntuación que cuenta hacia arriba y sacudida con destello rojo al romper una racha larga.
-- **Tutorial** en la primera mesa de la primera run (se puede repetir desde Opciones).
+- **Tutorial** de la primera run (ver «Tutorial del modo Run»; se puede repetir desde Opciones).
 - **Accesibilidad** en Opciones: baraja de 4 colores (♦ azul, ♣ verde), parallax y destellos desactivables.
 - **Demo**: exporta el preset "Windows Demo" (característica `demo`) o arranca con `SUPERPARIA_DEMO=1`. Run de 2 antes, sin diaria ni infinito, Ascensión máxima 1, guardado aparte y botón de lista de deseados al final. Cambia `Session.STEAM_URL` cuando haya app id.
 

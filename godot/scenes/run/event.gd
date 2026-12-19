@@ -8,7 +8,11 @@ var _done := false
 
 func _ready() -> void:
 	run = Session.run
-	add_child(BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1)))
+	var place := Districts.backdrop(run.ante, "event")
+	if place:
+		add_child(PlaceBackdrop.new(place))
+	else:
+		add_child(BattleBackground.new("ante%d" % ((run.ante - 1) % 3 + 1)))
 	Audio.play_music("hall")
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -53,12 +57,14 @@ func _ready() -> void:
 	var info := UI.text(tr("FICHAS %d   TIEMPO %d s   COMODINES %d/%d") % [run.chips, int(run.carried_time), run.jokers.size(), run.slots()], Palette.PARCHMENT)
 	_box.add_child(info)
 	UI.pop_in(panel)
+	Tutorial.step_later("event", _box)
 
 
 func _choose(i: int) -> void:
 	if _done or not run.resolve_event(i):
 		return
 	_done = true
+	Session.checkpoint()
 	Progress.add("events_seen")
 	for c in _box.get_children():
 		if c is Button:

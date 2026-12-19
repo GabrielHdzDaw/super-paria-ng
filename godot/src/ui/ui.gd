@@ -41,7 +41,7 @@ static func body_size(design: int) -> int:
 ## Etiqueta con la fuente de titulares (Jersey 10, tamaños múltiplos de 20).
 static func title(text: String, size := 20, color := Palette.CREAM, outline := 4) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = CardStyle.words(text)
 	var ls := LabelSettings.new()
 	ls.font = TITLE_FONT
 	ls.font_size = size
@@ -59,7 +59,7 @@ static func title(text: String, size := 20, color := Palette.CREAM, outline := 4
 ## Etiqueta de texto (tamaño de diseño 8 o 16; con texto grande, Jersey 15).
 static func text(t: String, color := Palette.CREAM, size := 8) -> Label:
 	var l := Label.new()
-	l.text = t
+	l.text = CardStyle.words(t)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_font_size_override("font_size", body_size(size))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,7 +68,7 @@ static func text(t: String, color := Palette.CREAM, size := 8) -> Label:
 
 static func button(t: String, cb: Callable) -> Button:
 	var b := Button.new()
-	b.text = t
+	b.text = CardStyle.words(t)
 	b.pressed.connect(cb)  # el sonido lo pone Audio a todos los botones
 	return b
 

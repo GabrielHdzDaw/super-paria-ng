@@ -72,8 +72,12 @@ func _rebuild() -> void:
 				v.mouse_entered.connect(_show_info.bind("joker", id))
 				grid.add_child(v)
 		"cards":
-			grid.columns = 7
+			# solo las de la modalidad elegida (la ilustrada tiene muchas más)
+			var sq := CardStyle.square()
+			grid.columns = 11 if sq else 7
 			for id in Catalog.SPECIAL_CARDS:
+				if not Catalog.special_in_style(id, CardStyle.SQUARE if sq else CardStyle.CLASSIC):
+					continue
 				var node: Control
 				if Progress.is_unlocked(id):
 					var cv := CardView.from_data(CardData.new("H", "7", id), true)
@@ -255,7 +259,7 @@ func _build_history(grid: GridContainer) -> void:
 		grid.add_child(UI.text("TODAVIA NO HAS TERMINADO NINGUNA RUN.", Palette.STONE))
 		return
 	var st := Progress.stats
-	grid.add_child(UI.text(tr("ASCENSION MAXIMA A%d   ·   MEJOR TORRE INFINITA %d") % [st["ascension"], st["endless_best_ante"]], Palette.ORCHID))
+	grid.add_child(UI.text(tr("ASCENSION MAXIMA A%d   ·   MEJOR BARRIO INFINITO %d") % [st["ascension"], st["endless_best_ante"]], Palette.ORCHID))
 	for h in Progress.history.slice(0, 10):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)

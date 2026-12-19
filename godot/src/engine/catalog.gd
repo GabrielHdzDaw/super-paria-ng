@@ -66,7 +66,7 @@ const ASCENSION := [
 	"Empiezas con 2 fichas menos",
 	"La tienda es un 20 % más cara",
 	"Los fallos cuestan 1 s más",
-	"El bonus de tiempo de cada torre se reduce a la mitad",
+	"El bonus de tiempo de cada barrio se reduce a la mitad",
 	"Cada jefe tiene un segundo efecto",
 	"Tope de interés −1",
 	"Las parejas dan 1,5 s en vez de 2",
@@ -163,7 +163,40 @@ const SPECIAL_CARDS := {
 	"steel": {"name": "Steel", "desc": "Su pareja suma +1 extra al combo", "price": 5, "weight": 2},
 	"lucky": {"name": "Lucky", "desc": "1 de cada 3 veces: +5 fichas", "price": 4, "weight": 2},
 	"frozen": {"name": "Frozen", "desc": "Congela el reloj 5 s", "price": 5, "weight": 2},
+	# solo en la modalidad ILUSTRADA (cartas cuadradas)
+	"magnet": {"name": "Imán", "desc": "Enseña un momento una pareja tapada", "price": 4, "weight": 3, "style": "square"},
+	"star": {"name": "Estrella", "desc": "+300 puntos por cada pareja del combo actual", "price": 4, "weight": 3, "style": "square"},
+	"shield": {"name": "Escudo", "desc": "El siguiente fallo de la mesa no resta tiempo ni rompe el combo", "price": 5, "weight": 2, "style": "square"},
+	"bolt": {"name": "Rayo", "desc": "Empareja sola otra pareja tapada al azar", "price": 6, "weight": 1, "style": "square"},
+	"lantern": {"name": "Linterna", "desc": "Enseña un momento su fila y su columna", "price": 4, "weight": 3, "style": "square"},
+	"chest": {"name": "Cofre", "desc": "+1 ficha por cada pareja hecha en la mesa (máx. 6)", "price": 5, "weight": 2, "style": "square"},
+	"rewind": {"name": "Rebobinar", "desc": "Devuelve 2 s por cada fallo de la mesa (máx. 8 s)", "price": 4, "weight": 3, "style": "square"},
+	"dice": {"name": "Dado", "desc": "Baraja las cartas tapadas y luego las enseña todas un momento", "price": 3, "weight": 2, "style": "square"},
+	# v0.9 ilustrada: cartas para construir el mazo. Combinan por palo, por
+	# valor, por combo, por cartas de efecto, por ediciones y por tiempo.
+	"bonfire": {"name": "Hoguera", "desc": "+250 puntos por cada pareja de su palo hecha en la mesa", "price": 4, "weight": 3, "style": "square"},
+	"court": {"name": "Corte", "desc": "+600 puntos por cada pareja de figuras (J, Q, K) hecha en la mesa", "price": 5, "weight": 2, "style": "square"},
+	"pennies": {"name": "Calderilla", "desc": "+400 puntos por cada pareja de A–5 hecha en la mesa", "price": 4, "weight": 3, "style": "square"},
+	"ladder": {"name": "Escalera", "desc": "+200 puntos por su valor (A = 1, J = 11, Q = 12, K = 13)", "price": 3, "weight": 3, "style": "square"},
+	"megaphone": {"name": "Megáfono", "desc": "Los combos que cierres en la mesa valen un 50 % más (se acumula)", "price": 6, "weight": 2, "style": "square"},
+	"turbo": {"name": "Turbo", "desc": "Con combo x4 o más: +2000 puntos", "price": 4, "weight": 3, "style": "square"},
+	"collector": {"name": "Coleccionista", "desc": "+300 puntos por cada carta de efecto emparejada antes en la mesa", "price": 5, "weight": 2, "style": "square"},
+	"seed": {"name": "Semilla", "desc": "Cada pareja que hagas después en la mesa da +150 puntos (se acumula)", "price": 5, "weight": 2, "style": "square"},
+	"golden_sand": {"name": "Arena dorada", "desc": "Cambia 5 s del reloj por 2500 puntos", "price": 4, "weight": 3, "style": "square"},
+	"precision": {"name": "Precisión", "desc": "Si no has fallado en la mesa: +2500 puntos", "price": 4, "weight": 3, "style": "square"},
+	"echo": {"name": "Eco", "desc": "Repite el efecto de la última carta de efecto emparejada en la mesa", "price": 5, "weight": 2, "style": "square"},
+	"catalyst": {"name": "Catalizador", "desc": "La siguiente carta de efecto que emparejes en la mesa actúa una vez más", "price": 5, "weight": 2, "style": "square"},
+	"prism": {"name": "Prisma", "desc": "+500 puntos por cada carta con edición emparejada en la mesa (contando esta)", "price": 5, "weight": 2, "style": "square"},
+	"hologram": {"name": "Holograma", "desc": "Las cartas Holo de la mesa dan el doble desde ahora", "price": 5, "weight": 2, "style": "square"},
+	"calm": {"name": "Remanso", "desc": "+100 puntos por cada segundo que te quede (máx. 4000)", "price": 4, "weight": 2, "style": "square"},
+	"slot": {"name": "Tragaperras", "desc": "1 de cada 4 veces: +4000 puntos; si no, +1 ficha", "price": 4, "weight": 2, "style": "square"},
+	"grudge": {"name": "Rencor", "desc": "+500 puntos por cada fallo de la mesa (máx. 4000)", "price": 4, "weight": 2, "style": "square"},
 }
+
+
+## Las cartas con "style" solo salen en esa modalidad; el resto, en todas.
+static func special_in_style(id: String, style: String) -> bool:
+	return SPECIAL_CARDS.get(id, {}).get("style", style) == style
 
 ## Qué desbloquea cada logro. `stat` y `goal` se comprueban en Progress.
 const UNLOCKS := {
@@ -180,15 +213,26 @@ const UNLOCKS := {
 	"steel": {"kind": "special", "stat": "max_combo", "goal": 8, "text": "Haz un combo GODLIKE (8 seguidas)"},
 	"lucky": {"kind": "special", "stat": "chips_total", "goal": 150, "text": "Gana 150 fichas en total"},
 	"frozen": {"kind": "special", "stat": "boss_broken_clock", "goal": 1, "text": "Derrota a Broken Clock"},
+	# cartas de la modalidad ilustrada que se ganan con hitos
+	"echo": {"kind": "special", "stat": "combos_closed", "goal": 15, "text": "Cierra 15 combos"},
+	"catalyst": {"kind": "special", "stat": "specials_bought", "goal": 8, "text": "Compra 8 cartas en la tienda"},
+	"prism": {"kind": "special", "stat": "board_score", "goal": 20000, "text": "Haz 20000 puntos en una mesa"},
+	"hologram": {"kind": "special", "stat": "max_tower", "goal": 3, "text": "Llega al barrio 3"},
+	"calm": {"kind": "special", "stat": "flawless_boards", "goal": 2, "text": "Limpia 2 mesas sin fallar"},
+	"slot": {"kind": "special", "stat": "chips_total", "goal": 200, "text": "Gana 200 fichas en total"},
+	"grudge": {"kind": "special", "stat": "runs_lost", "goal": 2, "text": "Pierde 2 runs"},
+	"bolt": {"kind": "special", "stat": "board_score", "goal": 12000, "text": "Haz 12000 puntos en una mesa"},
+	"megaphone": {"kind": "special", "stat": "max_combo", "goal": 6, "text": "Haz un combo INSANE (6 seguidas)"},
+	"seed": {"kind": "special", "stat": "bosses_beaten", "goal": 2, "text": "Derrota a 2 jefes"},
 	"lighthouse": {"kind": "joker", "stat": "events_seen", "goal": 5, "text": "Vive 5 eventos"},
 	"blind": {"kind": "deck", "stat": "max_combo", "goal": 6, "text": "Haz un combo INSANE (6 seguidas)"},
 	"miser": {"kind": "deck", "stat": "chips_total", "goal": 300, "text": "Gana 300 fichas en total"},
 	"arcane": {"kind": "deck", "stat": "specials_bought", "goal": 15, "text": "Compra 15 cartas en la tienda"},
 	# llegar más alto en la run desbloquea comodines fuertes
-	"greed": {"kind": "joker", "stat": "max_tower", "goal": 2, "text": "Llega a la torre 2"},
-	"piggy_bank": {"kind": "joker", "stat": "max_tower", "goal": 3, "text": "Llega a la torre 3"},
-	"bargain_hunter": {"kind": "joker", "stat": "max_tower", "goal": 4, "text": "Llega a la torre 4"},
-	"four_leaf_clover": {"kind": "joker", "stat": "max_tower", "goal": 5, "text": "Llega a la torre 5"},
+	"greed": {"kind": "joker", "stat": "max_tower", "goal": 2, "text": "Llega al barrio 2"},
+	"piggy_bank": {"kind": "joker", "stat": "max_tower", "goal": 3, "text": "Llega al barrio 3"},
+	"bargain_hunter": {"kind": "joker", "stat": "max_tower", "goal": 4, "text": "Llega al barrio 4"},
+	"four_leaf_clover": {"kind": "joker", "stat": "max_tower", "goal": 5, "text": "Llega al barrio 5"},
 	"second_chance": {"kind": "joker", "stat": "souls_total", "goal": 100, "text": "Consigue 100 almas en total"},
 }
 
@@ -206,7 +250,7 @@ const ACHIEVEMENTS := {
 	"BOSS_SLAYER": {"name": "Cazajefes", "desc": "Derrota a 25 jefes", "stat": "bosses_beaten", "goal": 25},
 	"ALL_BOSSES": {"name": "Galería de villanos", "desc": "Derrota a cada jefe al menos una vez", "stat": "special", "goal": 1},
 	"COLLECTOR": {"name": "Coleccionista", "desc": "Desbloquéalo todo", "stat": "special", "goal": 1},
-	"ENDLESS_6": {"name": "Sin final", "desc": "Llega a la torre 6 en el modo infinito", "stat": "endless_best_ante", "goal": 6},
+	"ENDLESS_6": {"name": "Sin final", "desc": "Llega al barrio 6 en el modo infinito", "stat": "endless_best_ante", "goal": 6},
 	"DAILY": {"name": "Rutina", "desc": "Termina 7 runs diarias", "stat": "dailies_played", "goal": 7},
 	"WANDERER": {"name": "Trotamundos", "desc": "Vive 20 eventos", "stat": "events_seen", "goal": 20},
 	"TYCOON": {"name": "Magnate", "desc": "Gana 1000 fichas en total", "stat": "chips_total", "goal": 1000},
@@ -361,29 +405,112 @@ static func boss_rules(id: String) -> Dictionary:
 ## Run. `times` = 2 con el comodín legendario The Twins.
 class SpecialCards extends GameModifier:
 	var times := 1
+	## Fallos que aún perdona la carta Escudo en esta mesa.
+	var shields := 0
+	## Estado de la mesa para las cartas que combinan entre sí.
+	var effects_matched := 0     # cartas de efecto ya emparejadas (Coleccionista)
+	var editions_matched := 0    # cartas con edición ya emparejadas (Prisma)
+	var last_effect := ""        # para el Eco
+	var catalyst := 0            # efectos extra pendientes (Catalizador)
+	var mult := 1.0              # Megáfono
+	var holo_mult := 1           # Holograma
+	var seed_bonus := 0          # Semilla
 
 	func _init(p_times := 1) -> void:
 		times = p_times
 
+	func combo_multiplier() -> float:
+		return mult
+
 	func on_match(e: GameEngine, a: int, b: int) -> void:
+		if seed_bonus > 0:
+			e.add_score(seed_bonus, "Semilla")
 		var c := e.cards[a]
 		var played: Array[CardData] = [c]
 		# en Two-Faced las dos cartas son distintas: la segunda también cuenta
 		if e.cards[b] != c:
 			played.append(e.cards[b])
 		for card in played:
-			for _i in times:
-				_special(e, card, a, b)
+			var n := times
+			if card.special != "" and card.special != "catalyst" and catalyst > 0:
+				catalyst -= 1
+				n += 1
+			for _i in n:
+				_special(e, card, a, b, card.special)
+			if card.special != "":
+				effects_matched += 1
+				if card.special != "echo":
+					last_effect = card.special
+			if card.edition != "":
+				editions_matched += 1
 			if card.edition == "holo":
-				e.add_score(1000 * times, "Holo")
+				e.add_score(1000 * times * holo_mult, "Holo")
 
-	func _special(e: GameEngine, c: CardData, a: int, b: int) -> void:
-		match c.special:
+	## Parejas ya hechas en la mesa actual que cumplen pred (contando esta).
+	static func _board_pairs(e: GameEngine, pred: Callable) -> int:
+		var n := 0
+		for i in e.cards.size():
+			if e.matched[i] and pred.call(e.cards[i]):
+				n += 1
+		return n / 2
+
+	func _special(e: GameEngine, c: CardData, a: int, b: int, sp: String) -> void:
+		match sp:
+			"bonfire":
+				var suit := c.suit
+				e.add_score(250 * _board_pairs(e, func(x: CardData): return x.suit == suit), "Hoguera")
+			"court":
+				e.add_score(600 * _board_pairs(e, func(x: CardData): return x.is_face()), "Corte")
+			"pennies":
+				e.add_score(400 * _board_pairs(e, func(x: CardData): return x.is_low()), "Calderilla")
+			"ladder":
+				e.add_score(200 * (CardData.VALUES.find(c.value) + 1), "Escalera")
+			"megaphone":
+				mult += 0.5
+				e.note("COMBOS x%s" % str(mult), "Megáfono")
+			"turbo":
+				if e.combo >= 4:
+					e.add_score(2000, "Turbo")
+			"collector":
+				if effects_matched > 0:
+					e.add_score(300 * effects_matched, "Coleccionista")
+			"seed":
+				seed_bonus += 150
+				e.note("+%d / PAREJA" % seed_bonus, "Semilla")
+			"golden_sand":
+				if e.timed and e.time_left > 6.0:
+					e.add_time(-5.0, "Arena dorada")
+					e.add_score(2500, "Arena dorada")
+			"precision":
+				if e.board_misses == 0:
+					e.add_score(2500, "Precisión")
+			"echo":
+				if last_effect != "" and last_effect != "echo":
+					_special(e, c, a, b, last_effect)
+			"catalyst":
+				catalyst += 1
+				e.note("+1", "Catalizador")
+			"prism":
+				e.add_score(500 * (editions_matched + (1 if c.edition != "" else 0)), "Prisma")
+			"hologram":
+				holo_mult *= 2
+				e.note("HOLO x%d" % holo_mult, "Holograma")
+			"calm":
+				if e.timed:
+					e.add_score(mini(int(e.time_left) * 100, 4000), "Remanso")
+			"slot":
+				if e.rng.next_int(4) == 0:
+					e.add_score(4000, "Tragaperras")
+				else:
+					e.award_chips(1, "Tragaperras")
+			"grudge":
+				if e.board_misses > 0:
+					e.add_score(mini(500 * e.board_misses, 4000), "Rencor")
 			"gold":
 				e.award_chips(3, "Gold")
 			"glass":
 				e.add_time(8.0, "Glass")
-				if not e.broken_cards.has(c):
+				if c.special == "glass" and not e.broken_cards.has(c):
 					e.broken_cards.append(c)
 			"clock":
 				e.add_time(4.0, "Clock")
@@ -394,6 +521,43 @@ class SpecialCards extends GameModifier:
 					e.award_chips(5, "Lucky")
 			"frozen":
 				e.freeze(5, "Frozen")
+			"star":
+				e.add_score(300 * e.combo, "Estrella")
+			"shield":
+				shields += 1
+				e.protect_charge(shields, "Escudo")
+			"bolt":
+				e.auto_match("Rayo")
+			"lantern":
+				var show: Array[int] = []
+				for i in e.hidden_indices():
+					if i / e.cols == a / e.cols or i % e.cols == a % e.cols:
+						show.append(i)
+				e.peek(show, "Linterna")
+			"chest":
+				e.award_chips(mini(e.board_pairs, 6), "Cofre")
+			"rewind":
+				var back := minf(2.0 * e.board_misses, 8.0)
+				if back > 0.0:
+					e.add_time(back, "Rebobinar")
+			"dice":
+				var hidden := e.hidden_indices()
+				if hidden.size() > 1:
+					var mixed := e.rng.shuffled(hidden)
+					var perm: Array[int] = []
+					for i in e.cards.size():
+						perm.append(i)
+					for k in hidden.size():
+						perm[hidden[k]] = mixed[k]
+					e.rearrange(perm)
+					e.peek(hidden, "Dado")
+			"magnet":
+				var hidden := e.hidden_indices()
+				for i in hidden:
+					for j in hidden:
+						if j > i and e.is_pair(e.cards[i], e.cards[j]):
+							e.peek([i, j] as Array[int], "Imán")
+							return
 			"bomb":
 				var hidden := e.hidden_indices()
 				var show: Array[int] = []
@@ -407,10 +571,16 @@ class SpecialCards extends GameModifier:
 			or (e.second >= 0 and e.cards[e.second].edition == "ghost")
 
 	func protect_combo(e: GameEngine) -> bool:
-		return _ghost_miss(e) and e.combo >= 1
+		return (_ghost_miss(e) or shields > 0) and e.combo >= 1
 
 	func miss_cost_factor(e: GameEngine) -> float:
-		return 0.0 if _ghost_miss(e) else 1.0
+		return 0.0 if _ghost_miss(e) or shields > 0 else 1.0
+
+	func on_miss(e: GameEngine) -> void:
+		# el Escudo se gasta en el fallo, aunque la Fantasma ya lo cubriera
+		if shields > 0 and not _ghost_miss(e):
+			shields -= 1
+			e.protect_charge(shields, "Escudo")
 
 
 static func is_locked_by_default(id: String) -> bool:
@@ -543,12 +713,13 @@ class Clairvoyant extends GameModifier:
 
 
 class SecondChance extends GameModifier:
-	var run: RefCounted
+	var run_ref: WeakRef
 
 	func _init(p_run: RefCounted) -> void:
-		run = p_run
+		run_ref = weakref(p_run) if p_run else null
 
 	func on_time_up(e: GameEngine) -> bool:
+		var run = run_ref.get_ref() if run_ref else null
 		if run == null or run.second_chance_used:
 			return false
 		run.second_chance_used = true
@@ -617,12 +788,13 @@ class Insurance extends GameModifier:
 
 
 class Snowball extends GameModifier:
-	var run: RefCounted
+	var run_ref: WeakRef
 
 	func _init(p_run: RefCounted) -> void:
-		run = p_run
+		run_ref = weakref(p_run) if p_run else null
 
 	func combo_multiplier() -> float:
+		var run = run_ref.get_ref() if run_ref else null
 		return 1.0 + 0.1 * (run.boards_won if run else 0)
 
 

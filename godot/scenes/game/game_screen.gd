@@ -2,9 +2,14 @@ extends Control
 ## Pantalla de partida para los tres modos. Traduce clics y segundos en
 ## llamadas al motor y reacciona a sus eventos con sonido y animaciones.
 
-const CARD := Vector2(48, 64)
-const GAP := Vector2(6, 5)
-const BOARD_POS := Vector2(215, 56)
+## Tamaño de carta y huecos; en la modalidad ILUSTRADA las cartas son
+## cuadradas y la mesa tiene más sitio (los boosts ocupan menos que los comodines).
+var CARD := Vector2(48, 64)
+var GAP := Vector2(6, 5)
+var BOARD_POS := Vector2(215, 56)
+var _square := false
+## Columnas de los paneles laterales: x de la izquierda, x de la derecha.
+var _side_x := Vector2(40, 450)
 ## Versus: dos mesas a tamaño normal, P1 (quien crea la partida) a la izquierda.
 const VS_POS := [Vector2(90, 56), Vector2(340, 56)]
 const DEAL_DELAY := 0.08
@@ -33,8 +38,6 @@ var _tock := false
 var lbl_chips: Label
 var chips_box: HBoxContainer
 var clock: ClockIcon
-var combo_big: Label
-var combo_name: Label
 var combo_list: VBoxContainer
 var jokers_grid: GridContainer
 var stats_label: Label
@@ -43,30 +46,36 @@ var lbl_right: Label
 var _board_pos := BOARD_POS
 var _frame: NinePatchRect
 ## Espacio para el tablero entre los paneles laterales; si es más grande, se encoge.
-const BOARD_MAX := Vector2(226, 276)
+var BOARD_MAX := Vector2(226, 276)
 var rival_views: Array[CardView] = []
 var flash: ColorRect
 var pause_layer: CanvasLayer
 var tick_timer := Timer.new()
 var _ending := false
 var lbl_score: Label
+## Modalidad ilustrada: puntos de la mesa frente al mínimo para pasarla.
+var lbl_goal: Label
 var _shown_score := 0
 var _score_tween: Tween
-## Tutorial de la primera run: pasos ya enseñados y la burbuja actual.
-var _tutorial := false
-var _tut_seen := {}
-var _tut_bubble: PanelContainer
-
-const TUTORIAL := {
-	"start": "LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.",
-	"match": "PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.",
-	"miss": "FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.",
-	"combo": "COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS FICHAS.",
-	"win": "MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.",
-}
+## Partes de la pantalla que señala el tutorial del modo Run.
+var _tut_clock: Control
+var _tut_left: Control
+var _tut_score: Control
+## Rival de la mesa (modo Run, mesas normales del barrio).
+var _rival_id := ""
+var _rival_box: Control
+var lbl_rival: Label
 
 
 func _ready() -> void:
+	_square = CardStyle.square()
+	if _square:
+		CARD = CardView.SQUARE_SIZE
+		GAP = Vector2(4, 4)
+		BOARD_MAX = Vector2(296, 284)
+		# centro de la mesa en (320, 196), como en la clásica
+		BOARD_POS = Vector2(320, 196) - (CARD * 4 + GAP * 3) / 2
+		_side_x = Vector2(14, 482)
 	_build_ui()
 	tick_timer.wait_time = 1.0
 	tick_timer.timeout.connect(_on_tick)
@@ -87,8 +96,6 @@ func _ready() -> void:
 			Audio.play_music("boss" if run.is_boss_next() else "run")
 			preview_time = run.preview_time()
 			miss_show = run.miss_show_time()
-	_tutorial = Session.mode == Session.Mode.RUN and Progress.stats.get("tutorial_done", 0) == 0 \
-		and Session.run.board_number() == 1
 	_new_board()
 
 
@@ -154,6 +161,7 @@ func _build_ui() -> void:
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_theme_constant_override("separation", 6)
 	hud.add_child(center)
+	_tut_clock = center
 	clock = ClockIcon.new(2)
 	clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	center.add_child(clock)
@@ -175,17 +183,20 @@ func _build_ui() -> void:
 	chips_box.add_child(lbl_chips)
 
 	# columna izquierda: comodines (Run) o estadísticas
+	if Session.mode == Session.Mode.RUN:
+		_rival_id = Session.run.current_rival()
 	var left := VBoxContainer.new()
-	left.position = Vector2(40, 60)
+	left.position = Vector2(_side_x.x, 60)
 	left.size = Vector2(140, 260)
 	left.add_theme_constant_override("separation", 6)
 	add_child(left)
+	_tut_left = left
 	Parallax.register(left, 5.0)
 	if Session.mode == Session.Mode.RUN:
-		left.add_child(UI.text("COMODINES", Palette.PARCHMENT))
+		left.add_child(UI.text(CardStyle.words(tr("COMODINES")), Palette.PARCHMENT))
 		jokers_grid = GridContainer.new()
-		jokers_grid.columns = 2
-		jokers_grid.add_theme_constant_override("h_separation", 10)
+		jokers_grid.columns = 3 if _square else 2
+		jokers_grid.add_theme_constant_override("h_separation", 4 if _square else 10)
 		jokers_grid.add_theme_constant_override("v_separation", 6)
 		left.add_child(jokers_grid)
 		for j in Session.run.jokers:
@@ -194,6 +205,11 @@ func _build_ui() -> void:
 			jokers_grid.add_child(jv)
 		if Session.run.jokers.is_empty():
 			left.add_child(UI.text("(NINGUNO)", Palette.STONE))
+		var rule := Districts.rule_of(Session.run.ante)
+		var rl := UI.text(tr("REGLA: ") + tr(rule[0]), Palette.CYAN)
+		rl.mouse_filter = Control.MOUSE_FILTER_PASS
+		InfoPopup.attach(rl, func(): return [[tr(rule[0]), Palette.CYAN], [tr(rule[1]), Palette.CREAM]])
+		left.add_child(rl)
 	else:
 		stats_label = UI.text("", Palette.PARCHMENT)
 		left.add_child(stats_label)
@@ -206,19 +222,16 @@ func _build_ui() -> void:
 		lbl_right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		chips_box.get_parent().add_child(lbl_right)
 
-	# columna derecha: combo
+	# columna derecha: el rival (si lo hay) y los combos cobrados. El
+	# multiplicador ya no tiene contador fijo: sale junto al nombre del combo.
 	var right := VBoxContainer.new()
-	right.position = Vector2(450, 56)
-	right.size = Vector2(170, 270)
-	right.add_theme_constant_override("separation", 0)
+	right.position = Vector2(_side_x.y, 56)
+	right.size = Vector2(170 - (_side_x.y - 450), 270)
+	right.add_theme_constant_override("separation", 4)
 	add_child(right)
 	Parallax.register(right, 5.0)
-	right.add_child(UI.text("COMBO", Palette.PARCHMENT))
-	combo_big = UI.title("x0", 80, Palette.STONE, 8)
-	right.add_child(combo_big)
-	combo_name = UI.title(" ", 8, Palette.CREAM, 3)
-	combo_name.label_settings.font = ComboText.FONT
-	right.add_child(combo_name)
+	if _rival_id != "":
+		right.add_child(_build_rival_box())
 	combo_list = VBoxContainer.new()
 	combo_list.add_theme_constant_override("separation", 2)
 	right.add_child(combo_list)
@@ -226,13 +239,18 @@ func _build_ui() -> void:
 
 	# puntuación que crece al cerrar combos
 	var score_box := VBoxContainer.new()
-	score_box.position = Vector2(450, 284)
+	score_box.position = Vector2(_side_x.y, 284)
 	score_box.add_theme_constant_override("separation", 0)
 	add_child(score_box)
+	_tut_score = score_box
 	Parallax.register(score_box, 5.0)
 	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
 	lbl_score = UI.title("0", 20, Palette.CREAM)
 	score_box.add_child(lbl_score)
+	if Session.mode == Session.Mode.RUN and Session.run.board_target() > 0:
+		score_box.position.y -= 14
+		lbl_goal = UI.text("", Palette.PARCHMENT)
+		score_box.add_child(lbl_goal)
 	score_box.visible = Session.mode != Session.Mode.VERSUS
 
 	if Session.mode == Session.Mode.ZEN:
@@ -307,7 +325,8 @@ func _new_board() -> void:
 	board.position = _board_pos
 	match Session.mode:
 		Session.Mode.ARCADE:
-			engine = GameEngine.new({"time": Session.ARCADE_TIME})
+			var dims := Session.arcade_dims()
+			engine = GameEngine.new({"time": Session.arcade_time(), "cols": dims.x, "rows": dims.y})
 		Session.Mode.VERSUS:
 			# misma semilla en los dos lados: la misma mesa exacta
 			# mismas cartas para los dos, colocadas distinto en cada mesa
@@ -317,6 +336,8 @@ func _new_board() -> void:
 			engine = GameEngine.new({"timed": false, "seed": seed_value})
 		Session.Mode.RUN:
 			engine = Session.run.start_board()
+	if Session.mode != Session.Mode.RUN:
+		preview_time = GameEngine.base_preview(engine.cards.size())
 	engine.event.connect(_on_event)
 	_layout_board()
 	if Session.mode == Session.Mode.VERSUS:
@@ -326,6 +347,7 @@ func _new_board() -> void:
 	_reset_combo_ui()
 	_shown_score = _target_score()
 	lbl_score.text = str(_shown_score)
+	_refresh_goal()
 	_deal()
 
 
@@ -387,6 +409,9 @@ func _deal() -> void:
 		await _boss_intro()
 	elif Session.mode == Session.Mode.RUN and Session.run.is_elite_next():
 		await _boss_intro(true)
+	if _rival_id != "":
+		await _rival_intro()
+	await _tutorial_intro()
 	for i in views.size():
 		var v := views[i]
 		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -407,7 +432,6 @@ func _deal() -> void:
 	clock.running = engine.timed
 	tick_timer.start()
 	_refresh_hud()
-	_tut("start")
 	if Session.autoplay:
 		_autoplay()
 
@@ -516,7 +540,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 				Net.send({"t": "match", "a": d["a"], "b": d["b"]})
 			_on_match(d)
 		"miss":
-			_tut("miss")
+			Tutorial.step("miss", board)
 			Platform.buzz(40 if d["broken"] >= 4 else 20)
 			if d["broken"] >= 4:
 				# romper una racha larga duele: sacudida fuerte y destello rojo
@@ -538,11 +562,15 @@ func _on_event(type: String, d: Dictionary) -> void:
 			views[d["b"]].seen_mark = _photo()
 		"bonus":
 			_update_score()
-			UI.float_text(fx_layer, "+%d %s" % [d["score"], d["source"].to_upper()], Vector2(535, 170), Palette.ORCHID)
+			UI.float_text(fx_layer, "+%d %s" % [d["score"], tr(d["source"]).to_upper()], Vector2(535, 170), Palette.ORCHID)
 		"combo_banked":
 			_add_banked(d)
+			if d.get("score", 0) > 0:
+				Tutorial.step("combo", _tut_score)
 			Progress.add("combos_closed")
 			_update_score()
+		"combo_capped":
+			_reset_combo_ui()
 		"combo_protected":
 			UI.float_text(fx_layer, "COMBO SAVED!", Vector2(535, 120), Palette.MINT)
 			Audio.play_sfx("woah", -4.0)
@@ -560,12 +588,23 @@ func _on_event(type: String, d: Dictionary) -> void:
 			_on_swap(d["a"], d["b"])
 		"peek":
 			_on_peek(d["indices"])
+		"rival_miss":
+			var idx: Array[int] = [d["a"], d["b"]]
+			_on_peek(idx, _rival_color(), 0.9)
+		"rival_match":
+			_on_rival_match(d)
 		"rearrange":
 			_on_rearrange()
 		"freeze":
 			UI.float_text(fx_layer, tr("CONGELADO %ds") % d["seconds"], Vector2(330, 40), Palette.SKY)
 			lbl_time.label_settings.font_color = Palette.SKY
 			Audio.play_sfx("woosh", -4.0, 1.5)
+		"note":
+			UI.float_text(fx_layer, "%s %s" % [tr(d["source"]).to_upper(), d["text"]], Vector2(535, 135), Palette.CYAN)
+		"auto":
+			UI.float_text(fx_layer, tr("¡RAYO!"), (_card_center(d["a"]) + _card_center(d["b"])) / 2, Palette.GOLD)
+		"shield":
+			UI.float_text(fx_layer, tr("ESCUDO x%d") % d["left"], Vector2(535, 135), Palette.CYAN)
 		"combo_boost":
 			_update_combo_ui(d["combo"])
 			Progress.record_max("max_combo", d["combo"])
@@ -594,7 +633,9 @@ func _on_match(d: Dictionary) -> void:
 	if combo >= 4:
 		_hit_stop(0.04 + 0.01 * mini(combo, 8))
 		_punch(board, 0.02 + 0.005 * mini(combo, 8))
-	_tut("combo" if combo >= 2 else "match")
+	Tutorial.step("match", board)
+	if engine.cards[a].special != "" or engine.cards[b].special != "":
+		Tutorial.step("special", board)
 	var mid := (_card_center(a) + _card_center(b)) / 2
 	UI.burst(fx_layer, _card_center(a))
 	UI.burst(fx_layer, _card_center(b))
@@ -610,7 +651,7 @@ func _on_match(d: Dictionary) -> void:
 		Audio.play_combo_voice(lvl)
 		# desde SEER el texto sale en el centro del tablero
 		var at := mid if lvl < 7 else board.global_position + board.size / 2
-		ComboText.spawn(fx_layer, lvl, _combo_label(combo) + "!", at)
+		ComboText.spawn(fx_layer, lvl, "%s x%d!" % [_combo_label(combo), combo], at)
 	_update_combo_ui(combo)
 	_refresh_hud()
 
@@ -644,8 +685,19 @@ func _target_score() -> int:
 	return base + engine.combo_score()
 
 
+## Mesa / mínimo, en verde cuando ya llegas.
+func _refresh_goal() -> void:
+	if lbl_goal == null or engine == null:
+		return
+	var target := Session.run.board_target()
+	var have := engine.combo_score()
+	lbl_goal.text = tr("MESA %d / %d") % [have, target]
+	lbl_goal.add_theme_color_override("font_color", Palette.MINT if have >= target else Palette.PARCHMENT)
+
+
 ## La puntuación sube contando, más deprisa cuanto mayor es el salto.
 func _update_score() -> void:
+	_refresh_goal()
 	var to := _target_score()
 	if _score_tween:
 		_score_tween.kill()
@@ -658,61 +710,201 @@ func _update_score() -> void:
 	_score_tween.tween_callback(func(): lbl_score.label_settings.font_color = Palette.CREAM)
 
 
-# --- Tutorial ------------------------------------------------------------------
+# --- Rival ---------------------------------------------------------------------
 
-func _tut(step: String) -> void:
-	if not _tutorial or _tut_seen.has(step):
-		return
-	_tut_seen[step] = true
-	if _tut_bubble:
-		_tut_bubble.queue_free()
-	_tut_bubble = PanelContainer.new()
-	_tut_bubble.position = Vector2(14, 196)
-	_tut_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _rival_color() -> Color:
+	return Rival.ROSTER[_rival_id]["color"] if _rival_id != "" else Palette.CYAN
+
+
+static func rival_portrait(id: String) -> Texture2D:
+	var p := "res://assets/art/districts/rival_%s.png" % id
+	return load(p) if ResourceLoader.exists(p) else null
+
+
+func _build_rival_box() -> Control:
+	var rd: Dictionary = Rival.ROSTER[_rival_id]
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 1)
+	box.add_child(UI.text("RIVAL", Palette.PARCHMENT))
+	var pic := TextureRect.new()
+	pic.texture = rival_portrait(_rival_id)
+	pic.custom_minimum_size = Vector2(48, 48)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(pic)
+	box.add_child(UI.title(rd["name"], 20, rd["color"]))
+	box.add_child(UI.text(tr(rd["style"]), Palette.GOLD))
+	lbl_rival = UI.text(tr("PAREJAS SUYAS: %d") % 0, Palette.PARCHMENT)
+	box.add_child(lbl_rival)
+	InfoPopup.attach(box, func(): return [[rd["name"], rd["color"]], [tr(rd["style"]), Palette.GOLD], [tr(rd["bio"]), Palette.CREAM]])
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	_rival_box = box
+	return box
+
+
+## Presentación antes de repartir: «VS» con el retrato y una frase.
+func _rival_intro() -> void:
+	var rd: Dictionary = Rival.ROSTER[_rival_id]
+	var panel := UI.panel()
+	fx_layer.add_child(panel)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	panel.add_child(h)
+	var me := Avatar.make(Avatar.current(), "portrait", 4.0 / 3.0)
+	me.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(me)
+	var vs := UI.title("VS", 40, rd["color"], 6)
+	vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(vs)
+	var pic := TextureRect.new()
+	pic.texture = rival_portrait(_rival_id)
+	pic.custom_minimum_size = Vector2(64, 64)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(pic)
 	var v := VBoxContainer.new()
-	_tut_bubble.add_child(v)
-	v.add_child(UI.text(tr("TUTORIAL %d/5") % _tut_seen.size(), Palette.CYAN))
-	var l := UI.text(TUTORIAL[step], Palette.CREAM)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.custom_minimum_size = Vector2(170, 0)
-	v.add_child(l)
-	fx_layer.add_child(_tut_bubble)
-	UI.pop_in(_tut_bubble)
-	Audio.play_sfx("click", -4.0, 1.4)
-	if step == "win":
-		Progress.record_max("tutorial_done", 1)
+	v.add_theme_constant_override("separation", 2)
+	h.add_child(v)
+	v.add_child(UI.title(rd["name"], 20, rd["color"]))
+	v.add_child(UI.text(tr(rd["style"]), Palette.GOLD))
+	var hello: Array = rd["hello"]
+	var line := UI.text("\"" + tr(hello[posmod(Session.run.map_row + Session.run.map_col, hello.size())]) + "\"", Palette.CREAM)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD
+	line.custom_minimum_size = Vector2(220, 0)
+	v.add_child(line)
+	await get_tree().process_frame
+	var sz := panel.get_combined_minimum_size()
+	var to := Vector2(640 - sz.x - 16, 360 - sz.y - 24)
+	panel.position = to + Vector2(sz.x + 40, 0)
+	Audio.play_sfx("woosh", -4.0)
+	var tw := panel.create_tween()
+	tw.tween_property(panel, "position", to, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(2.2, false).timeout
+	if is_instance_valid(panel):
+		var out := panel.create_tween()
+		out.tween_property(panel, "position:x", 680.0, 0.2)
+		out.tween_callback(panel.queue_free)
+
+
+func _on_rival_match(d: Dictionary) -> void:
+	var col := _rival_color()
+	Audio.play_sfx("match", -6.0, 0.8)
+	for i in [d["a"], d["b"]]:
+		var v: CardView = views[i]
+		v.highlight = col
+		v.flip(true)
+	var va: CardView = views[d["a"]]
+	var vb: CardView = views[d["b"]]
+	get_tree().create_timer(0.5, false).timeout.connect(func():
+		for v in [va, vb]:
+			if is_instance_valid(v):
+				v.matched = true
+				v.highlight = Color(0, 0, 0, 0)
+				v.modulate = Color(0.55, 0.52, 0.65))
+	var mid := (_card_center(d["a"]) + _card_center(d["b"])) / 2
+	UI.float_text(fx_layer, tr("¡PARA %s!") % Rival.ROSTER[_rival_id]["name"], mid, col)
+	if lbl_rival:
+		lbl_rival.text = tr("PAREJAS SUYAS: %d") % engine.rival_pairs
+		UI.bump(lbl_rival)
+	_refresh_hud()
+
+
+func _rival_says(kind: String) -> void:
+	var lines: Array = Rival.ROSTER[_rival_id][kind]
+	var rd: Dictionary = Rival.ROSTER[_rival_id]
+	var l := UI.text(rd["name"] + ": \"" + tr(lines[0]) + "\"", rd["color"])
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Palette.INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(640, 12)
+	l.position = Vector2(0, 236)
+	l.z_index = 50
+	fx_layer.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+
+# --- Tutorial -----------------------------------------------------------------
+
+## Antes de repartir: en la primera mesa del tutorial se explica la pantalla;
+## en jefes y mesas difíciles, lo que tienen de especial.
+func _tutorial_intro() -> void:
+	if Session.mode != Session.Mode.RUN or not Tutorial.active:
+		return
+	var run := Session.run
+	if run.board_number() == 1:
+		Tutorial.step("intro")
+		Tutorial.step("clock", _tut_clock)
+		if run.board_target() > 0:
+			Tutorial.step("goal", _tut_score)
+		Tutorial.step("jokers", _tut_left)
+		Tutorial.step("board", _frame)
+	if _rival_id != "":
+		Tutorial.step("rival", _rival_box)
+	if run.is_boss_next():
+		Tutorial.step("boss", lbl_left)
+	elif run.is_elite_next():
+		Tutorial.step("elite", lbl_left)
+	while Tutorial.is_open():
+		await Tutorial.closed
 
 
 func _on_swap(a: int, b: int) -> void:
-	views[a].highlight = Palette.RED
-	views[b].highlight = Palette.RED
+	# las cartas pueden irse antes de acabar (mesa siguiente): se comprueba al final
+	var va: CardView = views[a]
+	var vb: CardView = views[b]
+	va.highlight = Palette.RED
+	vb.highlight = Palette.RED
 	Audio.play_sfx("woosh", -6.0)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(views[a], "position", _slot(b), 0.3)
-	tw.tween_property(views[b], "position", _slot(a), 0.3)
+	var alive := func() -> bool:
+		return is_instance_valid(va) and is_instance_valid(vb) and a < views.size() and views[a] == va and views[b] == vb
+	var tw := va.create_tween().set_parallel()
+	tw.tween_property(va, "position", _slot(b), 0.3)
+	tw.tween_property(vb, "position", _slot(a), 0.3)
 	tw.chain().tween_callback(func():
-		views[a].position = _slot(a)
-		views[b].position = _slot(b)
-		_sync(a)
-		_sync(b))
+		if alive.call():
+			va.position = _slot(a)
+			vb.position = _slot(b)
+			_sync(a)
+			_sync(b))
 	tw.chain().tween_interval(0.6)
 	tw.chain().tween_callback(func():
-		views[a].highlight = Color(0, 0, 0, 0)
-		views[b].highlight = Color(0, 0, 0, 0))
+		if is_instance_valid(va):
+			va.highlight = Color(0, 0, 0, 0)
+		if is_instance_valid(vb):
+			vb.highlight = Color(0, 0, 0, 0))
 
 
-func _on_peek(indices: Array) -> void:
+func _on_peek(indices: Array, color := Palette.CYAN, seconds := PEEK_TIME) -> void:
+	# si el tablero se está barajando (carta Dado), espera a que termine
+	var wait := 0.26 - (Time.get_ticks_msec() - _rearranged_at) / 1000.0
+	if wait > 0.0:
+		await get_tree().create_timer(wait, false).timeout
+	var vs: Array = []
 	for i in indices:
-		views[i].highlight = Palette.CYAN
+		vs.append(views[i])
+		views[i].highlight = color
 		views[i].flip(true)
-	await get_tree().create_timer(PEEK_TIME, false).timeout
-	for i in indices:
-		views[i].highlight = Color(0, 0, 0, 0)
+	var e := engine
+	await get_tree().create_timer(seconds, false).timeout
+	for k in indices.size():
+		var v: CardView = vs[k]
+		if not is_instance_valid(v) or e != engine or not views.has(v):
+			continue
+		var i: int = indices[k]
+		v.highlight = Color(0, 0, 0, 0)
 		if not engine.face_up[i] and not engine.matched[i]:
-			views[i].flip(false)
+			v.flip(false)
+
+
+var _rearranged_at := -100000
 
 
 func _on_rearrange() -> void:
+	_rearranged_at = Time.get_ticks_msec()
 	Audio.play_sfx("woosh", -4.0)
 	var tw := board.create_tween()
 	tw.tween_property(board, "scale:x", 0.0, 0.12)
@@ -747,7 +939,7 @@ func _refresh_hud() -> void:
 		Session.Mode.ARCADE:
 			lbl_left.text = "ARCADE"
 			chips_box.visible = false
-			stats_label.text = tr("PAREJAS  %d/8\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.attempts, int(engine.accuracy() * 100)]
+			stats_label.text = tr("PAREJAS  %d/%d\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.built_pairs * engine.waves, engine.attempts, int(engine.accuracy() * 100)]
 		Session.Mode.VERSUS:
 			chips_box.visible = false
 			_send_progress()
@@ -759,13 +951,13 @@ func _refresh_hud() -> void:
 		Session.Mode.RUN:
 			var run := Session.run
 			if run.is_boss_next():
-				lbl_left.text = "TORRE %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
+				lbl_left.text = "BARRIO %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
 				lbl_left.label_settings.font_color = Palette.RED
 			elif run.is_elite_next():
-				lbl_left.text = tr("TORRE %d · MESA DIFICIL") % run.ante
+				lbl_left.text = tr("BARRIO %d · MESA DIFICIL") % run.ante
 				lbl_left.label_settings.font_color = Palette.ORANGE
 			else:
-				lbl_left.text = tr("TORRE %d · MESA %d") % [run.ante, run.board_in_ante]
+				lbl_left.text = tr("BARRIO %d · MESA %d") % [run.ante, run.board_in_ante]
 			lbl_chips.text = str(run.chips + engine.chips_earned)
 	if engine.timed:
 		var t := int(ceil(engine.time_left))
@@ -782,23 +974,13 @@ func _refresh_hud() -> void:
 		clock.visible = false
 
 
-func _update_combo_ui(combo: int) -> void:
-	combo_big.text = "x%d" % combo
-	if combo >= 2:
-		var lvl := mini(combo, 8)
-		combo_big.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
-		combo_name.text = _combo_label(combo)
-		combo_name.label_settings.font_color = Palette.COMBO_COLORS[lvl - 2]
-	else:
-		combo_big.label_settings.font_color = Palette.CREAM
-		combo_name.text = " "
-	UI.bump(combo_big)
+## Sin contador fijo: el multiplicador sale con el nombre del combo.
+func _update_combo_ui(_combo: int) -> void:
+	pass
 
 
 func _reset_combo_ui() -> void:
-	combo_big.text = "x0"
-	combo_big.label_settings.font_color = Palette.STONE
-	combo_name.text = " "
+	pass
 
 
 func _add_banked(d: Dictionary) -> void:
@@ -820,10 +1002,13 @@ func _add_banked(d: Dictionary) -> void:
 func _end(won: bool) -> void:
 	if _ending:
 		return
+	# modalidad ilustrada: limpiar la mesa sin llegar a los puntos mínimos también pierde
+	var short := won and Session.mode == Session.Mode.RUN and not Session.run.meets_target(engine)
+	Progress.record_max("board_score", engine.combo_score())
+	if short:
+		won = false
 	if won:
-		_tut("win")
-	elif _tutorial:
-		Progress.record_max("tutorial_done", 1)
+		Tutorial.step("won", _tut_score)
 	tick_timer.stop()
 	clock.running = false
 	clock.warning = false
@@ -832,6 +1017,8 @@ func _end(won: bool) -> void:
 			Progress.add("flawless_boards")
 		Audio.play_sfx("applause", -6.0)
 		UI.burst(fx_layer, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
+		if _rival_id != "":
+			_rival_says("lose")
 		var t := UI.title(tr("¡LIMPIO!") if Session.mode != Session.Mode.ZEN else tr("MESA %d") % (Session.zen["boards"] + 1), 40, Palette.GOLD, 6)
 		_center_banner(t)
 		await get_tree().create_timer(1.3, false).timeout
@@ -842,7 +1029,9 @@ func _end(won: bool) -> void:
 		Audio.stop_music()
 		Audio.play_sfx("gameover")
 		Platform.buzz(120)
-		var t := UI.title("TIME UP!", 80, Palette.RED, 8)
+		if _rival_id != "":
+			_rival_says("win")
+		var t := UI.title(tr("¡FALTAN PUNTOS!") if short else "TIME UP!", 48 if short else 80, Palette.RED, 8)
 		_center_banner(t)
 		t.scale = Vector2(3, 3)
 		t.create_tween().tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -867,7 +1056,7 @@ func _after_board(won: bool) -> void:
 	match Session.mode:
 		Session.Mode.ARCADE:
 			Session.show_summary({
-				"kind": "arcade", "won": won,
+				"kind": "arcade", "won": won, "size": Session.arcade_size(),
 				"time": int(floor(engine.time_left)) if won else 0,
 				"combos": engine.banked.duplicate(),
 				"score": engine.arcade_score() if won else engine.combo_score(),
@@ -893,7 +1082,8 @@ func _after_board(won: bool) -> void:
 			var ante := run.ante
 			var board := run.board_in_ante
 			var score_before := run.score
-			var phase := run.finish_board()
+			run.finish_board()
+			Session.checkpoint()
 			if won:
 				var earned := 0
 				for e in run.last_breakdown:
@@ -986,7 +1176,8 @@ func _toggle_pause() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	v.add_child(UI.button("CONTINUAR", _toggle_pause))
-	v.add_child(UI.button("MENU PRINCIPAL", func():
+	var daily := Session.mode == Session.Mode.RUN and Session.run.daily != ""
+	v.add_child(UI.button("ABANDONAR" if daily else "MENU", func():
 		get_tree().paused = false
 		Session.to_menu()))
 	UI.pop_in(p)

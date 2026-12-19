@@ -1,15 +1,21 @@
 class_name JokerView
 extends Control
 ## Carta de comodín, mejora o jefe: marco + icono. Tooltip con nombre y efecto.
+## En la modalidad ILUSTRADA (CardStyle) los comodines son boosts: no son
+## cartas sino una ficha octogonal con el icono, más pequeña.
 
 signal pressed
 
 const SIZE := Vector2(48, 64)
+const BOOST_SIZE := Vector2(38, 38)
+const BOOST_ART := "res://assets/art/square/"
 const ART := "res://assets/art/placeholder/"
 
 var kind := "joker"  # joker | buff
 var id := ""
 var floating := true
+## Ficha de boost en vez de carta.
+var boost := false
 ## Edición del comodín (holo, ghost, gold): la pinta el shader de inclinación.
 var edition := ""
 var _hover := false
@@ -23,12 +29,19 @@ var _border_tex: Texture2D  # borde de rareza (encima del dibujo)
 var _art_tex: Texture2D     # dibujo a carta completa, si ya existe
 
 
+## Tamaño de comodines y mejoras en la modalidad activa.
+static func view_size() -> Vector2:
+	return BOOST_SIZE if CardStyle.square() else SIZE
+
+
 static func make(p_kind: String, p_id: String) -> JokerView:
 	var v := JokerView.new()
 	v.kind = p_kind
 	v.id = p_id
 	var data: Dictionary = Catalog.JOKERS[p_id] if p_kind == "joker" else Catalog.BUFFS[p_id]
-	if p_kind == "joker":
+	if CardStyle.square():
+		v._as_boost(load(BOOST_ART + "boost_%s.png" % (data["rarity"] if p_kind == "joker" else "buff")))
+	elif p_kind == "joker":
 		# un solo dibujo por comodín; la rareza la marca el borde
 		v._frame_tex = load(ART + "jokers/joker_bg.png")
 		v._border_tex = load(ART + "jokers/border_%s.png" % data["rarity"])
@@ -48,7 +61,17 @@ static func make_locked(p_id: String) -> JokerView:
 	v.id = p_id
 	v.floating = false
 	v._frame_tex = load(ART + "jokers/locked.png")
+	if CardStyle.square():
+		v._as_boost(load(BOOST_ART + "boost_locked.png"))
 	return v
+
+
+func _as_boost(frame: Texture2D) -> void:
+	boost = true
+	_frame_tex = frame
+	custom_minimum_size = BOOST_SIZE
+	size = BOOST_SIZE
+	_tilt.resize(BOOST_SIZE)
 
 
 const EDITION_CODES := {"holo": 1, "ghost": 2, "gold": 3}
@@ -105,6 +128,10 @@ func _draw() -> void:
 	if _frame_tex == null:
 		return
 	draw_texture(_frame_tex, off)
+	if boost:
+		if _icon_tex:
+			draw_texture(_icon_tex, ((BOOST_SIZE - _icon_tex.get_size()) / 2).round() + off)
+		return
 	if _art_tex:
 		draw_texture(_art_tex, off)
 	elif _icon_tex and _border_tex:

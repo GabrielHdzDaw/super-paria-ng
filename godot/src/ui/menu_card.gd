@@ -18,6 +18,14 @@ const THEMES := {
 	"records": {"title": "RECORDS", "color": "#ffcc4d", "dark": "#231a0a"},
 	"collection": {"title": "COLECCION", "color": "#b98cff", "dark": "#1a1030"},
 	"gallery": {"title": "GALERIA (DEV)", "color": "#6fd6ff", "dark": "#0c1a2e"},
+	# segundo paso: modalidad de cartas
+	"classic": {"title": "CLASICA", "color": "#e8d3a8", "dark": "#231a0a"},
+	"square": {"title": "ILUSTRADA", "color": "#8af0c8", "dark": "#0d2a2a"},
+	# tercer paso (Arcade): tamaño de mesa
+	"size_4x4": {"title": "4x4", "color": "#ff86b0", "dark": "#2a0f2e"},
+	"size_5x4": {"title": "5x4", "color": "#ff86b0", "dark": "#2a0f2e"},
+	"size_6x4": {"title": "6x4", "color": "#ff86b0", "dark": "#2a0f2e"},
+	"size_6x5": {"title": "6x5", "color": "#ff86b0", "dark": "#2a0f2e"},
 }
 
 var kind := "run"
@@ -49,7 +57,19 @@ func _ready() -> void:
 		if not Session.mobile:
 			Audio.ui("hover"))
 	mouse_exited.connect(func(): _hover = false)
+	if kind.begins_with("size_"):
+		_title.text = "%s  ·  %d S" % [th["title"], int(Session.ARCADE_SIZES[kind.trim_prefix("size_")])]
 	match kind:
+		"classic", "square":
+			# tres cartas en abanico de la modalidad
+			var sq := kind == "square"
+			var vals := ["Q", "A", "7"] if not sq else ["J", "A", "10"]
+			var suits := ["H", "S", "D"] if not sq else ["S", "H", "C"]
+			for i in 3:
+				var c := _add_card(vals[i], suits[i], Vector2(SIZE.x / 2 - 24 + (i - 1) * 38, 12 if not sq else 22), (i - 1) * 0.2)
+				c.square = sq
+				c.position.x = SIZE.x / 2 - c.size.x / 2 + (i - 1) * 38
+				c.set_meta("home", c.position)
 		"arcade":
 			for i in 2:
 				_add_card(["A", "K"][i], ["H", "S"][i], Vector2(56 + i * 50, 10), deg_to_rad(-8 + i * 16))
@@ -99,6 +119,11 @@ func _process(delta: float) -> void:
 	var s := 1.0 + (0.03 if _hover else 0.0)
 	scale = scale.lerp(Vector2(s, s), minf(1.0, delta * 12.0))
 	match kind:
+		"classic", "square":
+			for i in _cards.size():
+				var c := _cards[i]
+				var home: Vector2 = c.get_meta("home")
+				c.position.y = home.y + sin(_t * 2.0 + i * 0.9) * 2.0
 		"arcade":
 			# se dan la vuelta a la vez y "emparejan" con un saltito
 			var cyc := fmod(_t, 2.4)
@@ -159,6 +184,9 @@ func _art(col: Color) -> void:
 			_draw_souls(Vector2(cx, 56))
 		"gallery":
 			_draw_frame(Vector2(cx - 38, 10), col)
+		_:
+			if kind.begins_with("size_"):
+				_draw_board_size(kind.trim_prefix("size_"), col)
 
 
 func _draw_tower(base: Vector2) -> void:
@@ -295,3 +323,23 @@ func _draw_souls(base: Vector2) -> void:
 		var k := fmod(_t * 0.6 + i / 6.0, 1.0)
 		var p := base + Vector2(sin(i * 2.3 + _t) * 22.0, -k * 60.0)
 		draw_rect(Rect2(p, Vector2(2, 2)), Color(0.75, 0.95, 1.0, 1.0 - k))
+
+
+## Tamaño de mesa: la rejilla de cartas tapadas, con una que se levanta.
+func _draw_board_size(dims: String, col: Color) -> void:
+	var p := dims.split("x")
+	var cols := int(p[0])
+	var rows := int(p[1])
+	var cell := Vector2(14, 14) if CardStyle.square() else Vector2(12, 16)
+	var gap := 3.0
+	var total := Vector2(cols * cell.x + (cols - 1) * gap, rows * cell.y + (rows - 1) * gap)
+	var o := (Vector2(SIZE.x, ART_H) - total) / 2
+	var lit := int(fmod(_t * 3.0, cols * rows))
+	for r in rows:
+		for c in cols:
+			var at := (o + Vector2(c * (cell.x + gap), r * (cell.y + gap))).round()
+			draw_rect(Rect2(at - Vector2.ONE, cell + Vector2(2, 2)), Palette.INK)
+			var up := r * cols + c == lit
+			draw_rect(Rect2(at, cell), Palette.CREAM if up else Palette.PLUM)
+			if not up:
+				draw_rect(Rect2(at + Vector2(2, 2), cell - Vector2(4, 4)), col.darkened(0.4), false, 1.0)

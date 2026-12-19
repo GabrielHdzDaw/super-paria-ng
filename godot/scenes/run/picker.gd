@@ -6,6 +6,8 @@ var run: RoguelikeRun
 
 var _root: CenterContainer
 var _first := true
+## Fila de lo que se ofrece (la señala el tutorial).
+var _tut_row: Control
 
 
 func _ready() -> void:
@@ -14,6 +16,7 @@ func _ready() -> void:
 	add_child(BattleBackground.new("win" if buff else "ante%d" % ((run.ante - 1) % 3 + 1)))
 	Audio.play_music("hall")
 	_build()
+	Tutorial.step_later("buff" if buff else "picker", _tut_row)
 
 
 func _build() -> void:
@@ -64,6 +67,7 @@ func _build() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
+	_tut_row = row
 	var full := not buff and run.jokers.size() >= run.slots()
 	var i := 0
 	for id in run.offer:
@@ -71,7 +75,7 @@ func _build() -> void:
 		col.custom_minimum_size = Vector2(120, 0)
 		col.add_theme_constant_override("separation", 3)
 		var holder := Control.new()
-		holder.custom_minimum_size = JokerView.SIZE * sc
+		holder.custom_minimum_size = JokerView.view_size() * sc
 		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var ed: String = "" if buff else run.offer_editions.get(id, "")
 		var jv := JokerView.make("buff" if buff else "joker", id).set_edition(ed)
@@ -105,6 +109,7 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 	head.add_child(sp)
 	var skip := UI.button("SALTAR  +1 FICHA", func():
 		run.skip_joker()
+		Session.checkpoint()
 		Audio.play_sfx("score")
 		Session.continue_run())
 	head.add_child(skip)
@@ -127,6 +132,7 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 		col.add_child(jv)
 		var sell := UI.button(tr("VENDER +%d") % run.sell_price(id), func():
 			if run.sell_joker(id):
+				Session.checkpoint()
 				Progress.add("jokers_sold")
 				Audio.play_sfx("score", -6.0)
 				_build())
@@ -137,5 +143,6 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 func _pick(id: String, buff: bool) -> void:
 	var ok := run.pick_buff(id) if buff else run.pick_joker(id)
 	if ok:
+		Session.checkpoint()
 		Audio.play_sfx("wow", -4.0)
 		Session.continue_run()

@@ -15,6 +15,9 @@ const TIME_PER_PAIR := 2.0
 const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
 const MISS_COST := [1.0, 1.5, 2.0, 2.5, 3.0]
 const BOARD_POINTS := 5000
+## Mínimo de puntos por pareja en la modalidad ilustrada (ver board_target).
+const TARGET_PER_PAIR := 650
+const TARGET_PER_PAIR_ANTE := 100
 const BASE_SLOTS := 5
 const BASE_INTEREST_CAP := 2
 ## Economía por mesa (ajustada: antes era demasiado fácil juntar fichas).
@@ -73,6 +76,8 @@ var boards_won := 0
 var chips := START_CHIPS
 var carried_time := START_TIME
 var score := 0
+## Por qué terminó la run: "time" (sin tiempo) o "score" (sin los puntos mínimos).
+var lost_reason := ""
 
 var deck: Array[CardData] = []
 var jokers: Array[String] = []
@@ -126,10 +131,14 @@ var unlocked: Array = []
 
 ## Niveles de las mejoras permanentes (almas) con las que empezó esta run.
 var meta := {}
+## Modalidad de cartas (CardStyle): en "square" los comodines se ven como
+## boosts y la tienda ofrece también las cartas de efecto ilustradas.
+var style := "classic"
 
 
-func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_ascension := 0, p_meta := {}) -> void:
+func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_ascension := 0, p_meta := {}, p_style := "classic") -> void:
 	meta = p_meta.duplicate()
+	style = p_style if p_style in CardStyle.ALL else CardStyle.CLASSIC
 	seed_value = p_seed if p_seed >= 0 else randi()
 	ascension = clampi(p_ascension, 0, MAX_ASCENSION)
 	unlocked = Catalog.UNLOCKS.keys() if p_unlocked == null else p_unlocked
@@ -181,6 +190,46 @@ func board_waves() -> int:
 	if is_elite_next():
 		n += 1
 	return n
+
+
+## Puntos mínimos que hay que hacer en la mesa (combos y cartas, sin contar el
+## premio por superarla), en las dos modalidades. Si no llegas, la run termina
+## igual que cuando se acaba el tiempo. Va por pareja jugada, así que crece con
+## el tamaño del tablero y las fases.
+func board_target() -> int:
+	var dims := board_dims()
+	var pairs := (dims.x * dims.y) / 2 * board_waves()
+	var t := float(pairs * (TARGET_PER_PAIR + TARGET_PER_PAIR_ANTE * (ante - 1)))
+	if is_boss_next():
+		t *= 1.1
+	elif is_elite_next():
+		t *= 1.05
+	elif current_rival() != "":
+		t *= float(Rival.ROSTER[current_rival()]["target"])
+	return int(round(t / 500.0)) * 500
+
+
+## Rival de la mesa que toca: solo en las mesas normales del mapa (no en la
+## primera de la run) de los barrios que tienen rivales. Fijo para cada sitio.
+func current_rival() -> String:
+	if node_kind != "board" or map_row < 0 or phase == Phase.MAP:
+		return ""
+	return rival_at(map_row, map_col)
+
+
+## Rival que espera en un destino del mapa (o "" si no hay).
+func rival_at(r: int, c: int) -> String:
+	if r < 0 or r >= map.size() or map[r][c]["kind"] != "board":
+		return ""
+	var pool := Rival.for_district(Districts.of(ante)["id"])
+	if pool.is_empty():
+		return ""
+	pool.sort()
+	return pool[posmod(hash([seed_value, ante, r, c]), pool.size())]
+
+
+func meets_target(e: GameEngine) -> bool:
+	return e.combo_score() >= board_target()
 
 
 ## Columnas × filas del tablero: crece en las torres altas.
@@ -271,11 +320,14 @@ func preview_time() -> float:
 		return 0.0
 	if is_boss_next() and Catalog.boss_rules(current_boss()).has("preview"):
 		return Catalog.boss_rules(current_boss())["preview"]
-	var t := 1.0 + 1.0 * buffs.count("sharp_eye")
+	var dims := board_dims()
+	var t := GameEngine.base_preview(dims.x * dims.y) + 1.0 * buffs.count("sharp_eye")
 	if jokers.has("eagle_eye"):
 		t += 1.0
 	if has_set("vista"):
 		t += 1.0
+	if Districts.of(ante)["id"] == "casco":
+		t *= 0.75  # Callejones
 	return t
 
 
@@ -361,11 +413,16 @@ func start_board() -> GameEngine:
 		if extra != "":
 			mods.append(Catalog.boss_modifier(extra))
 		options.merge(Catalog.boss_rules(boss), true)
+	elif current_rival() != "":
+		mods.append(Rival.new(current_rival()))
 	elif is_elite_next() and elite_extra != "":
 		# mesa difícil: lleva uno de los efectos de jefe
 		var em := Catalog.boss_modifier(elite_extra)
 		if em:
 			mods.append(em)
+	var rule := Districts.rule_modifier(ante)
+	if rule:
+		mods.append(rule)
 	options["modifiers"] = mods
 	options["waves"] = board_waves()
 	var dims := board_dims()
@@ -395,10 +452,12 @@ func finish_board() -> Phase:
 	stats["attempts"] += e.attempts
 	stats["misses"] += e.misses
 	stats["best_combo"] = maxi(stats["best_combo"], e.best_combo)
+	var short := e.status == GameEngine.Status.WON and not meets_target(e)
 	score += e.combo_score()
 	for c in e.broken_cards:
 		deck.erase(c)
-	if e.status != GameEngine.Status.WON:
+	if e.status != GameEngine.Status.WON or short:
+		lost_reason = "score" if short else "time"
 		phase = Phase.LOST
 		return phase
 
@@ -984,7 +1043,8 @@ func _roll_shop() -> void:
 	var weights := []
 	for s in specials:
 		weights.append(Catalog.SPECIAL_CARDS[s]["weight"])
-	for i in (2 if deck_id == "miser" else 3):
+	# la ilustrada ofrece una carta más: el mazo se construye en la tienda
+	for i in (2 if deck_id == "miser" else 3) + (1 if style == CardStyle.SQUARE else 0):
 		var sp: String = rng.weighted(specials, weights)
 		var base: int = Catalog.SPECIAL_CARDS[sp]["price"]
 		if not missing.is_empty():
@@ -1016,7 +1076,7 @@ func _joker_edition_roll(id: String) -> String:
 func _special_pool() -> Array:
 	var specials: Array = []
 	for k in Catalog.SPECIAL_CARDS.keys():
-		if is_available(k):
+		if is_available(k) and Catalog.special_in_style(k, style):
 			specials.append(k)
 	specials.sort()
 	return specials
@@ -1131,7 +1191,7 @@ func _log(a: Array) -> void:
 ## Cabecera para repetir la run: todo lo que fija su estado inicial.
 func header() -> Dictionary:
 	return {"seed": seed_value, "unlocked": unlocked.duplicate(), "deck": deck_id, "ascension": ascension,
-		"max_antes": max_antes, "daily": daily, "meta": meta.duplicate()}
+		"max_antes": max_antes, "daily": daily, "meta": meta.duplicate(), "style": style}
 
 
 func sell_price(id: String) -> int:

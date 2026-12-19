@@ -11,6 +11,8 @@ extends RefCounted
 signal event(type: String, data: Dictionary)
 
 const COLS := 4  # columnas por defecto
+## Combo máximo (GODLIKE): al llegar se cobra y se empieza otro.
+const COMBO_CAP := 8
 const COMBOS := {
 	2: {"name": "GREAT", "score": 2000},
 	3: {"name": "COOL", "score": 3250},
@@ -39,6 +41,10 @@ var banked: Array[Dictionary] = []
 var pairs := 0
 var attempts := 0
 var misses := 0
+## Fallos en la mesa actual (se reinicia con cada mesa nueva de un combate).
+var board_misses := 0
+## Parejas que se ha llevado el rival de la mesa (Rival).
+var rival_pairs := 0
 
 var timed := true
 var time_left := 0.0
@@ -158,6 +164,12 @@ func _build_board(deck: Array, n_pairs: int, mode: String) -> void:
 	seen.fill(false)
 
 
+## Vista previa de base según el tamaño de la mesa: 1 s para 16 cartas
+## (4x4) y proporcional a partir de ahí (6x5, 30 cartas: 1,9 s).
+static func base_preview(n_cards: int) -> float:
+	return snappedf(maxf(1.0, n_cards / 16.0), 0.05)
+
+
 func is_pair(a: CardData, b: CardData) -> bool:
 	if pair_mode == "two_faced":
 		return a.value == b.value and a.is_red() != b.is_red()
@@ -216,6 +228,13 @@ func _on_match(a: int, b: int) -> void:
 		if status != Status.PLAYING:
 			break
 		m.on_match(self, a, b)
+	# GODLIKE es el tope: el combo se cobra y la cadena vuelve a empezar, así
+	# que jugar perfecto en tableros grandes sigue sumando (salvo con Infinity,
+	# que no tiene tope)
+	if status == Status.PLAYING and not uncapped and combo >= COMBO_CAP:
+		_bank_combo()
+		combo = 0
+		_emit("combo_capped", {})
 	if status == Status.PLAYING and board_pairs >= built_pairs and wave < waves:
 		_next_wave()
 	elif status == Status.PLAYING and board_pairs >= built_pairs:
@@ -233,6 +252,7 @@ func _next_wave() -> void:
 	second = -1
 	wave += 1
 	board_pairs = 0
+	board_misses = 0
 	var i := wave - 2
 	var mode := _mode
 	if i < phase_rules.size():
@@ -259,6 +279,7 @@ func resume_wave() -> void:
 
 func _on_miss() -> void:
 	misses += 1
+	board_misses += 1
 	locked = true
 	var protected := false
 	for m in modifiers:
@@ -415,6 +436,70 @@ func neighbors(i: int) -> Array[int]:
 		if nr >= 0 and nc >= 0 and nc < cols and nr * cols + nc < cards.size():
 			out.append(nr * cols + nc)
 	return out
+
+
+## Empareja sola una pareja tapada al azar (carta Rayo). No lo hace si es la
+## última de la mesa: esa la tiene que levantar el jugador.
+func auto_match(source := "") -> bool:
+	if status != Status.PLAYING or first != -1:
+		return false
+	var hidden := hidden_indices()
+	var found: Array = []
+	for i in hidden:
+		for j in hidden:
+			if j > i and is_pair(cards[i], cards[j]):
+				found.append([i, j])
+	if found.size() < 2:
+		return false
+	var p: Array = rng.pick(found)
+	_emit("auto", {"a": p[0], "b": p[1], "source": source})
+	for i in p:
+		face_up[i] = true
+		seen[i] = true
+		_emit("flip", {"index": i})
+	_on_match(p[0], p[1])
+	return true
+
+
+## El rival se lleva una pareja tapada: cuenta para limpiar la mesa, pero
+## no da puntos, ni tiempo, ni combo al jugador.
+func rival_take(a: int, b: int, who := "") -> bool:
+	if status != Status.PLAYING or first != -1 or locked:
+		return false
+	if matched[a] or matched[b] or face_up[a] or face_up[b] or not is_pair(cards[a], cards[b]):
+		return false
+	matched[a] = true
+	matched[b] = true
+	seen[a] = true
+	seen[b] = true
+	board_pairs += 1
+	rival_pairs += 1
+	_emit("rival_match", {"a": a, "b": b, "who": who})
+	if board_pairs >= built_pairs and wave < waves:
+		_next_wave()
+	elif board_pairs >= built_pairs:
+		_bank_combo()
+		status = Status.WON
+		locked = true
+		_emit("won", {})
+	return true
+
+
+## El rival levanta dos cartas que no son pareja: solo se enseñan.
+func rival_show(a: int, b: int, who := "") -> void:
+	seen[a] = true
+	seen[b] = true
+	_emit("rival_miss", {"a": a, "b": b, "who": who})
+
+
+## Aviso sin efecto en las reglas (cartas que cambian el estado de la mesa).
+func note(text: String, source := "") -> void:
+	_emit("note", {"text": text, "source": source})
+
+
+## Escudos que quedan (carta Escudo). Solo avisa al host.
+func protect_charge(left: int, source := "") -> void:
+	_emit("shield", {"left": left, "source": source})
 
 
 ## Congela el reloj unos segundos (carta Frozen).

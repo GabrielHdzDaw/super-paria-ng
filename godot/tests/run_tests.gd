@@ -946,7 +946,8 @@ func test_waves() -> void:
 	eq(e.status, GameEngine.Status.PLAYING, "mesa 1 limpia: el combate sigue")
 	eq(e.wave, 2, "sale la mesa 2")
 	check(e.locked, "espera a que se reparta")
-	eq(e.combo, 8, "el combo sigue vivo")
+	eq(e.banked.size(), 1, "GODLIKE llega al tope y se cobra")
+	eq(e.combo, 0, "y empieza otra cadena")
 	e.resume_wave()
 	for i in 8:
 		play_pair(e)
@@ -957,6 +958,12 @@ func test_waves() -> void:
 		play_pair(e)
 	eq(e.status, GameEngine.Status.WON, "tres mesas: ganado")
 	eq(e.pairs, 24, "24 parejas en total")
+	eq(e.combo_score(), 3 * 16000, "jugar perfecto: tres GODLIKE")
+	var inf := GameEngine.new({"seed": 5, "time": 200.0, "waves": 2, "modifiers": [Catalog.joker_modifier("infinity", null)]})
+	inf.start()
+	for i in 8:
+		play_pair(inf)
+	eq(inf.combo, 8, "con Infinity no hay tope: el combo sigue")
 	var run := RoguelikeRun.new(9)
 	eq(run.board_waves(), 1, "torre 1: una mesa")
 	run.ante = 5
@@ -1064,3 +1071,480 @@ func test_joker_editions() -> void:
 	# vender borra la edición
 	run.sell_joker("hourglass")
 	check(not run.joker_editions.has("hourglass"), "vender un comodín borra su edición")
+
+
+# --- Modalidad ILUSTRADA ----------------------------------------------------
+
+func test_square_special_pool() -> void:
+	var classic := RoguelikeRun.new(5)
+	var square := RoguelikeRun.new(5, null, "classic", 0, {}, "square")
+	eq(square.style, "square", "la run guarda la modalidad")
+	eq(square.header()["style"], "square", "la cabecera lleva la modalidad")
+	for k in ["magnet", "star", "shield", "bolt", "lantern", "chest", "rewind", "dice"]:
+		check(not classic._special_pool().has(k), "%s no sale en la clásica" % k)
+		check(square._special_pool().has(k), "%s sale en la ilustrada" % k)
+	check(square._special_pool().has("gold"), "las de siempre también salen en la ilustrada")
+	eq(RoguelikeRun.new(5, null, "classic", 0, {}, "???").style, "classic", "modalidad desconocida = clásica")
+
+
+func test_shield_card() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("H", v, "shield" if v == "A" else ""))
+	var e := GameEngine.new({"seed": 4, "deck": deck, "time": 20, "miss_cost": 2, "modifiers": [Catalog.SpecialCards.new()]})
+	e.start()
+	var a := e.cards.find(deck[0])
+	e.flip(a)
+	e.flip(partner(e, a))
+	eq(e.combo, 1, "pareja del Escudo")
+	play_miss(e)
+	eq(e.time_left, 20.0, "el Escudo para el primer fallo")
+	eq(e.combo, 1, "y no rompe el combo")
+	play_miss(e)
+	eq(e.time_left, 18.0, "el segundo fallo ya cuesta")
+	eq(e.combo, 0, "y rompe el combo")
+
+
+func test_star_and_magnet_cards() -> void:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("D", v, "star" if v == "3" else ("magnet" if v == "4" else "")))
+	var e := GameEngine.new({"seed": 6, "deck": deck, "time": 60, "modifiers": [Catalog.SpecialCards.new()]})
+	var peeks: Array = []
+	e.event.connect(func(t: String, d: Dictionary):
+		if t == "peek" and d["source"] == "Imán":
+			peeks.append(d["indices"]))
+	e.start()
+	play_pair(e)
+	play_pair(e)
+	var m := e.cards.find(deck[3])
+	e.flip(m)
+	e.flip(partner(e, m))
+	eq(peeks.size(), 1, "el Imán enseña algo")
+	if peeks.size() == 1:
+		var p: Array = peeks[0]
+		check(e.is_pair(e.cards[p[0]], e.cards[p[1]]), "lo que enseña es una pareja")
+		check(not e.matched[p[0]] and not e.matched[p[1]], "y está tapada")
+	var s := e.cards.find(deck[2])
+	if not e.matched[s]:
+		var before := e.bonus_score
+		var combo_after := e.combo + 1
+		e.flip(s)
+		e.flip(partner(e, s))
+		eq(e.bonus_score - before, 300 * combo_after, "Estrella: +300 por pareja del combo")
+	else:
+		check(e.bonus_score > 0 and e.bonus_score % 300 == 0, "Estrella ya jugada")
+
+
+func _effect_engine(effects: Dictionary, seed_value := 7, miss_cost := 0.0) -> GameEngine:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new("C", v, effects.get(v, "")))
+	return GameEngine.new({"seed": seed_value, "deck": deck, "time": 30, "miss_cost": miss_cost, "modifiers": [Catalog.SpecialCards.new()]})
+
+
+func _play_value(e: GameEngine, v: String) -> void:
+	for i in e.cards.size():
+		if e.cards[i].value == v and not e.matched[i]:
+			e.flip(i)
+			e.flip(partner(e, i))
+			return
+
+
+func test_bolt_card() -> void:
+	var e := _effect_engine({"A": "bolt"})
+	e.start()
+	_play_value(e, "A")
+	eq(e.pairs, 2, "el Rayo empareja otra más")
+	eq(e.combo, 2, "y cuenta para el combo")
+	eq(e.inputs.size(), 3, "sin entradas de más (el replay lo repite solo)")
+	# no se lleva la última pareja de la mesa
+	var f := _effect_engine({"8": "bolt"})
+	f.start()
+	for v in ["A", "2", "3", "4", "5", "6"]:
+		_play_value(f, v)
+	_play_value(f, "8")
+	eq(f.pairs, 7, "con una sola pareja tapada no hace nada")
+	check(f.status == GameEngine.Status.PLAYING, "la última pareja la levantas tú")
+
+
+func test_lantern_chest_rewind_cards() -> void:
+	var e := _effect_engine({"A": "lantern", "3": "chest", "4": "rewind"}, 8, 2.0)
+	var peeked: Array = []
+	e.event.connect(func(t: String, d: Dictionary):
+		if t == "peek" and d["source"] == "Linterna":
+			peeked.append(d["indices"]))
+	e.start()
+	var a := -1
+	for i in e.cards.size():
+		if e.cards[i].value == "A":
+			a = i
+			break
+	_play_value(e, "A")
+	eq(peeked.size(), 1, "la Linterna enseña cartas")
+	if peeked.size() == 1:
+		for i in peeked[0]:
+			check(i / e.cols == a / e.cols or i % e.cols == a % e.cols, "de su fila o su columna")
+	_play_value(e, "2")
+	var chips := e.chips_earned
+	_play_value(e, "3")
+	eq(e.chips_earned - chips, 3, "Cofre: +1 ficha por pareja de la mesa")
+	play_miss(e)
+	play_miss(e)
+	var t := e.time_left
+	_play_value(e, "4")
+	eq(e.time_left - t, 4.0, "Rebobinar devuelve 2 s por fallo")
+
+
+func test_dice_card() -> void:
+	var e := _effect_engine({"A": "dice"}, 9)
+	var got := {"rearrange": 0, "peek": 0}
+	e.event.connect(func(t: String, d: Dictionary):
+		if t == "rearrange" or (t == "peek" and d["source"] == "Dado"):
+			got[t] += 1)
+	e.start()
+	var before := e.cards.duplicate()
+	_play_value(e, "A")
+	eq(got["rearrange"], 1, "el Dado baraja")
+	eq(got["peek"], 1, "y enseña las tapadas")
+	for i in e.cards.size():
+		if e.matched[i]:
+			check(e.cards[i] == before[i], "las emparejadas no se mueven")
+	var counts := {}
+	for c in e.cards:
+		counts[c.key()] = counts.get(c.key(), 0) + 1
+	for k in counts:
+		eq(counts[k], 2, "siguen todas las parejas")
+
+
+func _deck_with(specs: Dictionary, suit := "H") -> Array[CardData]:
+	var deck: Array[CardData] = []
+	for v in ["A", "2", "3", "4", "5", "6", "7", "8"]:
+		deck.append(CardData.new(suit, v, specs.get(v, "")))
+	return deck
+
+
+func _sc(deck: Array[CardData], seed_value := 11, extra := {}) -> GameEngine:
+	var o := {"seed": seed_value, "deck": deck, "time": 60, "modifiers": [Catalog.SpecialCards.new()]}
+	o.merge(extra, true)
+	return GameEngine.new(o)
+
+
+func test_build_cards_scoring() -> void:
+	# Escalera: 200 x valor
+	var e := _sc(_deck_with({"5": "ladder"}))
+	e.start()
+	_play_value(e, "5")
+	eq(e.bonus_score, 1000, "Escalera del 5")
+	# Hoguera: 250 x parejas de su palo (todas ♥)
+	e = _sc(_deck_with({"3": "bonfire"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "3")
+	eq(e.bonus_score, 500, "Hoguera con 2 parejas de ♥")
+	# Calderilla y Corte
+	var d := _deck_with({"2": "pennies"})
+	d[7] = CardData.new("H", "K", "court")
+	e = _sc(d)
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	eq(e.bonus_score, 800, "Calderilla: 2 parejas bajas")
+	_play_value(e, "K")
+	eq(e.bonus_score, 1400, "Corte: 1 pareja de figuras")
+	# Turbo solo con combo 4
+	e = _sc(_deck_with({"A": "turbo", "6": "turbo"}))
+	e.start()
+	_play_value(e, "A")
+	eq(e.bonus_score, 0, "Turbo sin combo")
+	for v in ["2", "3", "4"]:
+		_play_value(e, v)
+	_play_value(e, "6")
+	eq(e.bonus_score, 2000, "Turbo con combo 5")
+
+
+func test_build_cards_synergies() -> void:
+	# Coleccionista cuenta las de efecto anteriores; el Eco repite la última
+	var e := _sc(_deck_with({"A": "ladder", "2": "echo", "3": "collector"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	eq(e.bonus_score, 200 + 400, "Eco repite la Escalera (con su propio valor, el 2)")
+	_play_value(e, "3")
+	eq(e.bonus_score, 600 + 600, "Coleccionista: 2 de efecto antes")
+	# Catalizador: la siguiente actúa dos veces
+	e = _sc(_deck_with({"A": "catalyst", "4": "ladder"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "4")
+	eq(e.bonus_score, 1600, "Escalera del 4 dos veces")
+	# Megáfono: combos x1,5
+	e = _sc(_deck_with({"A": "megaphone"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	play_miss(e)
+	eq(e.banked[0]["score"], 3000, "GREAT 2000 x1,5")
+	# Prisma y Holograma con ediciones
+	var d := _deck_with({"3": "prism", "2": "hologram"})
+	d[0].edition = "holo"
+	d[2].edition = "ghost"
+	e = _sc(d)
+	e.start()
+	_play_value(e, "2")
+	_play_value(e, "A")
+	eq(e.bonus_score, 2000, "Holo doble tras el Holograma")
+	_play_value(e, "3")
+	eq(e.bonus_score, 2000 + 1000, "Prisma: 2 con edición (contando esta)")
+	# Semilla: +150 en cada pareja posterior
+	e = _sc(_deck_with({"A": "seed"}))
+	e.start()
+	_play_value(e, "A")
+	_play_value(e, "2")
+	_play_value(e, "3")
+	eq(e.bonus_score, 300, "Semilla en 2 parejas")
+
+
+func test_build_cards_time_and_misses() -> void:
+	var e := _sc(_deck_with({"A": "golden_sand", "2": "calm"}), 11, {"time": 30})
+	e.start()
+	_play_value(e, "A")
+	eq(e.time_left, 25.0, "Arena dorada gasta 5 s")
+	eq(e.bonus_score, 2500, "y da 2500")
+	_play_value(e, "2")
+	eq(e.bonus_score, 2500 + 2500, "Remanso: 25 s x 100")
+	e = _sc(_deck_with({"A": "precision", "2": "precision", "3": "grudge"}))
+	e.start()
+	_play_value(e, "A")
+	eq(e.bonus_score, 2500, "Precisión sin fallos")
+	play_miss(e)
+	play_miss(e)
+	_play_value(e, "2")
+	eq(e.bonus_score, 2500, "Precisión ya no")
+	_play_value(e, "3")
+	eq(e.bonus_score, 3500, "Rencor: 2 fallos")
+
+
+func test_board_target() -> void:
+	var classic := RoguelikeRun.new(3)
+	eq(classic.board_target(), 5000, "la clásica también tiene mínimo")
+	var sq := RoguelikeRun.new(3, null, "classic", 0, {}, "square")
+	eq(sq.board_target(), 5000, "torre 1: 8 parejas x 650")
+	sq.ante = 5
+	check(sq.board_target() > 40000, "la torre 5 pide mucho más")
+	sq.ante = 1
+	# mesa limpia sin puntos suficientes: la run termina
+	var e := sq.start_board()
+	e.start()
+	while e.status == GameEngine.Status.PLAYING:
+		var i := first_hidden(e)
+		e.flip(i)
+		e.flip(partner(e, i))
+		if e.status == GameEngine.Status.PLAYING:
+			play_miss(e)  # rompe el combo cada vez: pocos puntos
+	eq(e.status, GameEngine.Status.WON, "limpia la mesa")
+	check(e.combo_score() < sq.board_target(), "sin llegar al mínimo")
+	eq(sq.finish_board(), RoguelikeRun.Phase.LOST, "la run se pierde")
+	eq(sq.lost_reason, "score", "por puntos")
+	# la misma mesa jugada perfecta sí pasa
+	var ok := RoguelikeRun.new(3, null, "classic", 0, {}, "square")
+	var f := ok.start_board()
+	f.start()
+	while f.status == GameEngine.Status.PLAYING:
+		play_pair(f)
+	check(ok.meets_target(f), "un combo perfecto llega")
+	check(ok.finish_board() != RoguelikeRun.Phase.LOST, "y la run sigue")
+
+
+func _rival_board(rival_id: String, seed_value := 5) -> GameEngine:
+	var e := GameEngine.new({"seed": seed_value, "time": 999.0, "modifiers": [Rival.new(rival_id)]})
+	e.start()
+	return e
+
+
+func test_rival() -> void:
+	# el rival juega solo con los ticks: se lleva parejas y nunca la última
+	var e := _rival_board("brea")
+	var log := []
+	e.event.connect(func(t, _d): if t in ["rival_match", "rival_miss"]: log.append(t))
+	for k in 200:
+		e.tick()
+	check(e.rival_pairs > 0, "el rival se lleva parejas")
+	check(log.has("rival_miss") or e.rival_pairs >= 7, "y a veces falla")
+	eq(e.hidden_indices().size(), 2, "deja la última pareja")
+	eq(e.combo_score(), 0, "sus parejas no dan puntos")
+	eq(e.status, GameEngine.Status.PLAYING, "la mesa sigue")
+	var i := first_hidden(e)
+	e.flip(i)
+	e.flip(partner(e, i))
+	eq(e.status, GameEngine.Status.WON, "la última la cierras tú")
+	# no juega con una carta tuya levantada
+	var f := _rival_board("nico")
+	f.flip(first_hidden(f))
+	for k in 30:
+		f.tick()
+	eq(f.rival_pairs, 0, "espera a que termines tu turno")
+	# misma semilla, mismos turnos (la repetición sale igual)
+	var a := _rival_board("lola", 9)
+	var b := _rival_board("lola", 9)
+	for k in 60:
+		a.tick()
+		b.tick()
+	eq(a.rival_pairs, b.rival_pairs, "determinista")
+	eq(a.matched, b.matched, "mismas cartas")
+	# el fino acierta más que la despistada
+	var fino := 0
+	var desp := 0
+	for s in 6:
+		var x := _rival_board("brea", 100 + s)
+		var y := _rival_board("lola", 100 + s)
+		for k in 48:
+			x.tick()
+			y.tick()
+		fino += x.rival_pairs
+		desp += y.rival_pairs * Rival.ROSTER["brea"]["every"] / Rival.ROSTER["lola"]["every"]
+	check(fino >= desp, "el capitán es más fino que Lola (%d vs %d)" % [fino, desp])
+
+
+func test_rival_in_run() -> void:
+	var run := RoguelikeRun.new(11)
+	eq(run.current_rival(), "", "la primera mesa no tiene rival")
+	run.start_board()
+	# en el mapa del Puerto, las mesas normales tienen rival
+	var found := false
+	for r in run.map.size():
+		for c in run.map[r].size():
+			var rv := run.rival_at(r, c)
+			if run.map[r][c]["kind"] == "board":
+				check(rv != "", "mesa normal con rival")
+				found = true
+			else:
+				eq(rv, "", "solo en mesas normales")
+	check(found, "hay mesas normales en el mapa")
+	run.map_row = 0
+	run.map_col = 0
+	run.node_kind = "board"
+	run.phase = RoguelikeRun.Phase.HALL
+	run.map[0][0]["kind"] = "board"
+	var rv := run.current_rival()
+	check(rv != "", "la mesa elegida tiene rival")
+	var base := RoguelikeRun.new(11)
+	check(run.board_target() < base.board_target(), "mínimo más bajo con rival")
+	var e := run.start_board()
+	var has := false
+	for m in e.modifiers:
+		has = has or m is Rival
+	check(has, "el rival juega en la mesa")
+	# cada barrio tiene sus 4 rivales y su mapa
+	for d in Districts.LIST:
+		eq(Rival.for_district(d["id"]).size(), 4, "4 rivales en " + d["name"])
+		check(ResourceLoader.exists(Districts.ART + d["id"] + "_map.png"), "mapa de " + d["name"])
+		check(ResourceLoader.exists(Districts.ART + d["id"] + "_shop.png"), "tienda de " + d["name"])
+		check(ResourceLoader.exists(Districts.ART + d["id"] + "_event.png"), "eventos de " + d["name"])
+	for k in Rival.ROSTER:
+		check(ResourceLoader.exists(Districts.ART + "rival_%s.png" % k), "retrato de " + k)
+
+
+func test_district_rules() -> void:
+	# La Marea (Puerto): cada 20 s cambia dos cartas tapadas
+	var e := GameEngine.new({"seed": 4, "time": 999.0, "modifiers": [Districts.Rule.new("puerto")]})
+	var swaps := [0]
+	e.event.connect(func(t, _d): if t == "swap": swaps[0] += 1)
+	e.start()
+	for k in 40:
+		e.tick()
+	check(swaps[0] >= 1, "la marea mueve cartas")
+	# Vértigo (Rascacielos): los fallos cuestan más
+	var r := Districts.Rule.new("torres")
+	eq(r.miss_cost_factor(e), 1.25, "vértigo")
+	# El Metro (Centro): enseña una pareja
+	var f := GameEngine.new({"seed": 4, "time": 999.0, "modifiers": [Districts.Rule.new("centro")]})
+	var peeks := [0]
+	f.event.connect(func(t, _d): if t == "peek": peeks[0] += 1)
+	f.start()
+	for k in 25:
+		f.tick()
+	eq(peeks[0], 1, "pasa el metro")
+	# Callejones (Casco Viejo): menos vista previa
+	var run := RoguelikeRun.new(3)
+	var before := run.preview_time()
+	run.ante = 2
+	check(run.preview_time() < before, "callejones")
+	eq(Districts.rule_of(5)[0], "LA TOMBOLA", "la feria")
+
+
+func test_avatar() -> void:
+	for p in Avatar.PRESETS:
+		var n := Avatar.normalize(p)
+		for k in Avatar.PARTS:
+			check((Avatar.PARTS[k] as Array).has(n[k]), "preset %s: %s válido" % [p["name"], k])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seen := {}
+	for i in 20:
+		var r := Avatar.random_spec(rng)
+		for k in Avatar.PARTS:
+			check((Avatar.PARTS[k] as Array).has(r[k]), "aleatorio válido " + k)
+		seen[str(r)] = true
+	check(seen.size() > 15, "el aleatorio mezcla de verdad")
+	var broken := Avatar.normalize({"hair_style": "mohicano", "skin": 7})
+	eq(broken["hair_style"], Avatar.PRESETS[0]["hair_style"], "piezas que no existen se arreglan")
+
+
+func test_preview_by_size() -> void:
+	eq(GameEngine.base_preview(16), 1.0, "4x4: 1 s")
+	check(GameEngine.base_preview(20) > 1.0, "5x4 más")
+	check(GameEngine.base_preview(30) > GameEngine.base_preview(24), "6x5 más que 6x4")
+	var run := RoguelikeRun.new(3)
+	var small := run.preview_time()
+	run.ante = 5
+	run.deck_id = "classic"
+	check(run.preview_time() > small * 1.2, "la run da más vista previa en mesas grandes (con Feria incluida)")
+
+
+func test_run_lifetime() -> void:
+	var run := RoguelikeRun.new(21)
+	run.jokers.assign(["second_chance", "snowball"])
+	run.start_board()
+	var ref: WeakRef = weakref(run)
+	run = null
+	check(ref.get_ref() == null, "modifiers release run")
+
+
+func test_run_save() -> void:
+	const Save := preload("res://src/engine/run_save.gd")
+	var folder := OS.get_environment("TEMP") if OS.has_environment("TEMP") else "user://"
+	var path := folder.path_join("test_run_%d.bin" % OS.get_process_id())
+	var run := RoguelikeRun.new(42, null, "classic", 2)
+	play_board(run)
+	run.finish_board()
+	run.phase = RoguelikeRun.Phase.SHOP
+	run.chips = 100
+	check(run.buy_card(0))
+	check(Save.save(path, run), "write run")
+	var loaded := Save.restore(path)
+	check(loaded != null, "read run")
+	if loaded == null:
+		Save.clear(path)
+		return
+	eq(loaded.phase, run.phase)
+	eq(loaded.map, run.map)
+	eq(loaded.actions, run.actions)
+	eq(loaded.stats, run.stats)
+	eq(loaded.chips, run.chips)
+	check(not loaded.buy_card(0))
+	var index := loaded.shop_cards.size() - 1
+	var card: CardData = loaded.shop_cards[index].card
+	check(loaded.deck.has(card))
+	check(loaded.buy_card(index))
+	eq(card.edition, loaded.shop_cards[index].edition)
+	eq(loaded.rng.next_float(), run.rng.next_float())
+	check(Save.save(path, loaded))
+	check(Save.save(path, loaded))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("incomplete")
+	f.close()
+	var backup := Save.restore(path)
+	check(backup != null and backup.chips == loaded.chips, "recover backup")
+	check(Save.clear(path))
+	check(Save.restore(path) == null)
