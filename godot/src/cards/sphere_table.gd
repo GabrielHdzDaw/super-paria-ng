@@ -286,6 +286,12 @@ func _build_bar() -> void:
 	_held.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_held.modulate.a = 0.0
 	_bar.add_child(_held)
+	# el mismo hueco al otro lado, para que las flechas queden centradas
+	var gap := Control.new()
+	gap.custom_minimum_size = _held.get_combined_minimum_size()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(gap)
+	_bar.move_child(gap, 0)
 	_bar.visible = false
 
 
