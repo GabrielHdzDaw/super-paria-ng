@@ -36,7 +36,7 @@ func eq(a: Variant, b: Variant, msg := "") -> void:
 ## Índice de la pareja de i en el tablero.
 func partner(e: GameEngine, i: int) -> int:
 	for j in e.cards.size():
-		if j != i and e.is_pair(e.cards[i], e.cards[j]):
+		if j != i and not e.matched[j] and e.is_pair(e.cards[i], e.cards[j]):
 			return j
 	return -1
 
@@ -53,12 +53,21 @@ func first_hidden(e: GameEngine) -> int:
 
 
 func play_pair(e: GameEngine) -> void:
+	if e.first >= 0:  # el Sabueso ya enseña una carta
+		e.flip(partner(e, e.first))
+		return
 	var i := first_hidden(e)
 	e.flip(i)
 	e.flip(partner(e, i))
 
 
 func play_miss(e: GameEngine) -> void:
+	if e.first >= 0:  # el Sabueso ya enseña una carta
+		for i in e.hidden_indices():
+			if not e.is_pair(e.cards[e.first], e.cards[i]):
+				e.flip(i)
+				e.hide_miss()
+				return
 	var i := first_hidden(e)
 	for j in e.cards.size():
 		if j != i and not e.matched[j] and not e.face_up[j] and not e.is_pair(e.cards[i], e.cards[j]):
@@ -809,6 +818,155 @@ func test_ascension_penalties() -> void:
 		eq(x, "", "sin Ascensión no hay segundo efecto")
 	var a3 := RoguelikeRun.new(21, null, "classic", 3)
 	eq(a3.time_per_pair(), 2.0, "A3 no incluye A7")
+
+
+func _boss_run(boss: String, ante := 1, stage := 0) -> RoguelikeRun:
+	var run := RoguelikeRun.new(31)
+	run.ante = ante
+	run.bosses[ante - 1] = boss
+	run.node_kind = "boss"
+	run.test_stage = stage
+	run.phase = RoguelikeRun.Phase.HALL
+	return run
+
+
+func test_hound() -> void:
+	var run := _boss_run("hound")
+	var e := run.start_board()
+	eq(e.first, -1, "antes de empezar no enseña nada")
+	e.start()
+	var shown := e.first
+	check(shown >= 0 and e.face_up[shown], "enseña una carta")
+	check(partner(e, shown) >= 0, "y tiene pareja")
+	var wrong := -1
+	for i in e.hidden_indices():
+		if not e.is_pair(e.cards[shown], e.cards[i]):
+			wrong = i
+			break
+	e.flip(wrong)
+	eq(e.misses, 1, "equivocarse de carta es un fallo")
+	e.hide_miss()
+	eq(e.first, shown, "sigue pidiendo la misma")
+	check(e.face_up[shown] and not e.face_up[wrong] and not e.locked, "se tapa solo la equivocada")
+	e.rearrange([15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] as Array[int])
+	eq(e.first, 15 - shown, "si la mesa se mueve, la sigue")
+	check(e.flip(partner(e, e.first)), "un solo toque basta")
+	eq(e.pairs, 1, "pareja hecha")
+	check(e.first >= 0 and not e.matched[e.first], "y pide otra")
+	for i in 7:
+		play_pair(e)
+	eq(e.wave, 2, "segunda fase")
+	eq(e.first, -1, "no pide nada mientras se reparte")
+	e.resume_wave()
+	check(e.first >= 0, "vuelve a pedir")
+	for i in 8:
+		play_pair(e)
+	eq(e.status, GameEngine.Status.WON, "ganada")
+
+
+func test_final_boss() -> void:
+	for sd in 20:
+		var r := RoguelikeRun.new(sd)
+		eq(r.bosses[RoguelikeRun.ANTES - 1], Catalog.FINAL_BOSS, "el último barrio es del jefe final")
+		eq(r.bosses.count(Catalog.FINAL_BOSS), 1, "y solo ese")
+	eq(Catalog.SPHERE_TABLES % 2, 0, "mesas pares: ninguna carta se queda sin pareja")
+	eq(Catalog.BOSS_PHASES[Catalog.FINAL_BOSS].size() + 1, Catalog.FINAL_STAGES.size(), "una fase por mesa")
+	var used := {}
+	for st in Catalog.FINAL_STAGES:
+		for b in st:
+			used[b] = true
+	eq(used.size(), Catalog.BOSSES.size() - 1, "salen las reglas de todos los jefes")
+	var run := _boss_run(Catalog.FINAL_BOSS, 5)
+	run.jokers.assign(["momentum", "hourglass"])
+	var e := run.start_board()
+	var last := Catalog.FINAL_STAGES.size()
+	eq(e.waves, last, "todas las mesas seguidas")
+	e.start()
+	for st in last:
+		var ids := e.modifiers.map(func(m): return m.id)
+		for b in Catalog.BOSSES:
+			if Catalog.boss_modifier(b):
+				eq(ids.has(b), Catalog.FINAL_STAGES[st].has(b), "mesa %d: %s" % [st + 1, b])
+		eq(e.called, Catalog.FINAL_STAGES[st].has("hound"), "Sabueso")
+		eq(e.hide_suits, Catalog.FINAL_STAGES[st].has("thief"), "Thief")
+		eq(e.pair_mode, "two_faced" if Catalog.FINAL_STAGES[st].has("two_faced") else "same", "Two-Faced")
+		eq(e.time_per_pair, 0.0 if Catalog.FINAL_STAGES[st].has("drought") else run.time_per_pair(), "Drought")
+		if st < last - 1:
+			for i in 8:
+				play_pair(e)
+			eq(e.wave, st + 2, "mesa siguiente")
+			eq(e.time_scale, 1.5 if Catalog.FINAL_STAGES[st + 1].has("broken_clock") else 1.0, "reloj")
+			e.resume_wave()
+	eq(e.modifiers.filter(func(m): return m.id == "momentum" or m.id == "hourglass").size(), 2, "los comodines vuelven tras el Coleccionista")
+	# la esfera: 6 mesitas de 9 cartas, todas con pareja
+	eq(e.cards.size(), 54, "cartas de la esfera")
+	eq(e.built_pairs, 27, "parejas de la esfera")
+	eq(e.panel, 3, "mesas de 3x3")
+	var apart := 0
+	for i in e.cards.size():
+		var same := 0
+		for j in e.cards.size():
+			if e.is_pair(e.cards[i], e.cards[j]):
+				same += 1
+		check(same % 2 == 0, "ninguna suelta")
+		if partner(e, i) / 9 != i / 9:
+			apart += 1
+	check(apart > 9, "parejas repartidas entre mesas")
+	eq(e.neighbors(4).size(), 4, "vecinas dentro de la mesita")
+	eq(e.neighbors(8), [5, 7] as Array[int], "la esquina no toca la mesita de al lado")
+	check(e.in_line(9, 15) and not e.in_line(0, 9), "fila y columna dentro de la mesita")
+	for i in 27:
+		play_pair(e)
+	eq(e.status, GameEngine.Status.WON, "jefe final vencido")
+
+
+func test_final_boss_test_stage() -> void:
+	var run := _boss_run(Catalog.FINAL_BOSS, 5, 6)
+	var e := run.start_board()
+	eq(e.cards.size(), 54, "empieza en la esfera")
+	eq(e.waves, 1, "y es la última")
+	run = _boss_run(Catalog.FINAL_BOSS, 5, 1)
+	e = run.start_board()
+	e.start()
+	check(e.called, "empieza por la mesa del Sabueso")
+	for i in 8:
+		play_pair(e)
+	eq(e.time_per_pair, run.time_per_pair(), "Drought no se queda")
+
+
+func test_final_boss_replays() -> void:
+	var run := _boss_run(Catalog.FINAL_BOSS, 5)
+	run.carried_time = 500.0
+	var a := run.start_board()
+	a.start()
+	var guard := 0
+	while a.status == GameEngine.Status.PLAYING and guard < 2000:
+		guard += 1
+		if a.locked:
+			if a.second >= 0:
+				a.hide_miss()
+			else:
+				a.resume_wave()
+		elif guard % 3 == 0:
+			a.tick()
+		elif guard % 7 == 0:
+			a.flip(a.hidden_indices()[0])
+			if not a.locked and a.first >= 0:
+				a.flip(a.hidden_indices()[-1])
+		else:
+			play_pair(a)
+	var b := _boss_run(Catalog.FINAL_BOSS, 5).start_board()
+	b.time_left += 500.0 - RoguelikeRun.START_TIME
+	for x in a.inputs:
+		match str(x):
+			"s": b.start()
+			"t": b.tick()
+			"h": b.hide_miss()
+			"w": b.resume_wave()
+			_: b.flip(int(x))
+	eq(b.status, a.status, "mismo final")
+	eq(b.combo_score(), a.combo_score(), "mismos puntos")
+	eq(b.time_left, a.time_left, "mismo reloj")
 
 
 func test_boss_extra_applies() -> void:

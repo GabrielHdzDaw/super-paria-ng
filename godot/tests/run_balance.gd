@@ -75,7 +75,9 @@ func play(e: GameEngine, dice: RandomNumberGenerator, aim: int, delay: float) ->
 		if e.locked or e.status != GameEngine.Status.PLAYING:
 			continue
 		var hidden := e.hidden_indices()
-		var a := hidden.pop_at(dice.randi_range(0, hidden.size() - 1)) as int
+		var a := e.first
+		if a < 0:
+			a = hidden.pop_at(dice.randi_range(0, hidden.size() - 1))
 		var hit := dice.randi_range(1, 100) <= aim
 		var b: int = hidden[0]
 		for i in hidden:

@@ -69,7 +69,7 @@ func save_error() -> void:
 
 
 func checkpoint() -> void:
-	if not run:
+	if not run or practice:
 		return
 	if run.phase in [RoguelikeRun.Phase.WON, RoguelikeRun.Phase.LOST] or (run.daily != "" and run.phase == RoguelikeRun.Phase.HALL):
 		clear_checkpoint()
@@ -145,6 +145,40 @@ func start_autoplay() -> void:
 	mode = Mode.ZEN
 	zen = {"boards": 0, "pairs": 0, "attempts": 0, "best_combo": 0, "seed": randi()}
 	Scenes.go("res://scenes/game/game_screen.tscn")
+
+
+## Pelea de prueba de la galería dev: una mesa suelta contra un rival o un jefe.
+## Arranca como cualquier mesa de la run, pero no guarda ni cuenta para nada, y
+## al acabar vuelve a la galería con la run que hubiera intacta.
+const GALLERY := "res://scenes/dev/art_gallery.tscn"
+var practice := false
+var _held_run: RoguelikeRun
+
+
+## kind: "rival" o "boss". stage: mesa del jefe final por la que se empieza.
+## style: modalidad de las cartas; vacía, la elegida en el menú.
+func start_fight(kind: String, id: String, ante: int, stage := 0, style := "") -> void:
+	if not practice:
+		_held_run = run
+	practice = true
+	autoplay = false
+	Tutorial.stop()
+	active_style = style if style in CardStyle.ALL else chosen_style()
+	open_table(RoguelikeRun.for_fight(kind, id, ante, stage, active_style), GALLERY)
+
+
+func end_fight() -> void:
+	leave_practice()
+	Scenes.go(GALLERY)
+
+
+func leave_practice() -> void:
+	if practice:
+		practice = false
+		use_chosen_style()
+		table_back = ""
+		run = _held_run
+		_held_run = null
 
 
 func start_zen() -> void:
@@ -346,12 +380,16 @@ func show_summary(data: Dictionary) -> void:
 
 
 func restore_interrupted_board() -> void:
+	leave_practice()
 	if mode == Mode.RUN and run and run.phase == RoguelikeRun.Phase.BOARD:
 		run = RunSave.restore(save_path)
 
 
 func to_menu() -> void:
 	autoplay = false
+	if practice:
+		end_fight()
+		return
 	if mode == Mode.VERSUS:
 		Net.close()
 	Scenes.go("res://scenes/main_menu.tscn")

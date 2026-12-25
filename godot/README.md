@@ -147,6 +147,14 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 - `src/ui/fighter.gd` dibuja a los personajes de medio cuerpo con brazos y 11 humores (`MOODS`). En la mesa, `_react()` de `game_screen.gd` les hace celebrar, enfadarse, reírse o hundirse según aciertos, fallos, rachas, poco tiempo y el final.
 - Capturas y comprobación de gestos: `res://tests/versus_tour.tscn`.
 
+## El Sabueso, el jefe final y la esfera
+
+- **El Sabueso** (`hound`): la mesa levanta una carta y hay que encontrar su pareja de un solo toque. Si no es, cuenta como fallo y sigue pidiendo la misma. En el motor es la regla `called`.
+- **El Gran Crupier** (`croupier`): jefe final, siempre el del barrio 5 (y uno de cada cinco en el modo infinito). Siete mesas seguidas, definidas en `Catalog.FINAL_STAGES`: las seis primeras, de 4x4, juntan las reglas de todos los demás jefes; las de cada mesa se van al limpiarla. Llegar a la siguiente da 15 s, y a la esfera, 60 s.
+- **La esfera** (`src/cards/sphere_table.gd`): 6 mesas de 3x3 alrededor de la cámara, 54 cartas y 27 parejas repartidas entre todas. El número de mesas tiene que ser par: con 9 cartas por mesa, si fuera impar sobraría una. Cada carta sale cuatro veces, para que se pueda memorizar. Arrastrar gira la esfera (también con el dedo), tocar una mesa la acerca y entonces se tocan sus cartas. Con teclado o mando, `<` y `>` pasan de mesa. Antes de empezar, la cámara da una vuelta con las cartas a la vista.
+- **Peleas de prueba**: Colección dev → PELEAS. Todos los rivales y jefes, con el barrio en el que se juega y la mesa del jefe final por la que se empieza. No guardan ni cuentan para el progreso, y la run que tengas a medias queda intacta.
+- Capturas y comprobación de ratón y dedo: `SHOTS_DIR=carpeta xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 res://tests/boss_tour.tscn` (`SP_MOBILE=1` para el dedo).
+
 ## Tutorial del modo Run
 
 - La primera vez que empiezas una run (nunca has jugado ninguna) el juego pregunta si quieres hacer el tutorial. Desde Opciones, **REPETIR TUTORIAL** hace que la siguiente run empiece con él.

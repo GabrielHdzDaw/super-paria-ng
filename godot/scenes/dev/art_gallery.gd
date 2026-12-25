@@ -1,7 +1,7 @@
 extends Control
 ## Galería de desarrollo en dos páginas: la baraja (52 cartas, dorso,
 ## especiales y marcos de comodín) y las ediciones con shader (cartas y
-## comodines). Clic en una carta para voltearla. Esc para volver al menú.
+## comodines), más los fondos y las peleas de prueba. Clic en una carta para voltearla. Esc para volver al menú.
 
 const SUITS := ["H", "D", "S", "C"]
 const VALUES := ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
@@ -14,6 +14,7 @@ var _page_root: Control
 
 
 func _ready() -> void:
+	Session.leave_practice()  # si se vuelve de una pelea sin jugarla
 	var bg := ColorRect.new()
 	bg.color = Palette.NIGHT
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -26,11 +27,11 @@ func _ready() -> void:
 	# pestañas abajo a la derecha: baraja, ediciones y partida automática
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
-	tabs.position = Vector2(296, 336)
+	tabs.position = Vector2(168, 336)
 	tabs.add_theme_constant_override("separation", 4)
 	add_child(tabs)
-	for i in 4:
-		var b := UI.button(["BARAJA", "EDICIONES", "FONDOS", "PARTIDA"][i], _go.bind(i))
+	for i in 5:
+		var b := UI.button(["BARAJA", "EDICIONES", "FONDOS", "PARTIDA", "PELEAS"][i], _go.bind(i))
 		b.custom_minimum_size = Vector2(80, 0)
 		tabs.add_child(b)
 	_build()
@@ -55,6 +56,7 @@ func _build() -> void:
 	match page:
 		0: _build_deck()
 		1: _build_editions()
+		4: _build_fights()
 		_: _build_backgrounds()
 
 
@@ -145,6 +147,95 @@ func _build_editions() -> void:
 	note.custom_minimum_size = Vector2(440, 0)
 	note.size = Vector2(440, 0)
 	add_child_page(note)
+
+
+# --- Peleas ---------------------------------------------------------------------
+# Una mesa suelta contra cualquier rival o jefe. Los rivales juegan en su
+# barrio; los jefes, en el que se elija (cambia el tablero y la dificultad).
+
+static var fight_ante := 1
+static var fight_stage := 0
+## Modalidad de las cartas en las peleas. Empieza en la del menú y no la cambia.
+static var fight_style := ""
+
+
+func _build_fights() -> void:
+	var t := UI.title("PELEAS", 20, Palette.GOLD)
+	t.position = Vector2(14, 2)
+	add_child_page(t)
+	if fight_style == "":
+		fight_style = Session.chosen_style()
+	var styles := HBoxContainer.new()
+	styles.name = "Styles"
+	styles.position = Vector2(620 - 180, 4)
+	styles.add_theme_constant_override("separation", 4)
+	add_child_page(styles)
+	for s: String in CardStyle.ALL:
+		var b := UI.button(CardStyle.NAMES[s], func():
+			fight_style = s
+			_build())
+		b.custom_minimum_size = Vector2(88, 0)
+		b.disabled = s == fight_style
+		styles.add_child(b)
+	_fight_label("RIVALES", Vector2(14, 28))
+	var ids := Rival.ROSTER.keys()
+	for i in ids.size():
+		var rd: Dictionary = Rival.ROSTER[ids[i]]
+		var at := 1
+		for a in range(1, RoguelikeRun.ANTES + 1):
+			if Districts.of(a)["id"] == rd["district"]:
+				at = a
+		_fight_button(load("res://assets/art/districts/rival_%s.png" % ids[i]), rd["name"], Vector2(14 + (i % 10) * 61, 40 + (i / 10) * 56),
+			Session.start_fight.bind("rival", ids[i], at, 0, fight_style))
+	_fight_label("JEFES", Vector2(14, 156))
+	var bosses := Catalog.BOSSES.keys()
+	for i in bosses.size():
+		var id: String = bosses[i]
+		var pos := Vector2(14 + (i % 10) * 61, 168 + (i / 10) * 56)
+		var final := id == Catalog.FINAL_BOSS
+		_fight_button(load(Catalog.boss_icon(id)), tr(Catalog.BOSSES[id]["name"]), pos, func():
+			Session.start_fight("boss", id, RoguelikeRun.ANTES if final else fight_ante, fight_stage if final else 0, fight_style))
+	var last := Catalog.FINAL_STAGES.size()
+	var row := HBoxContainer.new()
+	row.position = Vector2(14, 288)
+	row.add_theme_constant_override("separation", 6)
+	add_child_page(row)
+	row.add_child(UI.button(tr("JEFES EN EL BARRIO %d") % fight_ante, func():
+		fight_ante = fight_ante % RoguelikeRun.ANTES + 1
+		_build()))
+	row.add_child(UI.button(tr("EL GRAN CRUPIER DESDE LA MESA %d DE %d") % [fight_stage + 1, last], func():
+		fight_stage = (fight_stage + 1) % last
+		_build()))
+	row.add_child(UI.button("LA ESFERA", func():
+		Session.start_fight("boss", Catalog.FINAL_BOSS, RoguelikeRun.ANTES, last - 1, fight_style)))
+
+
+func _fight_label(text: String, pos: Vector2) -> void:
+	var l := UI.text(text, Palette.PARCHMENT)
+	l.position = pos
+	add_child_page(l)
+
+
+func _fight_button(icon: Texture2D, who: String, pos: Vector2, start: Callable) -> void:
+	var b := Button.new()
+	b.icon = icon
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.position = pos
+	b.size = Vector2(57, 40)
+	b.tooltip_text = who
+	b.pressed.connect(start)
+	add_child_page(b)
+	# los nombres largos se recortan: entero sale al señalar el botón
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.position = pos + Vector2(0, 40)
+	frame.size = Vector2(58, 14)
+	add_child_page(frame)
+	var l := UI.text(who, Palette.CREAM)
+	frame.add_child(l)
+	l.position.x = maxf(0.0, roundf((57 - l.get_minimum_size().x) / 2))
 
 
 # --- Fondos ---------------------------------------------------------------------

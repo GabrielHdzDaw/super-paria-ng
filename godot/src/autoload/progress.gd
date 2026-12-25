@@ -57,7 +57,7 @@ func buy_meta(id: String) -> bool:
 
 
 func give_souls(n: int) -> void:
-	if Session.autoplay or n <= 0:
+	if Session.autoplay or Session.practice or n <= 0:
 		return
 	stats["souls"] += n
 	stats["souls_total"] += n
@@ -70,15 +70,15 @@ func is_unlocked(id: String) -> bool:
 
 
 func add(stat: String, n := 1) -> void:
-	# la partida automática de la galería dev no cuenta para el progreso
-	if Session.autoplay:
+	# la partida automática y las peleas de la galería dev no cuentan para el progreso
+	if Session.autoplay or Session.practice:
 		return
 	stats[stat] = stats.get(stat, 0) + n
 	_check()
 
 
 func record_max(stat: String, value: int) -> void:
-	if Session.autoplay:
+	if Session.autoplay or Session.practice:
 		return
 	if value > stats.get(stat, 0):
 		stats[stat] = value
