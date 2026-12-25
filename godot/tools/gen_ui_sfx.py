@@ -60,4 +60,8 @@ save("ui_deny", mix((0, click(0.008, 0.12, 0.9)), (0, tone(220, 180, 0.09, 0.03,
 # reloj con poco tiempo: "tic" seco y "tac" algo más grave, de madera
 save("clock_tick", mix((0, click(0.003, 0.45, 1.0)), (0, tone(4600, 4300, 0.03, 0.006, (1, 0.45, 0.2)))), 0.8)
 save("clock_tock", mix((0, click(0.003, 0.35, 1.0)), (0, tone(3600, 3400, 0.035, 0.007, (1, 0.45, 0.2)))), 0.8)
+# el logo cae en la pantalla de título: golpe grave, ruido que se apaga y cola
+def rumble(sec, cutoff, decay):
+    return click(sec, cutoff, 1.0) * np.exp(-t(sec)[:int(SR * sec)] / decay)
+save("boom", mix((0, tone(150, 32, 1.1, 0.32, (1, 0.4, 0.15))), (0, rumble(1.3, 0.09, 0.5) * 3.0), (0, click(0.05, 0.6, 0.8))), 0.95, 0.05)
 print("ok")

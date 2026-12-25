@@ -125,6 +125,12 @@ un PNG por otro del mismo nombre y tamaño.
 | Elegir comodín o mejora | 3 cartas grandes que entran escalonadas |
 | Resumen | Panel con recuento animado, número a número |
 
+## Pantalla de título
+
+`scenes/title.tscn` va entre la intro de Chafatronics y el menú: planos cortos del logo
+(`SHOTS` en `title.gd`), caída con estallido y destello blanco (respeta «Destellos» y
+«Vibración de pantalla» de Opciones) y «PULSA START». Capturas: `tests/title_tour.tscn`.
+
 ## Pendiente para el arte definitivo
 
 - Iconos de los 15 comodines, 8 mejoras y 5 jefes.
