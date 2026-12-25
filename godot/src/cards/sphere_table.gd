@@ -1,7 +1,8 @@
 extends Control
 ## La esfera del jefe final: varias mesitas que rodean al jugador. La cámara
 ## está dentro. Arrastrar (ratón o dedo) gira la esfera; tocar una mesita la
-## acerca y entonces se pueden tocar sus cartas. Con mando, los puntos de
+## acerca y entonces se pueden tocar sus cartas; tocar fuera de ella vuelve a la
+## esfera. Con mando, los puntos de
 ## selección son controles invisibles que siguen a las mesitas y a las cartas.
 ##
 ## Como Table3D, solo dibuja: el estado de cada carta (cara, borde, emparejada)
@@ -61,7 +62,6 @@ var _touring := false
 var _table_spots: Array[Control] = []
 var _card_spots: Array[Control] = []
 var _bar := HBoxContainer.new()
-var _out: Button
 var _held: CardView
 
 
@@ -274,9 +274,8 @@ func _build_bar() -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar)
 	var prev := UI.button("<", step.bind(-1))
-	_out = UI.button("VER LA ESFERA", unfocus)
 	var next := UI.button(">", step.bind(1))
-	for b: Button in [prev, _out, next]:
+	for b: Button in [prev, next]:
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.custom_minimum_size = Vector2(28, 0)
 		_bar.add_child(b)
@@ -477,7 +476,6 @@ func _place_spots() -> void:
 		if enabled and focused >= 0 and _zoom > 0.9:
 			at = card_center(focused * side * side + k)
 		_put_spot(_card_spots[k], at, _card)
-	_out.disabled = focused < 0
 
 
 static func _put_spot(c: Control, at: Vector2, extent: Vector2) -> void:
@@ -569,9 +567,13 @@ func _hover_at(at: Vector2) -> void:
 
 func _tap(at: Vector2) -> void:
 	var hit := pick(at)
-	if hit[0] < 0:
+	if focused >= 0 and hit[0] != focused:
+		# mientras la mesita aún se acerca, un doble toque no la suelta
+		if _zoom > 0.9:
+			unfocus()
+	elif hit[0] < 0:
 		return
-	if hit[0] != focused:
+	elif focused < 0:
 		focus(hit[0])
 	elif hit[1] >= 0:
 		card_pressed.emit(hit[1])

@@ -206,6 +206,20 @@ func _sphere() -> void:
 	_check(e.first == -1, "el primer toque no levanta cartas")
 	await _wait(1.0)
 	await _shot("b_13_mesita", 0.1)
+	# tocar fuera vuelve a la esfera, aunque debajo haya otra mesita o un personaje
+	var outside: Array[Vector2] = [Vector2(320, 14), g.foe.get_global_rect().get_center()]
+	for other in sp.tables:
+		var at: Vector2 = sp._project(sp._stands[other].position)
+		if other != t and at != Vector2.INF and sp.pick(at)[0] == other:
+			outside.append(at + off)
+	for at in outside:
+		await _click(at)
+		_check(sp.focused == -1, "tocar fuera (%s) vuelve a la esfera" % at)
+		await _wait(0.8)
+		_check(sp._zoom == 0.0, "se ve la esfera entera")
+		sp.focus(t)
+		await _wait(1.0)
+	_check(e.first == -1 and e.attempts == 0, "tocar fuera no levanta cartas")
 	# y entonces se tocan sus cartas: cada una levanta la suya
 	var a := t * 9 + 5
 	await _click(sp.card_center(a) + off)
