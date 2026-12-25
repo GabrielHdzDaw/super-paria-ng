@@ -1,35 +1,52 @@
 extends Control
-## Menú principal: logo arriba (con una animación al azar), carrusel de modos en el
-## centro (cada uno con su fondo de niebla), opciones con la tuerca abajo a la
-## izquierda y salir abajo a la derecha. Las cartas de los lados se pueden
-## arrastrar y emparejar (minijuego, logro JUGGLER).
+## Menú principal: logo y botones a la izquierda, y a la derecha una imagen
+## grande del modo señalado con su nombre y una frase. Al pasar por cada botón
+## cambian la imagen y el fondo; en pantallas táctiles el primer toque lo
+## enseña y el segundo (o JUGAR) entra. Las cartas que asoman detrás de la
+## imagen se pueden arrastrar y emparejar (minijuego, logro JUGGLER).
 
-const SLIDE := 0.42          # segundos del cambio de opción
-const CARD_Y := 150.0
 ## Fondo de cada opción: [estilo de niebla, paleta].
 const LOOKS := {
-	"run": [4, "forest"], "arcade": [2, "neon"], "zen": [0, "lagoon"],
-	"versus": [1, "cherry"], "records": [5, "royal"], "upgrades": [3, "vapor"], "collection": [3, "grape"],
+	"run": [4, "sunset"], "arcade": [2, "neon"], "zen": [0, "lagoon"],
+	"versus": [1, "cherry"], "records": [5, "royal"], "upgrades": [3, "ocean"], "collection": [3, "grape"],
 	"gallery": [1, "vapor"],
 }
+const PLAY_MODES := ["run", "arcade", "zen", "versus"]
+
+const LEFT := 12.0                 # columna de botones
+const BUTTON_W := 236.0
+const COLUMN_W := 288.0            # la fila de botones pequeños la ocupa entera
+const COLUMN_RIGHT := 306.0
+const BUTTONS_TOP := 146.0
+const BUTTONS_BOTTOM := 344.0
+const PICTURE_POS := Vector2(338, 42)
+## El logo dibuja sus letras centradas en un control de 640: se corre para que
+## caigan sobre los botones (ocupan 289 x 138).
+const LOGO_POS := Vector2(-168, 2)
+## Al cambiar de paso, lo que tardan los botones en volver a responder.
+const STAGE_TIME := 0.25
+
+## Última opción elegida, para volver al menú en el mismo sitio.
+static var _last_mode := "run"
 
 var _bg: MistBackground
-var _decor: Control
+var _behind: Control               # cartas sin tocar, detrás de la imagen
+var _decor: Control                # cartas ya movidas, por delante
 var _ui: Control
-var _options: Array[String] = []
-var _index := 0
-var _card: MenuCard
-var _dots: HBoxContainer
-var _continue: Button
-## Pasos del carrusel: "mode" (modos y menús), "style" (CLASICA o ILUSTRADA
+var _picture: ModePicture
+var _title: Label
+var _desc: Label
+var _go: Button                    # JUGAR, solo en pantallas táctiles
+var _column: Control
+var _buttons: Array[ModeButton] = []
+## Botones por filas, para moverse con el teclado.
+var _rows: Array[Array] = []
+var _selected := ""
+## Pasos del menú: "mode" (modos y pantallas), "style" (CLASICA o ILUSTRADA
 ## tras elegir un modo de juego) y "size" (tamaño de mesa de Arcade).
 var _stage := "mode"
 ## Modo de juego elegido en el primer paso.
 var _mode := ""
-## Índice del modo en el primer paso, para volver al mismo sitio.
-var _mode_index := 0
-var _back: Button
-const PLAY_MODES := ["run", "arcade", "zen", "versus"]
 var _busy := false
 var _t := 0.0
 var _floaters: Array[CardView] = []
@@ -41,45 +58,41 @@ func _ready() -> void:
 	Audio.play_music("menu")
 	_bg = MistBackground.new()
 	add_child(_bg)
-	_decor = Control.new()
-	_decor.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_decor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_decor)
-	_ui = Control.new()
-	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_ui)
+	_behind = _layer(self)
+	_picture = ModePicture.new()
+	_picture.position = PICTURE_POS
+	_picture.pressed.connect(_activate)
+	add_child(_picture)
+	Parallax.register(_picture, 2.0)
+	_decor = _layer(self)
+	_ui = _layer(self)
 	Parallax.register(_ui, 3.0)
 
-	_options.assign(_mode_options())
-
-	# logo
 	var logo := Logos.make_random()
-	logo.position = Vector2(0, 2)
+	logo.position = LOGO_POS
 	_ui.add_child(logo)
+	_column = _layer(_ui)
 
-	# carrusel
-	var left := _arrow(-1)
-	left.position = Vector2(320 - MenuCard.SIZE.x / 2 - 34, CARD_Y + MenuCard.SIZE.y / 2 - 16)
-	var right := _arrow(1)
-	right.position = Vector2(320 + MenuCard.SIZE.x / 2 + 6, CARD_Y + MenuCard.SIZE.y / 2 - 16)
-	_dots = HBoxContainer.new()
-	_dots.add_theme_constant_override("separation", 5)
-	_ui.add_child(_dots)
-	_continue = UI.button("CONTINUAR", Session.continue_run)
-	_continue.position = Vector2(320 - 60, CARD_Y + MenuCard.SIZE.y + 14)
-	_continue.size = Vector2(120, 0)
-	_continue.add_to_group("gamepad_first")
-	_ui.add_child(_continue)
-	_back = UI.button("VOLVER", go_back)
-	_back.position = Vector2(320 - 50, CARD_Y + MenuCard.SIZE.y + 14)
-	_back.size = Vector2(100, 0)
-	_back.visible = false
-	_ui.add_child(_back)
+	# nombre y frase del modo, debajo de la imagen
+	_title = UI.title("", 40, Palette.CREAM, 8)
+	_title.position = Vector2(PICTURE_POS.x, PICTURE_POS.y + ModePicture.SIZE.y + 6)
+	_ui.add_child(_title)
+	_desc = UI.text("")
+	_desc.add_theme_color_override("font_outline_color", Palette.INK)
+	_desc.add_theme_constant_override("outline_size", 4)
+	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desc.position = _title.position + Vector2(0, 44)
+	_desc.size = Vector2(ModePicture.SIZE.x - 60, 40)
+	_ui.add_child(_desc)
+	_go = UI.button("JUGAR", _activate)
+	_go.size = Vector2(84, 28)
+	_go.position = PICTURE_POS + ModePicture.SIZE - _go.size - Vector2(6, 6)
+	_go.visible = Session.mobile
+	_ui.add_child(_go)
 
-	# esquinas: opciones y salir
+	# esquina: opciones y salir
 	var gear := IconButton.new("gear")
-	gear.position = Vector2(8, 360 - 34)
+	gear.position = Vector2(640 - 34 if Session.mobile else 640 - 64, 360 - 34)
 	gear.pressed.connect(func(): Scenes.go("res://scenes/options/options.tscn"))
 	_ui.add_child(gear)
 	var quit := IconButton.new("exit")
@@ -89,102 +102,179 @@ func _ready() -> void:
 	_ui.add_child(quit)
 	if Session.demo:
 		var d := UI.text("DEMO", Palette.STONE)
-		d.position = Vector2(300, 346)
+		d.position = Vector2(PICTURE_POS.x, 342)
 		_ui.add_child(d)
 
-	_show_option(0, false)
+	var first := _last_mode
+	if first == "run" and Session.has_run():
+		first = "continue"
+	_enter_stage("mode", first, false)
 	_spawn_floaters()
 	Progress.achieved.connect(func(id: String):
-		if id == "JUGGLER" and is_inside_tree() and _stage == "mode" and _gallery_open() and not _options.has("gallery"):
-			_options.append("gallery")
-			_refresh_dots())
+		if id == "JUGGLER" and is_inside_tree() and _stage == "mode" and _gallery_open() and not _button("gallery"):
+			_build_buttons(false)
+			_mark())
+
+
+func _layer(parent: Node) -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+	return c
 
 
 func _gallery_open() -> bool:
 	return (OS.is_debug_build() or Progress.achievements.has("JUGGLER")) and not Session.demo
 
 
-func _arrow(dir: int) -> Button:
-	var b := IconButton.new("left" if dir < 0 else "right")
-	b.pressed.connect(func(): step(dir))
-	_ui.add_child(b)
-	return b
-
-
 func _over_ui(p: Vector2) -> bool:
-	if _card and _card.get_global_rect().has_point(p):
-		return true
-	for c in _ui.get_children():
+	for c: Node in _ui.get_children() + _buttons:
 		if c is BaseButton and c.visible and (c as Control).get_global_rect().has_point(p):
 			return true
 	return false
 
 
-## Cambia de opción: la actual sale deslizándose y la nueva entra del otro lado.
-func step(dir: int) -> void:
+# --- Botones --------------------------------------------------------------------
+
+## Opciones del paso actual: [filas grandes, fila de abajo con las pequeñas].
+func _stage_options() -> Array:
+	match _stage:
+		"style":
+			return [CardStyle.ALL, ["back"]]
+		"size":
+			return [Session.ARCADE_SIZES.keys().map(func(z): return "size_" + z), ["back"]]
+	var big := ["run", "arcade", "zen"]
+	if not Session.demo:
+		big.append("versus")
+	if Session.has_run():
+		big.push_front("continue")
+	var little := ["upgrades", "records", "collection"]
+	if _gallery_open():
+		little.append("gallery")
+	return [big, little]
+
+
+func _build_buttons(animate: bool) -> void:
+	for b in _buttons:
+		b.queue_free()
+	_buttons.clear()
+	_rows.clear()
+	var opts := _stage_options()
+	var big: Array = opts[0]
+	var little: Array = opts[1]
+	# las filas se reparten el alto que deja el logo
+	var room := BUTTONS_BOTTOM - ModeButton.SMALL_HEIGHT - BUTTONS_TOP
+	var step := minf(38.0, floorf(room / big.size()))
+	var y := BUTTONS_TOP
+	for kind: String in big:
+		var b := _add_button(kind, Rect2(LEFT, y, BUTTON_W, minf(ModeButton.HEIGHT, step - 4)), false)
+		_rows.append([b])
+		y += step
+	var gap := 5.0
+	var w := floorf((COLUMN_W - gap * (little.size() - 1)) / little.size()) if little.size() > 1 else 110.0
+	var row := []
+	for i in little.size():
+		row.append(_add_button(little[i], Rect2(LEFT + i * (w + gap), y + 2, w, ModeButton.SMALL_HEIGHT), true))
+	_rows.append(row)
+	if not animate:
+		return
+	for i in _buttons.size():
+		var b := _buttons[i]
+		var home := b.position.x
+		b.position.x = home - 60.0
+		b.modulate.a = 0.0
+		var tw := b.create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "position:x", home, STAGE_TIME).set_delay(0.03 * i)
+		tw.tween_property(b, "modulate:a", 1.0, STAGE_TIME * 0.7).set_delay(0.03 * i)
+
+
+func _add_button(kind: String, r: Rect2, little: bool) -> ModeButton:
+	var back := kind == "back"
+	var th: Dictionary = {"title": "VOLVER", "color": "#fff3d9"} if back else ModePicture.THEMES[kind]
+	var b := ModeButton.new(kind, th["title"], Color(th["color"]), little)
+	b.place(r)
+	if back:
+		b.set_meta("sfx", "back")
+		b.mouse_entered.connect(func(): b.chosen = true)
+		b.mouse_exited.connect(func(): b.chosen = false)
+		b.pressed.connect(go_back)
+	else:
+		if not Session.mobile:
+			b.mouse_entered.connect(_select.bind(kind))
+		b.pressed.connect(_press.bind(kind))
+	_column.add_child(b)
+	_buttons.append(b)
+	return b
+
+
+func _button(kind: String) -> ModeButton:
+	for b in _buttons:
+		if b.kind == kind:
+			return b
+	return null
+
+
+## Con ratón o mando el botón ya está señalado al pulsarlo. Con el dedo, el
+## primer toque lo señala y el segundo entra.
+func _press(kind: String) -> void:
 	if _busy:
 		return
-	_index = posmod(_index + dir, _options.size())
-	Audio.ui("hover")
-	_show_option(dir, true)
+	if Session.mobile and _selected != kind:
+		_select(kind)
+		return
+	_select(kind)
+	_activate()
 
 
-func _show_option(dir: int, animate: bool) -> void:
-	var kind: String = _options[_index]
-	var look: Array = LOOKS[kind if _stage == "mode" else _mode]
-	_bg.show_look(look[0], look[1], 0.9 if animate else 0.0)
-	var old := _card
-	_card = MenuCard.new(kind)
-	_card.position = Vector2(320 - MenuCard.SIZE.x / 2, CARD_Y)
-	_card.pressed.connect(_activate)
-	_card.add_to_group("gamepad_first")
-	_ui.add_child(_card)
-	_ui.move_child(_card, 1)
-	var home := _card.position
-	if animate and old:
-		_busy = true
-		var w := 250.0 * dir
-		_card.position = home + Vector2(w, 0)
-		_card.modulate.a = 0.0
-		_card.scale = Vector2(0.82, 0.82)
-		old.remove_from_group("gamepad_first")
-		old.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		tw.tween_property(old, "position", old.position - Vector2(w, 0), SLIDE)
-		tw.tween_property(old, "modulate:a", 0.0, SLIDE * 0.7)
-		tw.tween_property(old, "scale", Vector2(0.82, 0.82), SLIDE)
-		tw.tween_property(_card, "position", home, SLIDE)
-		tw.tween_property(_card, "modulate:a", 1.0, SLIDE * 0.8)
-		tw.tween_property(_card, "scale", Vector2.ONE, SLIDE)
-		tw.chain().tween_callback(func():
-			old.queue_free()
-			_busy = false)
-	elif old:
-		old.queue_free()
-	_continue.visible = kind == "run" and Session.has_run()
-	_back.visible = _stage != "mode"
+## Señala una opción: cambia la imagen, el fondo y el texto.
+func _select(kind: String, animate := true) -> void:
+	if _selected == kind:
+		return
+	_selected = kind
+	_mark()
+	var th: Dictionary = ModePicture.THEMES[kind]
+	_picture.show_kind(kind, animate)
+	var look: Array = LOOKS["run" if kind == "continue" else kind] if _stage == "mode" else LOOKS[_mode]
+	_bg.show_look(look[0], look[1], 0.45 if animate else 0.0)
+	_title.text = th["title"]
+	_title.label_settings.font_color = Color(th["color"]).lightened(0.25)
+	_desc.text = _describe(kind)
+	if _stage == "mode":
+		_last_mode = "run" if kind == "continue" else kind
 	if _stage == "style" and Session.active_style != kind:
 		# las cartas del fondo enseñan la modalidad que tienes delante
 		Session.active_style = kind
 		_respawn_floaters()
-	_refresh_dots()
 
 
-func _respawn_floaters() -> void:
-	_drag = null
-	for c in _floaters:
-		c.queue_free()
-	_floaters.clear()
-	_spawn_floaters()
+func _mark() -> void:
+	for b in _buttons:
+		b.chosen = b.kind == _selected
+		if b.chosen:
+			b.add_to_group("gamepad_first")
+		elif b.is_in_group("gamepad_first"):
+			b.remove_from_group("gamepad_first")
 
 
-## Cambia de paso del carrusel: entra deslizándose como un cambio de opción.
-func _enter_stage(stage: String, options: Array, index: int, dir := 1) -> void:
+func _describe(kind: String) -> String:
+	if kind == "continue":
+		return tr(Districts.name_of(Session.run.ante)) + "  ·  " + tr("%d PTS") % Session.run.score
+	if kind.begins_with("size_"):
+		return tr("%d SEGUNDOS") % int(Session.ARCADE_SIZES[kind.trim_prefix("size_")])
+	return ModePicture.THEMES[kind]["desc"]
+
+
+## Cambia de paso: los botones nuevos entran desde la izquierda.
+func _enter_stage(stage: String, choice: String, animate := true) -> void:
 	_stage = stage
-	_options.assign(options)
-	_index = clampi(index, 0, options.size() - 1)
-	Audio.ui("hover")
-	_show_option(dir, true)
+	_selected = ""
+	_build_buttons(animate)
+	_select(choice if _button(choice) else _buttons[0].kind, animate)
+	_go.text = "JUGAR" if stage != "mode" else "ENTRAR"
+	if animate:
+		_busy = true
+		get_tree().create_timer(STAGE_TIME).timeout.connect(func(): _busy = false)
 
 
 ## Clic derecho, Esc o VOLVER: un paso atrás.
@@ -192,52 +282,26 @@ func go_back() -> void:
 	if _busy or _stage == "mode":
 		return
 	if _stage == "size":
-		_enter_stage("style", CardStyle.ALL, CardStyle.ALL.find(Session.chosen_style()), -1)
+		_enter_stage("style", Session.chosen_style())
 		return
 	Session.use_chosen_style()
 	_respawn_floaters()
-	_stage = "mode"
-	_enter_stage("mode", _mode_options(), _mode_index, -1)
-
-
-func _mode_options() -> Array:
-	var out := ["run", "arcade", "zen"]
-	if not Session.demo:
-		out.append("versus")
-	out.append_array(["upgrades", "records", "collection"])
-	if _gallery_open():
-		out.append("gallery")
-	return out
-
-
-func _refresh_dots() -> void:
-	for c in _dots.get_children():
-		c.queue_free()
-	for i in _options.size():
-		var d := ColorRect.new()
-		d.custom_minimum_size = Vector2(10, 4) if i == _index else Vector2(4, 4)
-		d.color = Color(MenuCard.THEMES[_options[i]]["color"]) if i == _index else Color(Palette.CREAM, 0.45)
-		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_dots.add_child(d)
-	var w := _options.size() * 9 + 6
-	_dots.position = Vector2(320 - w / 2.0, CARD_Y + MenuCard.SIZE.y + 6)
+	_enter_stage("mode", _mode)
 
 
 func _activate() -> void:
 	if _busy:
 		return
-	var kind: String = _options[_index]
+	var kind := _selected
 	if _stage == "mode" and kind in PLAY_MODES:
 		# primero se elige la modalidad de cartas
 		_mode = kind
-		_mode_index = _index
-		_enter_stage("style", CardStyle.ALL, CardStyle.ALL.find(Session.chosen_style()))
+		_enter_stage("style", Session.chosen_style())
 		return
 	if _stage == "style":
 		Session.set_chosen_style(kind)
 		if _mode == "arcade":
-			var sizes: Array = Session.ARCADE_SIZES.keys()
-			_enter_stage("size", sizes.map(func(z): return "size_" + z), sizes.find(Session.arcade_size()))
+			_enter_stage("size", "size_" + Session.arcade_size())
 			return
 		kind = _mode
 	elif _stage == "size":
@@ -245,6 +309,7 @@ func _activate() -> void:
 		Session.save_settings()
 		kind = "arcade"
 	match kind:
+		"continue": Session.continue_run()
 		"run": Session.setup_run()
 		"arcade": Session.start_arcade()
 		"zen": Session.start_zen()
@@ -255,21 +320,38 @@ func _activate() -> void:
 		"gallery": Scenes.go("res://scenes/dev/art_gallery.tscn")
 
 
-## El mando: izquierda y derecha sobre el carrusel cambian de opción.
-func gamepad_dir(dir: Vector2, hovered: Control) -> bool:
-	if dir.y != 0.0 or dir.x == 0.0:
-		return false
-	if hovered == _card or hovered == null:
-		step(int(dir.x))
-		return true
-	return false
+## Teclado: arriba y abajo cambian de fila; izquierda y derecha, dentro de ella.
+func _move(dir: Vector2i) -> void:
+	if _busy:
+		return
+	var row := 0
+	var col := 0
+	for r in _rows.size():
+		for c in _rows[r].size():
+			if _rows[r][c].kind == _selected:
+				row = r
+				col = c
+	if dir.y != 0:
+		row = posmod(row + dir.y, _rows.size())
+		if _rows[row][0].kind == "back":  # VOLVER no tiene imagen: es Esc
+			row = posmod(row + dir.y, _rows.size())
+		col = 0
+	else:
+		col = posmod(col + dir.x, _rows[row].size())
+	if _rows[row][col].kind != _selected:
+		Audio.ui("hover")
+		_select(_rows[row][col].kind)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_left"):
-		step(-1)
+	if event.is_action_pressed("ui_up"):
+		_move(Vector2i.UP)
+	elif event.is_action_pressed("ui_down"):
+		_move(Vector2i.DOWN)
+	elif event.is_action_pressed("ui_left"):
+		_move(Vector2i.LEFT)
 	elif event.is_action_pressed("ui_right"):
-		step(1)
+		_move(Vector2i.RIGHT)
 	elif event.is_action_pressed("ui_accept"):
 		_activate()
 	elif event.is_action_pressed("ui_cancel") and _stage != "mode":
@@ -293,12 +375,25 @@ var _combo := 0
 var _combo_left := 0.0           # tiempo que le queda al combo
 
 
+## Centros donde asoma una carta por detrás de la imagen (arriba y a los lados).
+const SPOTS := [Vector2(372, 28), Vector2(436, 24), Vector2(504, 26), Vector2(572, 28),
+	Vector2(328, 92), Vector2(326, 178), Vector2(622, 104), Vector2(620, 186)]
+
+
+func _respawn_floaters() -> void:
+	_drag = null
+	for c in _floaters:
+		c.queue_free()
+	_floaters.clear()
+	_spawn_floaters()
+
+
 func _spawn_floaters() -> void:
 	for i in 3:
 		_spawn_pair(false)
 
 
-## Dos cartas del mismo valor, una a cada lado del menú (o al azar).
+## Dos cartas del mismo valor, en dos huecos libres alrededor de la imagen.
 func _spawn_pair(animate: bool) -> void:
 	var used := {}
 	for c in _floaters:
@@ -307,32 +402,37 @@ func _spawn_pair(animate: bool) -> void:
 	var value: String = free[randi() % free.size()]
 	var suits := SUITS.duplicate()
 	suits.shuffle()
-	var left_first := randf() < 0.5
+	var spots := range(SPOTS.size()).filter(func(i): return not _floaters.any(func(c): return c.get_meta("spot") == i))
+	spots.shuffle()
 	for k in 2:
-		var left := (k == 0) == left_first
-		var spot := Vector2(randf_range(8, 96) if left else randf_range(496, 584), randf_range(110, 262))
+		var at: Vector2 = SPOTS[spots[k]]
+		var spot := at - CardView.view_size() / 2 + Vector2(randf_range(-6, 6), randf_range(-3, 3))
 		var c := CardView.new()
 		c.suit = suits[k]
 		c.value = value
 		c.rotation = deg_to_rad(randf_range(-14, 14))
 		c.tilt_enabled = false
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.set_meta("spot", spots[k])
 		c.set_meta("base", spot)
 		c.set_meta("phase", randf() * TAU)
-		c.set_meta("depth", randf_range(7.0, 13.0))
+		c.set_meta("depth", randf_range(5.0, 9.0))
 		c.set_meta("rest", c.rotation)
-		_decor.add_child(c)
+		_behind.add_child(c)
 		_floaters.append(c)
 		if animate:
-			# entra desde fuera de la pantalla
-			c.set_meta("base", Vector2(-70.0 if left else 710.0, spot.y))
-			var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			# sale de detrás de la imagen
+			c.set_meta("base", _picture.position + ModePicture.SIZE / 2 - CardView.view_size() / 2)
+			var tw := c.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_method(func(v: Vector2): c.set_meta("base", v), c.get_meta("base"), spot, 0.6).set_delay(0.1 * k)
 
 
 func _card_at(p: Vector2) -> CardView:
+	var covered := Rect2(_picture.position, ModePicture.SIZE).grow(4).has_point(p)
 	for i in range(_floaters.size() - 1, -1, -1):
 		var c := _floaters[i]
+		if covered and c.get_parent() == _behind:
+			continue
 		if Rect2(c.position, CardView.view_size()).grow(4).has_point(p):
 			return c
 	return null
@@ -352,6 +452,8 @@ func _try_grab(event: InputEvent) -> void:
 		_pointer = p
 		_vel = Vector2.ZERO
 		c.z_index = 50
+		c.set_meta("spot", -1)
+		c.reparent(_decor, false)
 		_decor.move_child(c, -1)
 		_floaters.erase(c)
 		_floaters.append(c)
@@ -377,8 +479,8 @@ func _drop() -> void:
 	c.z_index = 0
 	c.scale = Vector2.ONE
 	var center := c.position + CardView.view_size() / 2
-	# deja la carta donde la sueltas (dentro de la pantalla)
-	var pos := c.position.clamp(Vector2(4, 4), Vector2(640, 360) - CardView.view_size() - Vector2(4, 4))
+	# deja la carta donde la sueltas (dentro de la pantalla y fuera de los botones)
+	var pos := c.position.clamp(Vector2(COLUMN_RIGHT, 4), Vector2(640, 360) - CardView.view_size() - Vector2(4, 4))
 	c.set_meta("base", pos)
 	c.set_meta("rest", clampf(c.rotation, -0.3, 0.3))
 	var target: CardView = null

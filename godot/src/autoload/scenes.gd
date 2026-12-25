@@ -63,7 +63,7 @@ func fit_scene() -> void:
 	scene.position = off
 	scene.size = SIZE
 	for c in scene.get_children():
-		if c is BattleBackground or (c.get_index() == 0 and (c is ColorRect or c is TextureRect)):
+		if c is BattleBackground or c is MistBackground or (c.get_index() == 0 and (c is ColorRect or c is TextureRect)):
 			var bg := c as Control
 			bg.set_anchors_preset(Control.PRESET_TOP_LEFT)
 			bg.position = -off
