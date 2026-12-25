@@ -41,7 +41,7 @@ static func body_size(design: int) -> int:
 ## Etiqueta con la fuente de titulares (Jersey 10, tamaños múltiplos de 20).
 static func title(text: String, size := 20, color := Palette.CREAM, outline := 4) -> Label:
 	var l := Label.new()
-	l.text = CardStyle.words(text)
+	l.text = CardStyle.words(TranslationServer.translate(text)) if CardStyle.square() else text
 	var ls := LabelSettings.new()
 	ls.font = TITLE_FONT
 	ls.font_size = size
@@ -59,18 +59,35 @@ static func title(text: String, size := 20, color := Palette.CREAM, outline := 4
 ## Etiqueta de texto (tamaño de diseño 8 o 16; con texto grande, Jersey 15).
 static func text(t: String, color := Palette.CREAM, size := 8) -> Label:
 	var l := Label.new()
-	l.text = CardStyle.words(t)
+	l.text = CardStyle.words(TranslationServer.translate(t)) if CardStyle.square() else t
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_font_size_override("font_size", body_size(size))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
+const TOOL_NAMES := {"eye": "Ojo", "ice": "Hielo", "shield": "Escudo", "magnet": "Imán", "bolt": "Rayo", "rewind": "Rebobinar"}
+const TOOL_HINTS := {"eye": "Revela todas las cartas", "ice": "Pausa el reloj 5 s", "shield": "Protege el siguiente combo", "magnet": "Revela la pareja de la carta abierta", "bolt": "Próximo combo ×2", "rewind": "Recupera la última racha rota antes de acertar"}
+
+static func tool_button(id: String, cb: Callable) -> Button:
+	var b := button(TranslationServer.translate(TOOL_NAMES[id]), cb)
+	var badge: String = {"eye": "lantern", "ice": "frozen"}.get(id, id)
+	b.icon = load("res://assets/art/placeholder/icons/badge_%s.png" % badge)
+	b.tooltip_text = TranslationServer.translate(TOOL_HINTS[id])
+	return b
+
 static func button(t: String, cb: Callable) -> Button:
 	var b := Button.new()
-	b.text = CardStyle.words(t)
+	b.text = CardStyle.words(TranslationServer.translate(t)) if CardStyle.square() else t
 	b.pressed.connect(cb)  # el sonido lo pone Audio a todos los botones
 	return b
+
+
+## Proyección de los objetos visibles sin cambiar sus controles.
+static func display_3d(host: Node, items: Array) -> void:
+	if Session.settings.table_3d:
+		var stage = load("res://src/ui/display_3d.gd").new()
+		stage.setup(host, items)
 
 
 ## Panel con el marco blanco de SuperParia.

@@ -48,7 +48,8 @@ func _ready() -> void:
 	_ui = Control.new()
 	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_ui)
+	_impact.mount(self, _ui, 0.8)
+	add_child(_impact)
 	Parallax.register(_ui, 3.0)
 
 	_options.assign(_mode_options())
@@ -140,6 +141,7 @@ func _show_option(dir: int, animate: bool) -> void:
 	_card.add_to_group("gamepad_first")
 	_ui.add_child(_card)
 	_ui.move_child(_card, 1)
+	UI.display_3d(_card, [_card])
 	var home := _card.position
 	if animate and old:
 		_busy = true
@@ -289,6 +291,8 @@ var _grab := Vector2.ZERO        # punto de la carta por el que la cogiste
 var _vel := Vector2.ZERO         # velocidad suavizada del arrastre (px/s)
 var _last_pos := Vector2.ZERO
 var _pointer := Vector2.ZERO     # puntero en coordenadas de Decor
+const ComboImpact := preload("res://src/ui/combo_impact.gd")
+var _impact := ComboImpact.new()
 var _combo := 0
 var _combo_left := 0.0           # tiempo que le queda al combo
 
@@ -393,6 +397,7 @@ func _drop() -> void:
 	else:
 		# no es pareja: se acaba el combo
 		_combo = 0
+		_impact.reset()
 		_combo_left = 0.0
 		Audio.play_sfx("scratch", -8.0)
 		var tw := create_tween()
@@ -411,11 +416,7 @@ func _match(a: CardView, b: CardView) -> void:
 	b.matched = true
 	UI.burst(self, mid)
 	Audio.play_sfx("match", -4.0, 1.0 + 0.03 * mini(_combo, 12))
-	Platform.buzz(20)
-	if _combo >= 2:
-		var lvl := mini(_combo, 8)
-		Audio.play_combo_voice(lvl)
-		ComboText.spawn(self, lvl, GameEngine.combo_name(_combo) + "!", mid)
+	_impact.hit(_combo, mid, GameEngine.combo_name(_combo) + "!" if _combo >= 2 else "")
 	Progress.record_max("menu_combo", _combo)
 	for c: CardView in [a, b]:
 		c.z_index = 40
@@ -433,6 +434,7 @@ func _process(delta: float) -> void:
 		_combo_left -= delta
 		if _combo_left <= 0.0:
 			_combo = 0
+			_impact.reset()
 	if _drag:
 		var p := _pointer
 		var v := (p - _last_pos) / maxf(delta, 0.001)

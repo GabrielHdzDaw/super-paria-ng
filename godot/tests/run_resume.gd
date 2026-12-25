@@ -24,7 +24,7 @@ func _check() -> void:
 	current_scene._request_start("run")
 	await process_frame
 	assert(current_scene.find_children("*", "Label", true, false).any(
-		func(l): return l.text.contains("REEMPLAZAR") or l.text.contains("REPLACE")))
+		func(l): return l.text == "¿REEMPLAZAR PARTIDA?" or l.text == tr("¿REEMPLAZAR PARTIDA?")))
 	session.continue_run()
 	await scene_changed
 	print(current_scene.scene_file_path)

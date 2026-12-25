@@ -109,6 +109,7 @@ func _total_label(parent: Container, color: Color, icon: Texture2D) -> Label:
 		tr_.custom_minimum_size = Vector2(16, 16)
 		tr_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(tr_)
+		UI.display_3d(tr_, [tr_])
 	parent.add_child(h)
 	return l
 
@@ -136,6 +137,9 @@ func _count() -> void:
 	await _wait(0.25)
 	var ch := 0
 	for s in r["chips"]:
+		if s["chips"] == 0:
+			_row(_coins, tr(s["label"]).to_upper(), "+1", Palette.MINT)
+			continue
 		_row(_coins, tr(s["label"]).to_upper(), "+%d" % s["chips"], Palette.GOLD)
 		await _tick(_chip_total, ch, ch + s["chips"], "+%d", "deal")
 		ch += s["chips"]

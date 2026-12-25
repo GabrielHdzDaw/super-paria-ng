@@ -22,11 +22,14 @@ static func square() -> bool:
 
 
 ## Cambia las palabras de comodín por las de boost en la modalidad ilustrada.
-## Se aplica sobre el texto ya traducido (vale en español y en inglés).
+## Se aplica sobre el texto ya traducido.
 static func words(text: String, sq := square()) -> String:
 	if not sq:
 		return text
-	for pair in [["COMODINES", "BOOSTS"], ["COMODIN", "BOOST"], ["Comodines", "Boosts"], ["Comodín", "Boost"],
+	for pair in [["CURINGAS", "BOOSTS"], ["CURINGA", "BOOST"], ["Curingas", "Boosts"],
+			["Curinga", "Boost"], ["curingas", "boosts"], ["curinga", "boost"],
+			["JOLLY", "BOOST"], ["Jolly", "Boost"], ["jolly", "boost"], ["COMODÍN", "BOOST"],
+			["COMODINES", "BOOSTS"], ["COMODIN", "BOOST"], ["Comodines", "Boosts"], ["Comodín", "Boost"],
 			["comodines", "boosts"], ["comodín", "boost"], ["comodin", "boost"], ["JOKERS", "BOOSTS"],
 			["JOKER", "BOOST"], ["Jokers", "Boosts"], ["Joker", "Boost"], ["jokers", "boosts"], ["joker", "boost"]]:
 		text = text.replace(pair[0], pair[1])

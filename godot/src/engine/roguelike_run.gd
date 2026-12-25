@@ -15,18 +15,18 @@ const TIME_PER_PAIR := 2.0
 const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
 const MISS_COST := [1.0, 1.5, 2.0, 2.5, 3.0]
 const BOARD_POINTS := 5000
-## Mínimo de puntos por pareja en la modalidad ilustrada (ver board_target).
-const TARGET_PER_PAIR := 650
-const TARGET_PER_PAIR_ANTE := 100
+## Mínimo de puntos por pareja en ambas modalidades (ver board_target).
+const TARGET_PER_PAIR := 550
+const TARGET_PER_PAIR_ANTE := 165
 const BASE_SLOTS := 5
 const BASE_INTEREST_CAP := 2
 ## Economía por mesa (ajustada: antes era demasiado fácil juntar fichas).
 const BOARD_CHIPS := 2
 const BOSS_CHIPS := 5
 const TIME_CHIP_EVERY := 20  # 1 ficha por cada 20 s sobrantes
-const TIME_CHIP_CAP := 3
+const TIME_CHIP_CAP := 1
 const COMBO_CHIP_CAP := 3
-const INTEREST_EVERY := 10  # 1 ficha por cada 10 que guardes
+const INTEREST_EVERY := 15  # 1 ficha por cada 15 que guardes
 const MIN_DECK := 12
 const MAX_DISCOUNT := 0.5
 const MAX_ASCENSION := 8
@@ -73,6 +73,11 @@ var phase := Phase.HALL
 var ante := 1           # torre actual, 1..ANTES
 var board_in_ante := 1  # mesas jugadas en este ante + 1 (para mostrar)
 var boards_won := 0
+var ranks := {}
+var stock: Array[String] = []
+var reserved := {}
+var wager := -1
+var highlights := {}
 var chips := START_CHIPS
 var carried_time := START_TIME
 var score := 0
@@ -316,10 +321,8 @@ func price(base: int) -> int:
 
 
 func preview_time() -> float:
-	if deck_id == "blind":
-		return 0.0
-	if is_boss_next() and Catalog.boss_rules(current_boss()).has("preview"):
-		return Catalog.boss_rules(current_boss())["preview"]
+	if deck_id == "blind" or (is_boss_next() and current_boss() == "fog"):
+		return 0.5 if board_waves() > 1 else 0.0
 	var dims := board_dims()
 	var t := GameEngine.base_preview(dims.x * dims.y) + 1.0 * buffs.count("sharp_eye")
 	if jokers.has("eagle_eye"):
@@ -355,7 +358,7 @@ func miss_cost() -> float:
 
 
 func time_price() -> int:
-	return price(3 + 2 * time_buys)
+	return price(4 + 2 * time_buys)
 
 
 func reroll_price() -> int:
@@ -363,7 +366,7 @@ func reroll_price() -> int:
 
 
 func burn_price() -> int:
-	return price(3 + burns)
+	return price(4 + burns)
 
 
 func can_burn() -> bool:
@@ -374,7 +377,85 @@ func can_burn() -> bool:
 
 ## Crea el motor de la siguiente mesa. La escena llama a engine.start() tras
 ## repartir y la vista previa.
+const TOOLS := {"eye": 4, "ice": 4, "shield": 5, "magnet": 4, "bolt": 7, "rewind": 6}
+const PRIZES := [3, 5, 8, 0]
+
+func buy_tool(id: String) -> bool:
+	if phase != Phase.SHOP or not TOOLS.has(id) or stock.size() >= 2 or chips < price(TOOLS[id]):
+		return false
+	chips -= price(TOOLS[id])
+	stock.append(id)
+	_log(["tool", id])
+	return true
+
+func bet_label() -> String:
+	return ["×5  +3", tr("≤2 fallos") + "  +5", "GODLIKE  +8", tr("0 fallos") + "  + " + tr("Thick Skin")][wager] if wager >= 0 else ""
+
+func bet_met(e: GameEngine) -> bool:
+	return wager >= 0 and [e.best_combo >= 5, e.misses <= 2, e.best_combo >= 8, e.misses == 0][wager]
+
+func bet(index: int) -> bool:
+	if phase != Phase.MAP or index < -1 or index >= PRIZES.size() or (index >= 0 and chips < 2):
+		return false
+	wager = index
+	_log(["bet", index])
+	return true
+
+func reserve_card(index: int) -> bool:
+	if phase != Phase.SHOP or index < 0 or index >= shop_cards.size() or shop_cards[index].sold:
+		return false
+	var item := shop_cards[index]
+	if is_held(item):
+		reserved = {}
+	else:
+		reserved = item.duplicate()
+		reserved.card = item.card.key()
+	_log(["hold_card", index])
+	return true
+
+func is_held(item: Dictionary) -> bool:
+	if item.has("id"):
+		return reserved.get("id") == item.id
+	return reserved.get("card") == item.card.key() and reserved.kind == item.kind and reserved.special == item.special and reserved.get("edition") == item.get("edition")
+
+func _restore_card() -> void:
+	var item := reserved.duplicate()
+	var pool := _missing_cards() if item.kind == "new" else deck
+	for card in pool:
+		if card.key() != item.card:
+			continue
+		if item.kind == "new":
+			item.card = CardData.new(card.suit, card.value, item.special)
+		elif item.kind == "upgrade" and card.special == "" or item.kind == "edition" and card.edition == "":
+			item.card = card
+		else:
+			return
+		shop_cards = shop_cards.filter(func(other): return other.kind != item.kind or other.card.key() != card.key())
+		shop_cards.push_front(item)
+		return
+
+func reserve(index: int) -> bool:
+	if phase != Phase.SHOP or index < 0 or index >= shop_jokers.size() or shop_jokers[index].sold:
+		return false
+	var item := shop_jokers[index]
+	reserved = {} if reserved.get("id") == item.id else item.duplicate()
+	_log(["reserve", index])
+	return true
+
+func rank_of(id: String) -> int:
+	return ranks.get(id, 1)
+
+func can_take(id: String) -> bool:
+	if jokers.has(id):
+		return rank_of(id) < 3
+	return jokers.size() < slots() and not (Catalog.is_legendary(id) and has_legendary())
+
 func start_board() -> GameEngine:
+	if wager >= 0:
+		if chips >= 2:
+			chips -= 2
+		else:
+			wager = -1
 	phase = Phase.BOARD
 	var mods: Array[GameModifier] = [Catalog.SpecialCards.new(2 if jokers.has("the_twins") else 1)]
 	if deck_id == "blind":
@@ -441,6 +522,10 @@ func start_board() -> GameEngine:
 		options["phase_rules"] = pr
 	bought_time = 0.0
 	engine = GameEngine.new(options)
+	engine.tools.assign(stock)
+	engine.wallet = chips
+	engine.ranks = ranks.duplicate()
+	engine.owned.assign(jokers)
 	return engine
 
 
@@ -454,6 +539,10 @@ func finish_board() -> Phase:
 	stats["best_combo"] = maxi(stats["best_combo"], e.best_combo)
 	var short := e.status == GameEngine.Status.WON and not meets_target(e)
 	score += e.combo_score()
+	stock.assign(e.tools)
+	chips = e.wallet
+	for key in e.contributions:
+		highlights[key] = highlights.get(key, 0) + e.contributions[key]
 	for c in e.broken_cards:
 		deck.erase(c)
 	if e.status != GameEngine.Status.WON or short:
@@ -466,6 +555,13 @@ func finish_board() -> Phase:
 	score += BOARD_POINTS
 	var boss := is_boss_next()
 	last_breakdown.clear()
+	if wager >= 0:
+		if bet_met(e):
+			_earn(2 + PRIZES[wager], "Apuesta")
+			if wager == 3:
+				buffs.append("thick_skin")
+				last_breakdown.append({"label": "Thick Skin", "chips": 0})
+		wager = -1
 	_earn(BOARD_CHIPS, "Mesa superada")
 	if node_kind == "elite":
 		_earn(ELITE_CHIPS, "Mesa difícil")
@@ -495,7 +591,7 @@ func finish_board() -> Phase:
 	_earn(2 * golds, "Comodín dorado")
 	_earn(mini(chips / INTEREST_EVERY, interest_cap()), "Interés")
 
-	carried_time = e.time_left
+	carried_time = minf(60.0, e.time_left) + maxf(0.0, e.time_left - 60.0) * 0.7
 	var kind := node_kind
 	node_kind = "board"
 	board_in_ante += 1
@@ -528,7 +624,8 @@ func _gen_map() -> void:
 	# 1) la forma: filas de 2 o 3 destinos y el jefe arriba
 	for r in map_rows():
 		var row: Array = []
-		for c in 2 + mr.next_int(2):
+		var width := 2 + mr.next_int(2)
+		for c in (2 if r == map_rows() - 1 else width):
 			row.append({"kind": "", "links": []})
 		map.append(row)
 	map.append([{"kind": "boss", "links": []}])
@@ -639,7 +736,9 @@ func _pick_kind(mr: SeededRng, r: int, d: int) -> String:
 		w[NODE_KINDS.find("elite")] = 0
 		w[NODE_KINDS.find("shop")] = 0  # sin fichas aún, una tienda no sirve
 	if r == map_rows() - 1:
-		w[NODE_KINDS.find("shop")] = 30  # descanso antes del jefe
+		return "shop" if d == 0 else "board"
+	if r == map_rows() - 2:
+		w[NODE_KINDS.find("shop")] = 0
 	# nunca dos cosas iguales seguidas (salvo mesas normales), ni dos tiendas en
 	# dos plantas seguidas aunque el camino dé la vuelta
 	for p in _parents(r, d):
@@ -757,7 +856,7 @@ func _surprise_card() -> void:
 		var ed: String = rng.pick(["holo", "ghost", "marked"])
 		var c: CardData = rng.pick(plain)
 		c.edition = ed
-		reveal = {"card": c, "kind": "edition", "text": tr("%s ahora es %s.") % [c.pretty(), Catalog.EDITIONS[ed]["name"]]}
+		reveal = {"card": c, "kind": "edition", "text": tr("%s ahora es %s.") % [c.pretty(), tr(Catalog.EDITIONS[ed]["name"])]}
 
 
 ## Comodines legendarios de la ?: casi siempre con edición. Si ya tienes uno
@@ -912,7 +1011,7 @@ func resolve_event(i: int) -> bool:
 			carried_time -= 8.0
 			var j: String = rng.pick(_jokers_of("rare"))
 			jokers.append(j)
-			r = tr("Te llevas %s.") % Catalog.JOKERS[j]["name"]
+			r = tr("Te llevas %s.") % tr(Catalog.JOKERS[j]["name"])
 		["chest", 0]:
 			if rng.next_int(2) == 0:
 				chips += 6
@@ -941,7 +1040,7 @@ func resolve_event(i: int) -> bool:
 			else:
 				var j: String = rng.pick(jokers)
 				jokers.erase(j)
-				r = tr("Se lleva %s.") % Catalog.JOKERS[j]["name"]
+				r = tr("Se lleva %s.") % tr(Catalog.JOKERS[j]["name"])
 		["spirit", 0]:
 			carried_time = maxf(1.0, carried_time - 4.0)
 			r = _give_edition("ghost")
@@ -963,7 +1062,7 @@ func resolve_event(i: int) -> bool:
 func _give_edition(edition: String) -> String:
 	var c: CardData = rng.pick(_cards_without_edition())
 	c.edition = edition
-	return tr("%s ahora es %s.") % [c.pretty(), Catalog.EDITIONS[edition]["name"]]
+	return tr("%s ahora es %s.") % [c.pretty(), tr(Catalog.EDITIONS[edition]["name"])]
 
 
 func _cards_without_edition() -> Array:
@@ -1019,17 +1118,30 @@ func _weighted_joker(pool: Array) -> String:
 	return rng.weighted(pool, weights)
 
 
-func _roll_shop() -> void:
+func _roll_shop(refresh := false) -> void:
 	shop_jokers.clear()
 	var pool := _available_jokers()
-	for i in SHOP_JOKERS:
+	for id in jokers:
+		if rank_of(id) < 3:
+			pool.append(id)
+	if reserved.has("id"):
+		if pool.has(reserved.id):
+			shop_jokers.append(reserved.duplicate())
+			pool.erase(reserved.id)
+		if not refresh:
+			reserved = {}
+	for i in range(shop_jokers.size(), SHOP_JOKERS):
 		if pool.is_empty():
 			break
 		# el primero de cada tienda es raro o legendario: lo bueno se compra aquí
 		var good := pool.filter(func(k): return Catalog.JOKERS[k]["rarity"] in ["rare", "legendary"])
-		var j := _weighted_joker(good if i == 0 and not good.is_empty() else pool)
+		var upgrades := pool.filter(func(k): return jokers.has(k))
+		var j := _weighted_joker(upgrades if i == 1 and not upgrades.is_empty() else (good if i == 0 and not good.is_empty() else pool))
 		pool.erase(j)
 		var item := {"id": j, "price": Catalog.RARITY_PRICE[Catalog.JOKERS[j]["rarity"]], "sold": false, "edition": _joker_edition_roll(j)}
+		if jokers.has(j):
+			item.edition = ""
+			item.price += 4 * rank_of(j)
 		if item["edition"] != "":
 			item["price"] += Catalog.JOKER_EDITIONS[item["edition"]]["price"]
 		shop_jokers.append(item)
@@ -1062,6 +1174,10 @@ func _roll_shop() -> void:
 		var c: CardData = rng.pick(plain)
 		shop_cards.append({"kind": "edition", "card": c, "special": c.special, "edition": ed,
 			"price": Catalog.EDITIONS[ed]["price"], "sold": false})
+	if reserved.has("card"):
+		_restore_card()
+		if not refresh or not shop_cards.any(is_held):
+			reserved = {}
 
 
 ## Edición de un comodín de la tienda. Sale de un hash de la semilla y la
@@ -1100,11 +1216,16 @@ func buy_joker(i: int) -> bool:
 		return false
 	var item := shop_jokers[i]
 	var cost := price(item["price"])
-	if item["sold"] or chips < cost or jokers.size() >= slots():
+	if item["sold"] or chips < cost or not can_take(item.id):
 		return false
 	chips -= cost
 	item["sold"] = true
-	jokers.append(item["id"])
+	if reserved.get("id") == item.id:
+		reserved = {}
+	if jokers.has(item.id):
+		ranks[item.id] = rank_of(item.id) + 1
+	else:
+		jokers.append(item.id)
 	if item.get("edition", "") != "":
 		joker_editions[item["id"]] = item["edition"]
 	_log(["buy_joker", i])
@@ -1115,18 +1236,18 @@ func buy_card(i: int) -> bool:
 	if i < 0 or i >= shop_cards.size():
 		return false
 	var item := shop_cards[i]
+	if item.kind != "new" and not deck.has(item.card):
+		return false
 	var cost := card_price(item)
 	if item["sold"] or chips < cost:
 		return false
 	chips -= cost
 	item["sold"] = true
+	if is_held(item):
+		reserved = {}
 	if item["kind"] == "new":
 		deck.append(item["card"])
 	elif item["kind"] == "edition":
-		if not deck.has(item["card"]):
-			chips += cost
-			item["sold"] = false
-			return false
 		(item["card"] as CardData).edition = item["edition"]
 	else:
 		(item["card"] as CardData).special = item["special"]
@@ -1158,7 +1279,7 @@ func reroll() -> bool:
 		return false
 	chips -= cost
 	rerolls += 1
-	_roll_shop()
+	_roll_shop(true)
 	_log(["reroll"])
 	return true
 
@@ -1170,6 +1291,11 @@ func burn(card: CardData) -> bool:
 	chips -= burn_price()
 	burns += 1
 	deck.erase(card)
+	for item in shop_cards:
+		if item.card == card:
+			if is_held(item):
+				reserved = {}
+			item.sold = true
 	return true
 
 
@@ -1178,6 +1304,7 @@ func sell_joker(id: String) -> bool:
 		return false
 	var gain := sell_price(id)
 	jokers.erase(id)
+	ranks.erase(id)
 	joker_editions.erase(id)
 	chips += gain
 	_log(["sell", id])

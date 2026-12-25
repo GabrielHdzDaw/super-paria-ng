@@ -122,7 +122,7 @@ func _rebuild() -> void:
 				var box := VBoxContainer.new()
 				box.custom_minimum_size = Vector2(64, 0)
 				var icon := TextureRect.new()
-				icon.texture = load("res://assets/art/placeholder/bosses/%s.png" % id)
+				icon.texture = load(Catalog.boss_icon(id))
 				icon.custom_minimum_size = Vector2(60, 52)
 				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				icon.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -134,6 +134,7 @@ func _rebuild() -> void:
 				grid.add_child(box)
 
 	# panel de información a la derecha
+	UI.display_3d(_root, grid.get_children())
 	var info := VBoxContainer.new()
 	info.position = Vector2(28, 270)
 	info.custom_minimum_size = Vector2(470, 0)
@@ -282,7 +283,7 @@ func _build_history(grid: GridContainer) -> void:
 		var names := []
 		for j in h.get("jokers", []):
 			if Catalog.JOKERS.has(j):
-				names.append(Catalog.JOKERS[j]["name"])
+				names.append(tr(Catalog.JOKERS[j]["name"]))
 		var again := UI.button("REPETIR", Session.start_run.bind(h["seed"], h["deck"], mini(h["ascension"], st["ascension"])))
 		again.tooltip_text = tr("Semilla %d\nComodines: %s") % [h["seed"], ", ".join(names) if not names.is_empty() else tr("ninguno")]
 		row.add_child(again)
@@ -309,7 +310,7 @@ func _show_info(kind: String, id: String) -> void:
 		if data["tag"] == "leyenda":
 			_info_desc.text += tr("  (LEGENDARIO: SOLO UNO POR RUN)")
 		else:
-			_info_desc.text += tr("  (ETIQUETA %s)") % Catalog.TAGS[data["tag"]]["name"].to_upper()
+			_info_desc.text += tr("  (ETIQUETA %s)") % tr(Catalog.TAGS[data["tag"]]["name"]).to_upper()
 	else:
 		_info_title.label_settings.font_color = Palette.GOLD
 	if Catalog.UNLOCKS.has(id):

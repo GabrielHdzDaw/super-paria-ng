@@ -97,6 +97,7 @@ func _show(i: int) -> void:
 			_slider("VIBRACION DE PANTALLA", "shake")
 			_slider("DESTELLOS", "flashes")
 			_slider("PARALLAX", "parallax")
+			_check("2.5D", "table_3d")
 		3:
 			var grid := GridContainer.new()
 			grid.columns = 2
@@ -109,8 +110,8 @@ func _show(i: int) -> void:
 				_check("CURSOR DE GUANTE", "custom_cursor", grid)
 			_check("BARAJA DE 4 COLORES", "four_color", grid)
 			_text_cycle()
-			_cycle("IDIOMA", ["ESPAÑOL", "ENGLISH"], 0 if Session.settings["locale"] == "es" else 1, func(n):
-				Session.settings["locale"] = "es" if n == 0 else "en"
+			_cycle("IDIOMA", Session.LANGUAGES.values(), Session.LANGUAGES.keys().find(Session.settings["locale"]), func(n):
+				Session.settings["locale"] = Session.LANGUAGES.keys()[n]
 				Session.save_settings()
 				Scenes.go("res://scenes/options/options.tscn"))
 			_body.add_child(UI.button("TU PERSONAJE", func():

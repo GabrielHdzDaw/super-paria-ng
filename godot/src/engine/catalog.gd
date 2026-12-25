@@ -54,7 +54,7 @@ const SET_SIZE := 3
 ## Mazos iniciales. Se eligen al empezar la run.
 const DECKS := {
 	"classic": {"name": "Clásico", "desc": "♥ y ♠. Sin trucos."},
-	"blind": {"name": "Ciego", "desc": "Sin vista previa, pero los combos valen ×1,5"},
+	"blind": {"name": "Ciego", "desc": "Sin previa salvo en multifase (0,5 s). Combos ×1,5"},
 	"miser": {"name": "Avaro", "desc": "+10 fichas al empezar; la tienda ofrece una carta menos"},
 	"arcane": {"name": "Arcano", "desc": "Empieza con 4 cartas especiales; −10 s iniciales"},
 }
@@ -100,10 +100,20 @@ const BUFFS := {
 	"combo_master": {"name": "Combo Master", "desc": "+1 ficha por combo cerrado"},
 }
 
+static func boss_icon(id: String) -> String:
+	return "res://assets/art/placeholder/bosses/%s.png" % BOSSES[id].get("icon", id)
+
 const BOSSES := {
+	"illusionist": {"name": "Ilusionista", "desc": "Tras un fallo cambia dos cartas", "icon": "shuffler"},
+	"collector": {"name": "Coleccionista", "desc": "Bloquea un comodín activo por fase", "icon": "thief"},
+	"watchmaker": {"name": "Relojero", "desc": "Cada 5 s alterna pausa y tiempo doble", "icon": "broken_clock"},
+	"looking_glass": {"name": "Espejo", "desc": "Cada fase invierte el orden de las cartas", "icon": "mirror"},
+	"gambler": {"name": "Tahúr", "desc": "Combos ×1,5 y fallos ×2", "icon": "taxman"},
+	"devourer": {"name": "Devorador", "desc": "Pierdes 1 ficha por fallo", "icon": "drought"},
+	"director": {"name": "Director", "desc": "Intercambio, espejo y doble penalización", "icon": "poltergeist"},
 	"shuffler": {"name": "The Shuffler", "desc": "Cada 8 s intercambia dos cartas tapadas"},
 	"broken_clock": {"name": "Broken Clock", "desc": "El tiempo corre 1,5×"},
-	"fog": {"name": "The Fog", "desc": "Sin vista previa; los fallos se ven solo 300 ms"},
+	"fog": {"name": "The Fog", "desc": "Previa de 0,5 s y fallos de 300 ms"},
 	"two_faced": {"name": "Two-Faced", "desc": "Pareja = mismo valor y color opuesto (7♥ + 7♠)"},
 	"mirror": {"name": "The Mirror", "desc": "Tras cada fallo el tablero se refleja"},
 	"thief": {"name": "The Thief", "desc": "Sin palos: solo ves el valor"},
@@ -128,6 +138,12 @@ const META_UPGRADES := {
 ## Jefes con varias fases: tras su primera mesa sale otra por cada entrada,
 ## sumando el efecto (o la regla) de esa fase al del jefe.
 const BOSS_PHASES := {
+	"director": [{"mod": "mirror"}, {"mod": "taxman"}],
+	"looking_glass": [{}, {"mod": "poltergeist"}],
+	"collector": [{}, {}],
+	"illusionist": [{}],
+	"watchmaker": [{}],
+	"devourer": [{}],
 	"shuffler": [{"mod": "poltergeist"}],
 	"mirror": [{"mod": "shuffler"}, {"mod": "taxman"}],
 	"fog": [{"mod": "broken_clock"}],
@@ -257,7 +273,7 @@ const ACHIEVEMENTS := {
 	"JUGGLER": {"name": "Malabarista", "desc": "Haz un combo de 12 con las cartas del menú principal. Desbloquea la galería", "stat": "menu_combo", "goal": 12},
 }
 
-const RARITY_PRICE := {"common": 5, "uncommon": 7, "rare": 9, "legendary": 12}
+const RARITY_PRICE := {"common": 4, "uncommon": 7, "rare": 11, "legendary": 18}
 const RARITY_WEIGHT := {"common": 6, "uncommon": 3, "rare": 1, "legendary": 0.4}
 
 
@@ -369,7 +385,9 @@ static func buff_modifier(id: String) -> GameModifier:
 static func boss_modifier(id: String) -> GameModifier:
 	var m: GameModifier
 	match id:
-		"shuffler":
+		"illusionist", "collector", "watchmaker", "looking_glass", "gambler", "devourer":
+			m = Challenge.new()
+		"shuffler", "director":
 			m = Shuffler.new()
 		"broken_clock":
 			m = BrokenClock.new()
@@ -391,7 +409,7 @@ static func boss_rules(id: String) -> Dictionary:
 		"two_faced":
 			return {"pair_mode": "two_faced"}
 		"fog":
-			return {"preview": 0.0, "miss_show": 0.3}
+			return {"preview": 0.5, "miss_show": 0.3}
 		"thief":
 			return {"hide_suits": true}
 		"drought":
@@ -467,7 +485,7 @@ class SpecialCards extends GameModifier:
 				e.add_score(200 * (CardData.VALUES.find(c.value) + 1), "Escalera")
 			"megaphone":
 				mult += 0.5
-				e.note("COMBOS x%s" % str(mult), "Megáfono")
+				e.note(tr("COMBOS x%s") % str(mult), "Megáfono")
 			"turbo":
 				if e.combo >= 4:
 					e.add_score(2000, "Turbo")
@@ -476,7 +494,7 @@ class SpecialCards extends GameModifier:
 					e.add_score(300 * effects_matched, "Coleccionista")
 			"seed":
 				seed_bonus += 150
-				e.note("+%d / PAREJA" % seed_bonus, "Semilla")
+				e.note(tr("+%d / PAREJA") % seed_bonus, "Semilla")
 			"golden_sand":
 				if e.timed and e.time_left > 6.0:
 					e.add_time(-5.0, "Arena dorada")
@@ -494,7 +512,7 @@ class SpecialCards extends GameModifier:
 				e.add_score(500 * (editions_matched + (1 if c.edition != "" else 0)), "Prisma")
 			"hologram":
 				holo_mult *= 2
-				e.note("HOLO x%d" % holo_mult, "Holograma")
+				e.note(tr("HOLO x%d") % holo_mult, "Holograma")
 			"calm":
 				if e.timed:
 					e.add_score(mini(int(e.time_left) * 100, 4000), "Remanso")
@@ -647,7 +665,7 @@ class Momentum extends GameModifier:
 class HoloJoker extends GameModifier:
 	func on_combo_banked(e: GameEngine, level: int) -> void:
 		if level >= 3:
-			e.add_score(1000, "holo")
+			e.add_score(1000, "Holo")
 
 
 ## Modificador de la edición de un comodín (null si no hace nada en la mesa).
@@ -726,6 +744,29 @@ class SecondChance extends GameModifier:
 		e.status = GameEngine.Status.PLAYING
 		e.add_time(15.0, id)
 		return true
+
+
+class Challenge extends GameModifier:
+	func on_tick(e: GameEngine) -> void:
+		if id == "watchmaker":
+			e.time_scale = 2.0 if (e.ticks - 1) % 10 < 5 else 0.0
+
+	func on_miss_hidden(e: GameEngine) -> void:
+		if id == "illusionist":
+			var pick := e.rng.shuffled(e.hidden_indices())
+			if pick.size() >= 2:
+				e.swap(pick[0], pick[1])
+
+	func on_miss(e: GameEngine) -> void:
+		if id == "devourer" and e.wallet > 0:
+			e.wallet -= 1
+			e.note("−1", "Devorador")
+
+	func combo_multiplier() -> float:
+		return 1.5 if id == "gambler" else 1.0
+
+	func miss_cost_factor(_e: GameEngine) -> float:
+		return 2.0 if id == "gambler" else 1.0
 
 
 class Shuffler extends GameModifier:

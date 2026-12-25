@@ -107,6 +107,7 @@ var square := false:
 
 var _hover := false
 ## Tilt 3D con brillo al pasar el ratón (como en Angular). Se desactiva en mini.
+var spatial := false
 var tilt_enabled := true
 var _tilt := CardTilt.new(SIZE)
 
@@ -159,8 +160,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _tilt.is_hovered() and not CardTilt.under_pointer(self):
+		_hover = false
+		_tilt.leave()
+		queue_redraw()
 	var tilting := _tilt.update(delta)
-	var shining := matched and face_up and not mini
+	var shining := matched and face_up and not mini and not spatial
 	if shining:
 		_shine = fmod(_shine + delta, SHINE_PERIOD)
 		queue_redraw()
@@ -171,7 +176,8 @@ func _process(delta: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and tilt_enabled:
-		_tilt.motion(get_local_mouse_position())
+		if CardTilt.under_pointer(self):
+			_tilt.motion(event.position)
 		set_process(true)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit()
@@ -197,7 +203,13 @@ func flip(to_face_up: bool, duration := 0.16) -> void:
 const EDITION_CODES := {"holo": 1, "ghost": 2, "marked": 3}
 
 
+func surface_pose() -> Vector3:
+	return _tilt.surface_pose()
+
+
 func _draw() -> void:
+	if spatial:
+		return
 	_tilt.material.set_shader_parameter("edition", EDITION_CODES.get(edition, 0) if face_up and not mini else 0)
 	if mini:
 		_draw_mini()

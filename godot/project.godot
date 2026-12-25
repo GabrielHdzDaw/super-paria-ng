@@ -1,19 +1,24 @@
 ; Engine configuration file.
-; Godot 4.7
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
 [application]
 
 config/name="SuperParia"
+config/description="Juego arcade de parejas con modo roguelite. Port de super-paria-ng a Godot."
+config/version="0.1.0"
+run/main_scene="res://scenes/intro.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="SuperParia"
-config/description="Juego arcade de parejas con modo roguelite. Port de super-paria-ng a Godot."
-config/version="0.9"
-run/main_scene="res://scenes/intro.tscn"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"
-config/quit_on_go_back=false
 
 [autoload]
 
@@ -45,10 +50,10 @@ window/handheld/orientation=4
 
 [gui]
 
-theme/custom="res://src/ui/theme.tres"
 theme/default_font_antialiasing=0
 theme/default_font_hinting=0
 theme/default_font_subpixel_positioning=0
+theme/custom="res://src/ui/theme.tres"
 
 [input]
 
@@ -59,17 +64,17 @@ ui_cancel={
 ]
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/strings.es.translation", "res://i18n/strings.en.translation", "res://i18n/strings.pt_BR.translation", "res://i18n/strings.it.translation")
+locale/fallback="es"
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.0784, 0.0431, 0.1216, 1)
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true
-environment/defaults/default_clear_color=Color(0.0784, 0.0431, 0.1216, 1)
-
-[internationalization]
-
-locale/translations=PackedStringArray("res://i18n/strings.es.translation", "res://i18n/strings.en.translation")
-locale/fallback="es"

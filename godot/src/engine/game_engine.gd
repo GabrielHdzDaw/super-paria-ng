@@ -25,6 +25,60 @@ const COMBOS := {
 
 enum Status { READY, PLAYING, WON, LOST }
 
+var tools: Array[String] = []
+var owned: Array[String] = []
+var wallet := 0
+var ranks := {}
+var contributions := {}
+var shield := false
+var double_next := false
+var rewind_level := 0
+var rewind_credit := 0
+var _restored_level := 0
+var blocked_id := ""
+var _blocked: GameModifier
+
+func use_tool(index: int) -> bool:
+	if status != Status.PLAYING or locked or index < 0 or index >= tools.size():
+		return false
+	var id := tools[index]
+	var partner := -1
+	if id == "magnet" and first != -1:
+		for i in hidden_indices():
+			if is_pair(cards[first], cards[i]):
+				partner = i
+				break
+	if (id == "magnet" and partner < 0) or (id == "shield" and shield) or (id == "bolt" and double_next) or (id == "rewind" and (combo != 0 or rewind_level == 0)):
+		return false
+	inputs.append("use%d" % index)
+	tools.remove_at(index)
+	match id:
+		"eye": peek(hidden_indices(), id)
+		"ice": freeze(5, id)
+		"shield": shield = true
+		"magnet": peek([partner], id)
+		"bolt": double_next = true
+		"rewind":
+			rewind_credit = int(banked.back().score) if rewind_level >= 2 else 0
+			_restored_level = rewind_level
+			boost_combo(rewind_level, id)
+			rewind_level = 0
+	_emit("used", {"id": id})
+	return true
+
+func block_next() -> void:
+	if _blocked:
+		modifiers.append(_blocked)
+		_blocked = null
+	blocked_id = ""
+	var candidates := modifiers.filter(func(m): return owned.has(m.id))
+	if candidates.is_empty():
+		return
+	_blocked = candidates[0]
+	blocked_id = _blocked.id
+	modifiers.erase(_blocked)
+	_emit("blocked", {"id": blocked_id})
+
 var cards: Array[CardData] = []
 var face_up: Array[bool] = []
 var matched: Array[bool] = []
@@ -180,6 +234,8 @@ func start() -> void:
 	inputs.append("s")
 	status = Status.PLAYING
 	locked = false
+	if modifiers.any(func(m): return m.id == "collector"):
+		block_next()
 	_emit("start", {})
 	for m in modifiers:
 		m.on_start(self)
@@ -213,6 +269,8 @@ func flip(i: int) -> bool:
 
 
 func _on_match(a: int, b: int) -> void:
+	rewind_level = 0
+	_restored_level = 0
 	matched[a] = true
 	matched[b] = true
 	pairs += 1
@@ -231,6 +289,22 @@ func _on_match(a: int, b: int) -> void:
 	# GODLIKE es el tope: el combo se cobra y la cadena vuelve a empezar, así
 	# que jugar perfecto en tableros grandes sigue sumando (salvo con Infinity,
 	# que no tiene tope)
+	for id in ranks:
+		if ranks[id] == 3 and id != blocked_id and combo == 3:
+			if id == "lucky_seven":
+				add_score(rng.pick([700, 1400, 3500]), id)
+				continue
+			if id == "greed" and time_left <= 10.0:
+				add_score(3000, id)
+				continue
+			if id == "elephant_memory" and board_misses == 0:
+				add_score(1500, id)
+			match Catalog.JOKERS[id].tag:
+				"tiempo": add_time(3, id)
+				"oro": award_chips(1, id)
+				"vista": peek(hidden_indices().slice(0, 2), id)
+				"guardia": shield = true
+				_: add_score(750, id)
 	if status == Status.PLAYING and not uncapped and combo >= COMBO_CAP:
 		_bank_combo()
 		combo = 0
@@ -267,6 +341,8 @@ func _next_wave() -> void:
 		for m in phase_mods[i]:
 			modifiers.append(m)
 			fresh.append(m)
+	if modifiers.any(func(m): return m.id == "collector"):
+		block_next()
 	_emit("wave", {"wave": wave, "waves": waves})
 	for m in fresh:
 		m.on_start(self)
@@ -274,6 +350,11 @@ func _next_wave() -> void:
 
 func resume_wave() -> void:
 	inputs.append("w")
+	if modifiers.any(func(m): return m.id == "looking_glass"):
+		var order: Array[int] = []
+		for i in cards.size():
+			order.append(cards.size() - i - 1)
+		rearrange(order)
 	locked = false
 
 
@@ -281,8 +362,12 @@ func _on_miss() -> void:
 	misses += 1
 	board_misses += 1
 	locked = true
-	var protected := false
+	var protected := shield and combo > 0
+	if protected:
+		shield = false
 	for m in modifiers:
+		if protected:
+			break
 		if m.protect_combo(self):
 			protected = true
 			break
@@ -291,6 +376,7 @@ func _on_miss() -> void:
 	else:
 		_bank_combo()
 		var broken := combo
+		rewind_level = combo
 		combo = 0
 		_emit("miss", {"a": first, "b": second, "broken": broken})
 	if protected:
@@ -370,14 +456,38 @@ func award_chips(n: int, source: String) -> void:
 	_emit("chips", {"chips": n, "source": source})
 
 
-func _bank_combo() -> void:
+func pending_score() -> int:
 	if combo < 2:
-		return
+		return 0
 	var level := combo if uncapped else mini(combo, 8)
 	var mult := 1.0
 	for m in modifiers:
 		mult *= m.combo_multiplier()
-	var entry := {"level": level, "name": combo_name(level), "score": int(round(combo_base_score(level) * mult))}
+	for id in ranks:
+		if id != blocked_id:
+			mult *= 1.1
+	return maxi(0, roundi(combo_base_score(level) * mult) - rewind_credit) * (2 if double_next else 1)
+
+func _bank_combo() -> void:
+	if combo < 2:
+		return
+	var level := combo if uncapped else mini(combo, 8)
+	if _restored_level == combo:
+		rewind_credit = 0
+		_restored_level = 0
+		return
+	var points := pending_score()
+	for m in modifiers:
+		var factor: float = m.combo_multiplier()
+		if factor > 1 and owned.has(m.id):
+			_track(m.id, roundi(points * (1.0 - 1.0 / factor)))
+	for id in ranks:
+		if id != blocked_id:
+			_track(id, roundi(points / 11.0))
+			_emit("trigger", {"source": id})
+	rewind_credit = 0
+	double_next = false
+	var entry := {"level": level, "name": combo_name(level), "score": points}
 	banked.append(entry)
 	_emit("combo_banked", entry)
 	for m in modifiers:
@@ -397,7 +507,12 @@ static func combo_base_score(level: int) -> float:
 
 
 ## Puntos extra que no son de combo (edición Holo).
+func _track(source: String, n: int) -> void:
+	if source != "" and n > 0:
+		contributions[source] = contributions.get(source, 0) + n
+
 func add_score(n: int, source := "") -> void:
+	_track(source, n)
 	bonus_score += n
 	_emit("bonus", {"score": n, "source": source})
 

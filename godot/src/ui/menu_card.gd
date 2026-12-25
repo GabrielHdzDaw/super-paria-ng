@@ -31,6 +31,7 @@ const THEMES := {
 var kind := "run"
 var _t := 0.0
 var _hover := false
+var spatial := false
 var _cards: Array[CardView] = []
 var _title: Label
 
@@ -118,6 +119,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	var s := 1.0 + (0.03 if _hover else 0.0)
 	scale = scale.lerp(Vector2(s, s), minf(1.0, delta * 12.0))
+	if spatial:
+		return
 	match kind:
 		"classic", "square":
 			for i in _cards.size():

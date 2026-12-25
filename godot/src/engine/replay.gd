@@ -26,6 +26,10 @@ static func _apply(run: RoguelikeRun, a: Array) -> bool:
 			var e := run.start_board()
 			for inp in a[1]:
 				if inp is String:
+					if inp in ["use0", "use1"]:
+						if not e.use_tool(int(inp.right(1))):
+							return false
+						continue
 					match inp:
 						"s":
 							e.start()
@@ -41,6 +45,14 @@ static func _apply(run: RoguelikeRun, a: Array) -> bool:
 				return false
 			run.finish_board()
 			return true
+		"hold_card":
+			return run.reserve_card(int(a[1]))
+		"reserve":
+			return run.reserve(int(a[1]))
+		"bet":
+			return run.bet(int(a[1]))
+		"tool":
+			return run.buy_tool(a[1])
 		"buy_joker":
 			return run.buy_joker(int(a[1]))
 		"buy_card":

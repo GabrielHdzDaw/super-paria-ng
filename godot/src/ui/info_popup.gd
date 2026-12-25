@@ -170,7 +170,7 @@ static func joker_info(id: String, edition := "", run: RoguelikeRun = null, owne
 	else:
 		var tname := _t(Catalog.TAGS[tag]["name"]).to_upper()
 		if run:
-			var have: int = Catalog.tag_counts(run.jokers).get(tag, 0) + (0 if owned else 1)
+			var have: int = Catalog.tag_counts(run.jokers).get(tag, 0) + (0 if run.jokers.has(id) else 1)
 			lines.append(["%s %d/%d" % [tname, mini(have, Catalog.SET_SIZE), Catalog.SET_SIZE], Palette.MINT if have >= Catalog.SET_SIZE else Palette.CYAN])
 		else:
 			lines.append([_t("ETIQUETA: ") + tname, Palette.CYAN])
@@ -178,6 +178,14 @@ static func joker_info(id: String, edition := "", run: RoguelikeRun = null, owne
 	if edition != "" and Catalog.JOKER_EDITIONS.has(edition):
 		var e: Dictionary = Catalog.JOKER_EDITIONS[edition]
 		lines.append([(_t("EDICION ") + _t(e["name"])).to_upper() + ": " + _t(e["desc"]), Palette.ORCHID])
+	if run and run.jokers.has(id):
+		var rank := mini(3, run.rank_of(id) + (0 if owned else 1))
+		if rank >= 2:
+			lines.append(["II   +10% " + _t("Combos"), Palette.GOLD])
+		if rank == 3:
+			var effect: String = {"oro": "+1 " + _t("Oro"), "tiempo": "+3 s", "vista": _t("Ojo") + " ×2", "guardia": _t("Escudo")}.get(tag, "+750")
+			effect = {"lucky_seven": "700 / 1400 / 3500", "greed": "+750  (≤10 s  +3000)", "elephant_memory": effect + " · " + _t("0 fallos") + " +1500"}.get(id, effect)
+			lines.append(["III   ×3  >  " + effect, Palette.MINT])
 	if run and owned:
 		lines.append([_t("SE VENDE POR %d") % run.sell_price(id), Palette.GOLD])
 	return lines

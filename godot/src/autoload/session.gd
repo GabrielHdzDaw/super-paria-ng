@@ -3,6 +3,16 @@ extends Node
 
 enum Mode { ARCADE, RUN, ZEN, VERSUS }
 
+const LANGUAGES := {"es": "ESPAÑOL", "en": "ENGLISH", "pt_BR": "PORTUGUÊS", "it": "ITALIANO"}
+
+
+static func default_locale() -> String:
+	var lang := OS.get_locale_language()
+	if lang == "pt":
+		return "pt_BR"
+	return lang if LANGUAGES.has(lang) else "en"
+
+
 const SETTINGS_PATH := "user://settings.cfg"
 const ARCADE_TIME := 90.0
 ## Tamaños de mesa de Arcade (columnas x filas) y su tiempo inicial. Cada tamaño
@@ -35,8 +45,8 @@ var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "vo
 	"four_color": false, "parallax": 1.0, "flashes": 1.0,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
-	"big_text": true, "vibration": true, "show_fps": false, "bg_motion": "full", "custom_cursor": true,
-	"locale": "es" if OS.get_locale_language() == "es" else "en", "avatar": {}}
+	"table_3d": true, "big_text": true, "vibration": true, "show_fps": false, "bg_motion": "full", "custom_cursor": true,
+	"locale": default_locale(), "avatar": {}}
 ## Escalado por defecto en móvil la primera vez ("hd" o "fill").
 const MOBILE_SCALING := "fill"
 ## Récords locales (el ranking online llegará después).
@@ -369,6 +379,8 @@ func fx(key: String) -> float:
 
 
 func apply_settings() -> void:
+	if not LANGUAGES.has(settings["locale"]):
+		settings["locale"] = default_locale()
 	TranslationServer.set_locale(settings["locale"])
 	_bus("Music", settings["music"])
 	_bus("SFX", settings["sfx"])

@@ -12,9 +12,11 @@ const FIELDS := [
 ]
 
 
+const EXTRAS := ["wager", "ranks", "reserved", "stock", "highlights"]
+
 static func _pack(run: RoguelikeRun) -> PackedByteArray:
 	var data := {"version": 1, "rng": run.rng._state, "count": run.deck.size()}
-	for field in FIELDS:
+	for field in FIELDS + EXTRAS:
 		data[field] = run.get(field)
 	# Las mejoras de la tienda apuntan a la misma carta del mazo.
 	var cards := run.deck.duplicate()
@@ -47,7 +49,9 @@ static func _read(path: String) -> RoguelikeRun:
 	if not data is Dictionary or data.get("version") != 1 or not data.has_all(FIELDS):
 		return null
 	var run := RoguelikeRun.new(data.seed_value)
-	for field in FIELDS:
+	for field in FIELDS + EXTRAS:
+		if not data.has(field):
+			continue
 		if run.get(field) is Array:
 			run.get(field).assign(data[field])
 		else:

@@ -82,7 +82,7 @@ func _label(t: String) -> Label:
 
 func _player_name() -> String:
 	var n := _name_edit.text.strip_edges().to_upper()
-	return n if n != "" else "JUGADOR"
+	return n if n != "" else tr("JUGADOR")
 
 
 func _save() -> void:

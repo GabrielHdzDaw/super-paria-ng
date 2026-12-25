@@ -92,16 +92,37 @@ func _init() -> void:
 	_tilt.material.set_shader_parameter("foil_dark", 1.0)
 
 
+func _show_links(active: bool) -> void:
+	if kind != "joker" or not Catalog.JOKERS.has(id):
+		return
+	var tag: String = Catalog.JOKERS[id].tag
+	for peer in get_tree().get_nodes_in_group("visible_jokers"):
+		if peer == self or peer.get_parent() == null or peer.id == "" or not Catalog.JOKERS.has(peer.id):
+			continue
+		if tag != "leyenda" and Catalog.JOKERS[peer.id].tag == tag:
+			peer.self_modulate = Color(1.35, 1.65, 1.35) if active else Color.WHITE
+
 func _ready() -> void:
+	if kind == "joker":
+		add_to_group("visible_jokers")
 	mouse_entered.connect(func():
 		_hover = true
+		_show_links(true)
 		if not Session.mobile:
 			Audio.play_sfx("ui_hover", -14.0, randf_range(0.85, 0.95))
 		queue_redraw())
-	mouse_exited.connect(func(): _hover = false; _tilt.leave(); queue_redraw())
+	mouse_exited.connect(func(): _show_links(false); _hover = false; _tilt.leave(); queue_redraw())
+
+
+func surface_pose() -> Vector3:
+	return _tilt.surface_pose()
 
 
 func _process(delta: float) -> void:
+	if _tilt.is_hovered() and not CardTilt.under_pointer(self):
+		_hover = false
+		_tilt.leave()
+		queue_redraw()
 	_tilt.update(delta)
 	# como en Angular, la flotación se pausa al pasar el ratón
 	if floating and not _hover:
@@ -111,7 +132,8 @@ func _process(delta: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		_tilt.motion(get_local_mouse_position())
+		if CardTilt.under_pointer(self):
+			_tilt.motion(event.position)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit()
 		accept_event()
@@ -124,7 +146,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	_tilt.material.set_shader_parameter("edition", EDITION_CODES.get(edition, 0))
-	var off := Vector2(0, round(sin(_t * 2.0) * 1.5)) if floating else Vector2.ZERO
+	var off := Vector2(0, round(sin(_t * 2.0) * (3.0 if kind == "joker" and Catalog.JOKERS.has(id) and Catalog.is_legendary(id) else 1.5))) if floating else Vector2.ZERO
 	if _frame_tex == null:
 		return
 	draw_texture(_frame_tex, off)

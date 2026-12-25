@@ -19,6 +19,7 @@ var _repeat := 0.0
 # con el mando en uso, el puntero se coloca solo en la primera opción de cada
 # pantalla o ventana nueva
 var _pad_mode := false
+var _active_pad := -1
 var _ctx := ""
 var _check := 0.0
 var _warped_at := -10.0
@@ -317,6 +318,14 @@ func _is_target(c: Control, view: Rect2) -> bool:
 	return false
 
 
+func rumble(strength: float, seconds: float) -> void:
+	if not _pad_mode or _active_pad not in Input.get_connected_joypads():
+		return
+	var gain := Session.fx("shake") * strength
+	if gain > 0.0 and Session.settings.get("vibration", true):
+		Input.start_joy_vibration(_active_pad, gain, gain * strength, seconds)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not event.is_echo():
 		_free = false
@@ -326,10 +335,13 @@ func _input(event: InputEvent) -> void:
 			_ctx = ""
 		return
 	if event is InputEventJoypadMotion:
+		if absf(event.axis_value) > DEADZONE:
+			_active_pad = event.device
 		get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventJoypadButton:
 		return
+	_active_pad = event.device
 	_pad_mode = true
 	# la navegación propia de Godot (foco con la cruceta) chocaba con la nuestra
 	get_viewport().set_input_as_handled()

@@ -52,6 +52,17 @@ func leave() -> void:
 	_target_glare = 0.0
 
 
+## Durante un arrastre Godot puede seguir enviando movimiento a la carta
+## pulsada aunque el puntero ya esté sobre otra o fuera de la ventana.
+static func under_pointer(item: Control) -> bool:
+	if item.get_viewport().gui_get_hovered_control() != item:
+		return false
+	var transform := item.get_global_transform_with_canvas()
+	if not Parallax.pointer.is_finite() or is_zero_approx(transform.determinant()):
+		return false
+	return Rect2(Vector2.ZERO, item.size).has_point(transform.affine_inverse() * Parallax.pointer)
+
+
 ## Devuelve true mientras sigue animando.
 func update(delta: float) -> bool:
 	# aproximación exponencial a "ease" de 0,2 s
@@ -60,14 +71,21 @@ func update(delta: float) -> bool:
 	_rot = _rot.lerp(_target_rot, k)
 	_scale = lerpf(_scale, _target_scale, k)
 	_glare = lerpf(_glare, _target_glare, kg)
+	if _target_scale == 1.0 and _rot.length() < 0.05 and _scale < 1.0001 and _glare < 0.002:
+		_rot = Vector2.ZERO
+		_scale = 1.0
+		_glare = 0.0
+		active = false
 	material.set_shader_parameter("rot_x", _rot.x)
 	material.set_shader_parameter("rot_y", _rot.y)
 	material.set_shader_parameter("card_scale", _scale)
 	material.set_shader_parameter("glare_opacity", _glare)
-	var moving := _rot.distance_to(_target_rot) > 0.05 or absf(_scale - _target_scale) > 0.001 or absf(_glare - _target_glare) > 0.002
-	if not moving and _target_scale == 1.0:
-		active = false
-	return moving or active
+	return active
+
+
+func surface_pose() -> Vector3:
+	var lift := clampf((_scale - 1.0) / (HOVER_SCALE - 1.0), 0.0, 1.0)
+	return Vector3(deg_to_rad(_rot.x), deg_to_rad(_rot.y), lift)
 
 
 func is_hovered() -> bool:

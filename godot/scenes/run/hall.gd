@@ -62,7 +62,7 @@ func _rebuild() -> void:
 	if run.endless:
 		head.add_child(UI.title(tr("BARRIO %d · INFINITO") % run.ante, 20, Palette.MAGENTA))
 	else:
-		head.add_child(UI.title("BARRIO %d/%d" % [run.ante, run.max_antes], 20, Palette.GOLD))
+		head.add_child(UI.title(tr("BARRIO %d/%d") % [run.ante, run.max_antes], 20, Palette.GOLD))
 		head.add_child(UI.title(tr("MESA %d") % run.board_number(), 20, Palette.CREAM))
 	if run.daily != "":
 		head.add_child(UI.title("DIARIA", 20, Palette.CYAN))
@@ -98,6 +98,7 @@ func _rebuild() -> void:
 	var tab_list := [["deck", "MAZO"], ["jokers", "COMODINES"]]
 	if _in_shop():
 		tab_list.push_front(["shop", "TIENDA"])
+		tab_list.append(["tools", tr("OBJETOS") + " %d/2" % run.stock.size()])
 	for pair in tab_list:
 		var b := UI.button(pair[1], _set_tab.bind(pair[0]))
 		b.toggle_mode = true
@@ -109,6 +110,8 @@ func _rebuild() -> void:
 	_content.size = Vector2(440, 196)
 	_root.add_child(_content)
 	match tab:
+		"tools":
+			_build_tools()
 		"shop":
 			_build_shop()
 		"deck":
@@ -134,6 +137,7 @@ func _rebuild() -> void:
 	var play := UI.button(tr("VOLVER AL MAPA"), _to_map)
 	play.custom_minimum_size = Vector2(170, 0)
 	foot.add_child(play)
+	UI.display_3d(_root, _root.find_children("*", "Control", true, false))
 
 
 func _in_shop() -> bool:
@@ -172,7 +176,7 @@ func _icon(tex: Texture2D, size: int) -> TextureRect:
 
 
 func _price_button(label: String, price: int, cb: Callable) -> Button:
-	var b := UI.button("%s  %d" % [label, price], cb)
+	var b := UI.button("%s  %d" % [tr(label), price], cb)
 	b.icon = CHIP
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.disabled = run.chips < price
@@ -191,6 +195,43 @@ func _buy(ok: bool) -> void:
 
 # --- Tienda ----------------------------------------------------------------------
 
+func _build_tools() -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 10)
+	_content.add_child(grid)
+	for id in RoguelikeRun.TOOLS:
+		var col := VBoxContainer.new()
+		col.custom_minimum_size.x = 275
+		grid.add_child(col)
+		var btn := UI.tool_button(id, _purchase_tool.bind(id))
+		var cost := run.price(RoguelikeRun.TOOLS[id])
+		btn.text += "   %d" % cost
+		btn.disabled = run.stock.size() >= 2 or run.chips < cost
+		col.add_child(btn)
+		col.add_child(UI.text(tr(UI.TOOL_HINTS[id]), Palette.PARCHMENT))
+	var held := HBoxContainer.new()
+	held.position.y = 165
+	_content.add_child(held)
+	for id in run.stock:
+		var tool := UI.tool_button(id, func(): pass)
+		tool.disabled = true
+		held.add_child(tool)
+
+func _purchase_tool(id: String) -> void:
+	_buy(run.buy_tool(id))
+
+func _reserve(index: int, card: bool) -> void:
+	_buy(run.reserve_card(index) if card else run.reserve(index))
+
+func _pin(item: Dictionary, index: int) -> Button:
+	var pin := UI.button("OK" if run.is_held(item) else "+", _reserve.bind(index, item.has("card")))
+	pin.tooltip_text = tr("Reservar para la próxima tienda")
+	pin.icon = load("res://assets/art/placeholder/icons/badge_chest.png")
+	pin.modulate = Palette.MINT if run.is_held(item) else Palette.PARCHMENT
+	return pin
+
 func _build_shop() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
@@ -203,7 +244,11 @@ func _build_shop() -> void:
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		InfoPopup.attach(jv, InfoPopup.joker_info.bind(item["id"], item.get("edition", ""), run, false))
 		col.add_child(jv)
-		col.add_child(_shop_button(item, run.price(item["price"]), run.buy_joker.bind(i), run.jokers.size() >= run.slots()))
+		col.add_child(_shop_button(item, run.price(item["price"]), run.buy_joker.bind(i), not run.can_take(item.id)))
+		if not item.sold:
+			col.add_child(_pin(item, i))
+			if run.jokers.has(item.id):
+				col.add_child(UI.text("I".repeat(run.rank_of(item.id)) + " > " + "I".repeat(run.rank_of(item.id) + 1), Palette.GOLD))
 		row.add_child(col)
 		i += 1
 	var sep := VSeparator.new()
@@ -225,6 +270,8 @@ func _build_shop() -> void:
 		InfoPopup.attach(cv, InfoPopup.shop_card_info.bind(item))
 		col.add_child(cv)
 		col.add_child(_shop_button(item, run.card_price(item), _buy_card.bind(i), false))
+		if not item.sold:
+			col.add_child(_pin(item, i))
 		cards.add_child(col)
 		i += 1
 	if run.discount() > 0:
@@ -330,6 +377,8 @@ func _build_jokers() -> void:
 		InfoPopup.attach(jv, InfoPopup.joker_info.bind(id, run.joker_editions.get(id, ""), run, true))
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(jv)
+		if run.rank_of(id) > 1:
+			col.add_child(UI.text("I".repeat(run.rank_of(id)), Palette.GOLD))
 		var sell := UI.button(tr("VENDER +%d") % run.sell_price(id), func():
 			var ok := run.sell_joker(id)
 			if ok:

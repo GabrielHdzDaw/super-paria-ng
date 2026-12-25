@@ -31,6 +31,7 @@ var run: RoguelikeRun
 var _links: Control
 var _t := 0.0
 var _busy := false
+var stake: Button
 var _world: Control
 var _ground := 0.0
 var _world_h := 0.0
@@ -95,6 +96,7 @@ func _build() -> void:
 	chip.texture = CHIP
 	chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	head.add_child(chip)
+	UI.display_3d(chip, [chip])
 	head.add_child(UI.title(str(run.chips), 20, Palette.GOLD))
 	head.add_child(ClockIcon.new(2))
 	head.add_child(UI.title("%d s" % int(run.carried_time), 20, Palette.MINT))
@@ -180,11 +182,29 @@ func _build() -> void:
 	foot.add_theme_constant_override("separation", 6)
 	root.add_child(foot)
 	foot.add_child(UI.button("MENU", Session.to_menu))
+	stake = UI.button("", _cycle_bet)
+	stake.icon = CHIP
+	stake.disabled = run.chips < 2 and run.wager < 0
+	_refresh_bet()
+	stake.tooltip_text = tr("Próxima mesa · pulsa para cambiar o cancelar")
+	foot.add_child(stake)
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
 	foot.add_child(UI.button("MAZO Y COMODINES", func(): Scenes.go("res://scenes/run/hall.tscn")))
 
+
+func _refresh_bet() -> void:
+	stake.text = tr("Apuesta") + " 2"
+	stake.modulate = Color.WHITE
+	if run.wager >= 0:
+		stake.text += "  " + run.bet_label()
+		stake.modulate = Palette.GOLD
+
+func _cycle_bet() -> void:
+	if not _busy and run.bet(-1 if run.wager == 3 or run.chips < 2 else run.wager + 1):
+		Session.checkpoint()
+		_refresh_bet()
 
 func _walker_pos(r: int, c: int) -> Vector2:
 	return _pos(r, c) + Vector2(-12 - NODE / 2, -34)
@@ -266,6 +286,11 @@ func _add_node(root: Control, kind: String, at: Vector2, state: String, r: int, 
 			l.position = at + Vector2(-60, NODE / 2 + 1)
 			root.add_child(l)
 	if state == "available":
+		if kind in ["board", "elite", "boss"]:
+			var reward := UI.text("+%d" % (RoguelikeRun.BOARD_CHIPS + (0 if kind == "board" else 5)), Palette.GOLD)
+			reward.position = Vector2(NODE - 5, -4)
+			reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			n.add_child(reward)
 		n.pressed.connect(_choose.bind(c))
 		n.add_to_group("gamepad_first")
 

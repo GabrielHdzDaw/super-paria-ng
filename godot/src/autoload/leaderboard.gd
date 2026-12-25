@@ -43,7 +43,7 @@ func online() -> bool:
 
 func player_name() -> String:
 	var n: String = Session.settings.get("player_name", "")
-	return n if n.strip_edges() != "" else "JUGADOR"
+	return n if n.strip_edges() != "" else tr("JUGADOR")
 
 
 ## Al acabar una partida con puntuación.

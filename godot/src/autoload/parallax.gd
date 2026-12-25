@@ -9,6 +9,7 @@ extends Node
 const STIFFNESS := 260.0
 const DAMPING := 22.0
 
+var pointer := Vector2.INF
 var value := Vector2.ZERO  # -1..1, suavizado
 var _vel := Vector2.ZERO
 var _target := Vector2.ZERO
@@ -32,20 +33,20 @@ func offset(depth: float) -> Vector2:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var vp := get_viewport().get_visible_rect().size
-		var m := get_viewport().get_mouse_position()
-		_target = ((m / vp) - Vector2(0.5, 0.5)) * 2.0
+		pointer = event.position
+		_target = ((pointer / vp) - Vector2(0.5, 0.5)) * 2.0
 		_target = _target.clamp(Vector2(-1, -1), Vector2(1, 1))
-		_target *= Session.fx("parallax")
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_MOUSE_EXIT:
+	if what in [NOTIFICATION_WM_MOUSE_EXIT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		pointer = Vector2.INF
 		_target = Vector2.ZERO
 
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 1.0 / 30.0)
-	var force := (_target - value) * STIFFNESS - _vel * DAMPING
+	var force := (_target * Session.fx("parallax") - value) * STIFFNESS - _vel * DAMPING
 	_vel += force * delta
 	value += _vel * delta
 	var i := _nodes.size() - 1

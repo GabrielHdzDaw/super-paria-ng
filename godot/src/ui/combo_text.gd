@@ -12,6 +12,8 @@ extends Control
 ##   7 SEER     iridiscente, letras que caen y halo de rayos
 ##   8 GODLIKE  enorme, oro con brillo, rayos girando, golpe de pantalla
 
+signal slammed
+
 const FONT: FontFile = preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const GRADIENT: Shader = preload("res://src/ui/combo_gradient.gdshader")
 
@@ -23,7 +25,7 @@ const STYLES := {
 	5: {"size": 24, "top": Palette.GOLD, "bottom": Palette.RED, "outline": 3, "ring": Palette.MAROON, "depth": 3, "cascade": 0.04, "wave": 2.0, "life": 1.1},
 	6: {"size": 32, "top": Palette.PINK, "bottom": Palette.VIOLET, "outline": 4, "ring": Palette.CREAM, "depth": 4, "cascade": 0.05, "wave": 3.0, "shake": 2.0, "sparks": true, "life": 1.2},
 	7: {"size": 32, "top": Palette.SKY, "bottom": Palette.ORCHID, "outline": 4, "ring": Palette.CREAM, "depth": 4, "drop": 0.06, "wave": 3.0, "iridescent": true, "rays": 10, "ray_a": Palette.CYAN, "ray_b": Palette.ORCHID, "sparks": true, "life": 1.4},
-	8: {"size": 40, "top": Palette.CREAM, "bottom": Palette.AMBER, "outline": 5, "ring": Palette.MAROON, "depth": 6, "drop": 0.07, "wave": 2.0, "shine": true, "rays": 16, "ray_a": Palette.GOLD, "ray_b": Palette.MAGENTA, "sparks": true, "slam": true, "life": 1.9},
+	8: {"size": 40, "top": Palette.CREAM, "bottom": Palette.AMBER, "outline": 5, "ring": Palette.MAROON, "depth": 6, "drop": 0.033, "wave": 2.0, "shine": true, "rays": 16, "ray_a": Palette.GOLD, "ray_b": Palette.MAGENTA, "sparks": true, "slam": true, "life": 1.22},
 }
 
 var level := 2
@@ -50,6 +52,7 @@ func _build(pos: Vector2) -> void:
 	z_index = 60
 	var size_px: int = style["size"]
 	var advance := float(size_px)  # Press Start 2P es monoespaciada
+	advance = minf(advance, 586.0 / word.length())
 	var w := advance * word.length()
 	# que no se salga de la pantalla
 	var margin: float = 8.0 + style["outline"]
@@ -172,15 +175,14 @@ func _slam(last: bool) -> void:
 			var ft := flash.create_tween()
 			ft.tween_property(flash, "color:a", 0.35 * Session.fx("flashes"), 0.04)
 			ft.tween_property(flash, "color:a", 0.0, 0.3)
-		var scene := get_tree().current_scene
-		if scene is CanvasItem:
-			UI.shake(scene, 5.0, 0.35)
+		slammed.emit()
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	var wave: float = style.get("wave", 0.0)
-	var shake: float = style.get("shake", 0.0)
+	var gain := Session.fx("shake")
+	var wave: float = style.get("wave", 0.0) * gain
+	var shake := maxf(style.get("shake", 0.0), (level - 3) * 0.95) * gain
 	if wave > 0.0 or shake > 0.0:
 		for i in _letters.size():
 			var h := _letters[i]
@@ -201,9 +203,9 @@ func _process(delta: float) -> void:
 
 func _draw_rays() -> void:
 	var n: int = style["rays"]
-	var r: float = 34.0 + style["size"] * 1.8
+	var r: float = 178.0 if level == 8 else 112.0
 	var grow := clampf(_t * 4.0, 0.0, 1.0)
-	var spin := _t * 0.8
+	var spin := _t * (2.1 if level == 8 else 1.2) * Session.fx("shake")
 	var cols := [Color(style.get("ray_a", Palette.GOLD), 0.45), Color(style.get("ray_b", Palette.ORANGE), 0.3)]
 	for i in n:
 		var a := spin + TAU * i / n

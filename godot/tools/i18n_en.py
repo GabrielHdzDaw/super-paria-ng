@@ -1,5 +1,5 @@
 """Traducciones al inglés. Clave = texto en español tal cual aparece en el código.
-Genera i18n/strings.csv con: python3 tools/i18n_en.py
+Exportación histórica. El catálogo actual se edita en i18n/strings.csv.
 """
 import csv
 from pathlib import Path
@@ -429,7 +429,7 @@ EN = {
 }
 
 if __name__ == "__main__":
-    out = Path(__file__).resolve().parent.parent / "i18n" / "strings.csv"
+    out = Path(__file__).resolve().parent.parent / "tools" / "legacy_en.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["keys", "es", "en"])

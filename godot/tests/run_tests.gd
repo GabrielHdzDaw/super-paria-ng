@@ -306,8 +306,8 @@ func test_run_board_rewards() -> void:
 	eq(e.time_left, 60.0, "44 + 8 × 2 s")
 	var phase := run.finish_board()
 	eq(phase, RoguelikeRun.Phase.MAP, "tras la 1.ª mesa sale el mapa")
-	# 4 iniciales + 2 mesa + 3 tiempo (66 s) + 3 combo GODLIKE (tope) = 12; interés 1 -> 13
-	eq(run.chips, 13, "fichas tras mesa perfecta")
+	# 4 iniciales + 2 mesa + 1 tiempo + 3 combo GODLIKE = 10
+	eq(run.chips, 10, "fichas tras mesa perfecta")
 	eq(run.carried_time, 60.0 + 10.0, "tiempo arrastrado + bonus del ante")
 	for r in run.map.size():
 		for n in run.map[r]:
@@ -317,7 +317,7 @@ func test_run_board_rewards() -> void:
 	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
 	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	run.skip_joker()
-	eq(run.chips, 14, "saltar da +1")
+	eq(run.chips, 11, "saltar da +1")
 	eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
 	check(not run.choose_node(99), "no se puede saltar a cualquier sitio")
 
@@ -354,7 +354,10 @@ func test_map_coherence() -> void:
 			for n in run.map[0]:
 				if n["kind"] == "shop":
 					bad["tienda_inicio"] += 1
-			# por cualquier camino, al menos 2 combates antes de cada tienda
+			# El descanso previo al jefe siempre es accesible.
+			for parent in run.map[rows - 2]:
+				if not parent.links.has(0) or run.map[rows - 1][0].kind != "shop":
+					bad["tiendas"] += 1
 			var since: Array = []
 			for r in rows:
 				var row_s: Array = []
@@ -368,7 +371,7 @@ func test_map_coherence() -> void:
 								best = mini(best, since[r - 1][i])
 					var k: String = run.map[r][d]["kind"]
 					if k == "shop":
-						if best < 2:
+						if r < rows - 1 and best < 2:
 							bad["pocas_peleas"] += 1
 						row_s.append(0)
 					else:
@@ -494,9 +497,9 @@ func test_run_lose() -> void:
 func test_shop_prices_and_discount() -> void:
 	var run := RoguelikeRun.new(9)
 	run.chips = 100
-	eq(run.time_price(), 3, "+10 s cuesta 3")
+	eq(run.time_price(), 4, "+10 s cuesta 4")
 	run.buy_time()
-	eq(run.time_price(), 5, "+2 por compra")
+	eq(run.time_price(), 6, "+2 por compra")
 	eq(run.reroll_price(), 2, "reroll 2")
 	run.reroll()
 	eq(run.reroll_price(), 3, "+1 por reroll")
@@ -518,7 +521,7 @@ func test_shop_buy_and_burn() -> void:
 	eq(run.jokers.size(), 1, "comodín añadido")
 	var c := run.deck[0]
 	check(run.burn(c), "quema")
-	eq(run.burn_price(), 4, "quemar sube +1")
+	eq(run.burn_price(), 5, "quemar sube +1")
 	var id := run.jokers[0]
 	var chips := run.chips
 	run.sell_joker(id)
@@ -606,7 +609,7 @@ func test_snowball_and_passives() -> void:
 	run.jokers.assign(["pawn_shop", "greed"])
 	var before := run.chips
 	run.sell_joker("greed")
-	eq(run.chips, before + 9, "Pawn Shop: precio entero")
+	eq(run.chips, before + 11, "Pawn Shop: precio entero")
 	run.jokers.append("alchemist")
 	var item := {"price": 5}
 	eq(run.card_price(item), 3, "Alchemist: mitad redondeando arriba")
@@ -619,7 +622,7 @@ func test_every_joker_has_tag_and_art() -> void:
 		check(Catalog.TAGS.has(Catalog.JOKERS[id]["tag"]), "etiqueta de " + id)
 		check(ResourceLoader.exists("res://assets/art/placeholder/jokers/icons/%s.png" % id), "icono de " + id)
 	for id in Catalog.BOSSES:
-		check(ResourceLoader.exists("res://assets/art/placeholder/bosses/%s.png" % id), "icono de " + id)
+		check(ResourceLoader.exists(Catalog.boss_icon(id)), "icono de " + id)
 	for id in Catalog.EVENTS:
 		check(ResourceLoader.exists("res://assets/art/placeholder/events/%s.png" % id), "icono de " + id)
 	for id in Catalog.DECKS:
@@ -1327,9 +1330,9 @@ func test_build_cards_time_and_misses() -> void:
 
 func test_board_target() -> void:
 	var classic := RoguelikeRun.new(3)
-	eq(classic.board_target(), 5000, "la clásica también tiene mínimo")
+	eq(classic.board_target(), 4500, "la clásica también tiene mínimo")
 	var sq := RoguelikeRun.new(3, null, "classic", 0, {}, "square")
-	eq(sq.board_target(), 5000, "torre 1: 8 parejas x 650")
+	eq(sq.board_target(), 4500, "torre 1: 8 parejas x 550")
 	sq.ante = 5
 	check(sq.board_target() > 40000, "la torre 5 pide mucho más")
 	sq.ante = 1
@@ -1511,6 +1514,131 @@ func test_run_lifetime() -> void:
 	check(ref.get_ref() == null, "modifiers release run")
 
 
+func test_run_items() -> void:
+	var r := RoguelikeRun.new(513)
+	r.chips = 100
+	r.phase = RoguelikeRun.Phase.SHOP
+	check(r.buy_tool("eye") and r.buy_tool("ice"))
+	check(not r.buy_tool("bolt"))
+	var e := r.start_board()
+	e.start()
+	check(e.use_tool(0) and e.use_tool(0))
+	e.tick()
+	eq(e.freeze_ticks, 4)
+	e.tools.assign(["magnet", "shield"])
+	check(not e.use_tool(0))
+	var i := first_hidden(e)
+	e.flip(i)
+	check(e.use_tool(0))
+	e.flip(partner(e, i))
+	check(e.use_tool(0))
+	play_miss(e)
+	eq(e.combo, 1)
+	play_pair(e)
+	e.tools.assign(["rewind", "bolt"])
+	play_miss(e)
+	eq(e.combo_score(), 2000)
+	check(e.use_tool(0))
+	eq(e.pending_score(), 0, "rebobinar no duplica puntos")
+	play_pair(e)
+	check(e.use_tool(0))
+	eq(e.pending_score(), 2500)
+	play_miss(e)
+	eq(e.combo_score(), 4500)
+
+
+func test_run_shop_changes() -> void:
+	var r := RoguelikeRun.new(91)
+	r.phase = RoguelikeRun.Phase.SHOP
+	r.chips = 200
+	var id: String = r.shop_jokers[1].id
+	check(r.reserve(1))
+	check(r.leave_shop())
+	r._enter("shop")
+	eq(r.shop_jokers[0].id, id)
+	check(r.buy_joker(0))
+	for level in [2, 3]:
+		r._roll_shop()
+		for i in r.shop_jokers.size():
+			if r.shop_jokers[i].id == id:
+				check(r.buy_joker(i))
+		eq(r.rank_of(id), level)
+	eq(r.jokers.size(), 1)
+	check(not r.can_take(id))
+	r.shop_cards[0].kind = "upgrade"
+	r.shop_cards[0].card = r.deck[0]
+	check(r.burn(r.deck[0]))
+	var balance := r.chips
+	check(not r.buy_card(0))
+	eq(r.chips, balance)
+
+
+func test_run_replay_tools() -> void:
+	var r := RoguelikeRun.new(733)
+	play_board(r)
+	r.finish_board()
+	# Follow the combat branch to the guaranteed shop.
+	while r.next_row() < r.map_rows() - 1:
+		for col in r.choices():
+			if r.map[r.next_row()][col].kind in ["board", "elite"]:
+				check(r.choose_node(col))
+				break
+		if r.phase != RoguelikeRun.Phase.HALL:
+			check(false, "falta combate")
+			return
+		play_board(r)
+		r.finish_board()
+	check(r.choose_node(0))
+	check(r.reserve_card(0))
+	var held := r.reserved.duplicate()
+	check(r.reroll())
+	check(r.is_held(r.shop_cards[0]))
+	check(r.buy_tool("bolt"))
+	check(r.leave_shop())
+	check(r.bet(0))
+	check(r.choose_node(0))
+	var e := r.start_board()
+	e.start()
+	check(e.use_tool(0))
+	while e.status == GameEngine.Status.PLAYING:
+		if e.locked:
+			e.resume_wave()
+		play_pair(e)
+	r.finish_board()
+	var packed := Replay.unpack(Replay.pack(r.header(), r.actions))
+	var result := Replay.play(packed.h, packed.a)
+	check(result != null, "replay con objetos")
+	if result:
+		eq(result.score, r.score)
+		eq(result.chips, r.chips)
+		eq(result.stock, r.stock)
+		eq(result.reserved, held)
+	r._enter("shop")
+	eq(r.shop_cards[0].card.key(), held.card)
+	check(r.reserved.is_empty())
+
+
+func test_run_bets_and_preview() -> void:
+	for i in 4:
+		var r := RoguelikeRun.new(33)
+		r.phase = RoguelikeRun.Phase.MAP
+		check(r.bet(i))
+		r.phase = RoguelikeRun.Phase.HALL
+		play_board(r)
+		r.finish_board()
+		check(r.last_breakdown[0].label == "Apuesta")
+		eq(r.wager, -1)
+		if i == 3:
+			check(r.buffs.has("thick_skin"))
+	var blind := RoguelikeRun.new(33, null, "blind")
+	blind.ante = 3
+	check(blind.preview_time() > 0)
+	var fog := RoguelikeRun.new(3)
+	fog.node_kind = "boss"
+	fog.bosses[0] = "fog"
+	check(fog.preview_time() > 0)
+
+
 func test_run_save() -> void:
 	const Save := preload("res://src/engine/run_save.gd")
 	var folder := OS.get_environment("TEMP") if OS.has_environment("TEMP") else "user://"
@@ -1521,6 +1649,10 @@ func test_run_save() -> void:
 	run.phase = RoguelikeRun.Phase.SHOP
 	run.chips = 100
 	check(run.buy_card(0))
+	check(run.buy_tool("ice"))
+	check(run.reserve(0))
+	run.ranks.greed = 2
+	run.wager = 2
 	check(Save.save(path, run), "write run")
 	var loaded := Save.restore(path)
 	check(loaded != null, "read run")
@@ -1529,6 +1661,10 @@ func test_run_save() -> void:
 		return
 	eq(loaded.phase, run.phase)
 	eq(loaded.map, run.map)
+	eq(loaded.stock, run.stock)
+	eq(loaded.reserved, run.reserved)
+	eq(loaded.ranks, run.ranks)
+	eq(loaded.wager, run.wager)
 	eq(loaded.actions, run.actions)
 	eq(loaded.stats, run.stats)
 	eq(loaded.chips, run.chips)

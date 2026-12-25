@@ -93,6 +93,7 @@ func _build() -> void:
 	if not buff:
 		_build_owned(v, full)
 	_first = false
+	UI.display_3d(_root, _root.find_children("*", "Control", true, false))
 
 
 ## Debajo, los comodines que ya llevas: se pueden vender para dejar hueco.

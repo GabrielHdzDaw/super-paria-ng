@@ -160,7 +160,7 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 - **Rankings** de la diaria, del modo infinito y de cada Ascensión. Cada run guarda sus decisiones y solo se envía si al repetirla (`Replay.verify`) sale la misma puntuación.
 - **Steam Cloud**: el guardado está en una carpeta propia (`%APPDATA%/SuperParia`) para Auto-Cloud; los guardados antiguos se copian solos.
 - **Mando / Steam Deck**: el stick o la cruceta mueven el puntero, A = clic, B o Start = clic derecho.
-- **Idiomas**: español e inglés (`i18n/strings.csv`, generado por `tools/i18n_en.py`). Se cambia en Opciones.
+- **Idiomas**: español, inglés, portugués de Brasil e italiano. Se cambia en Opciones → Juego → Idioma. Edita directamente `i18n/strings.csv` y comprueba las claves con `python tools/check_i18n.py`. Tras importar el CSV en Godot, ejecuta `godot --headless --path . -s res://tests/check_locales.gd`.
 
 ## Diferencias con la versión web
 

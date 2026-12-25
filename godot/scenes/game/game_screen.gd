@@ -16,12 +16,18 @@ const DEAL_DELAY := 0.08
 const MISS_SHOW := 0.6
 const PEEK_TIME := 0.8
 
+const ComboImpact := preload("res://src/ui/combo_impact.gd")
+var _impact := ComboImpact.new()
+var _flash_tween: Tween
 var engine: GameEngine
 var views: Array[CardView] = []
 var preview_time := 1.0
 var miss_show := MISS_SHOW
 
 var bg: BattleBackground
+const Table3D := preload("res://src/cards/table_3d.gd")
+var _table_3d: Table3D
+var _rival_3d: Table3D
 var board: Control
 var fx_layer: Control
 
@@ -55,6 +61,11 @@ var _ending := false
 var lbl_score: Label
 ## Modalidad ilustrada: puntos de la mesa frente al mínimo para pasarla.
 var lbl_goal: Label
+var _pending_bar: ColorRect
+var _bank_bar: ColorRect
+var _items: HBoxContainer
+var _challenge: Label
+var _chip_origin := Vector2(320, 180)
 var _shown_score := 0
 var _score_tween: Tween
 ## Partes de la pantalla que señala el tutorial del modo Run.
@@ -122,10 +133,11 @@ func _build_ui() -> void:
 	frame.position = _board_pos - Vector2(10, 10)
 	frame.size = board_size + Vector2(20, 20)
 	_frame = frame
+	frame.visible = not Session.settings.table_3d
 	# capa de la mesa: el parallax mueve la capa y el shake mueve el tablero
 	var table := Control.new()
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(table)
+	_impact.mount(self, table, 0.79)
 	table.add_child(frame)
 
 	board = Control.new()
@@ -143,14 +155,14 @@ func _build_ui() -> void:
 		rival_board.size = board_size
 		rival_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		table.add_child(rival_board)
-	Parallax.register(table, 3.0)
+	Parallax.register(table, 1.35)
 
 	# HUD
 	var hud := HBoxContainer.new()
 	hud.position = Vector2(20, 6)
 	hud.size = Vector2(600, 40)
 	hud.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(hud)
+	_impact.mount(self, hud, 0.72)
 	Parallax.register(hud, 2.0)
 	lbl_left = UI.title("", 20, Palette.CREAM)
 	lbl_left.custom_minimum_size = Vector2(220, 0)
@@ -189,7 +201,7 @@ func _build_ui() -> void:
 	left.position = Vector2(_side_x.x, 60)
 	left.size = Vector2(140, 260)
 	left.add_theme_constant_override("separation", 6)
-	add_child(left)
+	_impact.mount(self, left, 1.0)
 	_tut_left = left
 	Parallax.register(left, 5.0)
 	if Session.mode == Session.Mode.RUN:
@@ -228,7 +240,7 @@ func _build_ui() -> void:
 	right.position = Vector2(_side_x.y, 56)
 	right.size = Vector2(170 - (_side_x.y - 450), 270)
 	right.add_theme_constant_override("separation", 4)
-	add_child(right)
+	_impact.mount(self, right, 1.0)
 	Parallax.register(right, 5.0)
 	if _rival_id != "":
 		right.add_child(_build_rival_box())
@@ -241,7 +253,7 @@ func _build_ui() -> void:
 	var score_box := VBoxContainer.new()
 	score_box.position = Vector2(_side_x.y, 284)
 	score_box.add_theme_constant_override("separation", 0)
-	add_child(score_box)
+	_impact.mount(self, score_box, 1.15)
 	_tut_score = score_box
 	Parallax.register(score_box, 5.0)
 	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
@@ -251,6 +263,23 @@ func _build_ui() -> void:
 		score_box.position.y -= 14
 		lbl_goal = UI.text("", Palette.PARCHMENT)
 		score_box.add_child(lbl_goal)
+		var track := ColorRect.new()
+		track.custom_minimum_size = Vector2(132, 5)
+		track.color = Palette.STONE.darkened(0.55)
+		score_box.add_child(track)
+		_pending_bar = ColorRect.new()
+		_pending_bar.color = Palette.GOLD
+		track.add_child(_pending_bar)
+		_bank_bar = ColorRect.new()
+		_bank_bar.color = Palette.MINT
+		track.add_child(_bank_bar)
+		_items = HBoxContainer.new()
+		_items.position = Vector2(_side_x.x, 294)
+		if Session.run.wager >= 0 and Session.run.chips >= 2:
+			_challenge = UI.text("", Palette.GOLD)
+			_challenge.position = Vector2(_side_x.x, 273)
+			add_child(_challenge)
+		add_child(_items)
 	score_box.visible = Session.mode != Session.Mode.VERSUS
 
 	if Session.mode == Session.Mode.ZEN:
@@ -276,6 +305,7 @@ func _build_ui() -> void:
 	# z 1 al pasar el ratón) y del HUD
 	fx_layer.z_index = Z_FX
 	add_child(fx_layer)
+	fx_layer.add_child(_impact)
 
 	flash = ColorRect.new()
 	flash.color = Color(Palette.CREAM, 0.0)
@@ -283,6 +313,8 @@ func _build_ui() -> void:
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash.z_index = Z_FLASH
 	add_child(flash)
+	if Session.mode == Session.Mode.RUN:
+		UI.display_3d(self, [chip_icon] + jokers_grid.get_children())
 	for panel in [hud, left, right, score_box, hint]:
 		panel.z_index = Z_HUD
 
@@ -294,7 +326,7 @@ func _slot(i: int) -> Vector2:
 
 ## Centro de la carta i en pantalla (el tablero puede estar encogido).
 func _card_center(i: int) -> Vector2:
-	return board.global_position + board.pivot_offset + (_slot(i) + CARD / 2 - board.pivot_offset) * board.scale
+	return fx_layer.get_global_transform().affine_inverse() * (board.get_global_transform() * (_slot(i) + CARD / 2))
 
 
 ## Ajusta el tablero (y su marco) al número de columnas y filas de la mesa.
@@ -318,6 +350,7 @@ func _layout_board() -> void:
 # --- Mesa --------------------------------------------------------------------
 
 func _new_board() -> void:
+	_ending = false
 	for v in views:
 		v.queue_free()
 	views.clear()
@@ -339,6 +372,7 @@ func _new_board() -> void:
 	if Session.mode != Session.Mode.RUN:
 		preview_time = GameEngine.base_preview(engine.cards.size())
 	engine.event.connect(_on_event)
+	_refresh_items()
 	_layout_board()
 	if Session.mode == Session.Mode.VERSUS:
 		_build_rival_board()
@@ -360,6 +394,11 @@ func _spawn_views() -> void:
 		v.pressed.connect(_on_card_pressed.bind(i))
 		board.add_child(v)
 		views.append(v)
+	if Session.settings.table_3d:
+		if is_instance_valid(_table_3d):
+			_table_3d.queue_free()
+		_table_3d = Table3D.new()
+		_table_3d.setup(board, views)
 
 
 ## Mesa limpia en un combate de varias: se va la vieja y se reparte la nueva.
@@ -398,10 +437,23 @@ func _on_wave(d: Dictionary) -> void:
 		tw.tween_callback(Audio.play_sfx.bind("flip", -10.0, randf_range(0.9, 1.1)))
 		tw.tween_property(v, "position", _slot(i), 0.3)
 	await get_tree().create_timer(views.size() * DEAL_DELAY * 0.6 + 0.35, false).timeout
+	await _preview_wave()
 	engine.resume_wave()
 	clock.running = engine.timed
 	tick_timer.start()
 	_refresh_hud()
+
+
+func _preview_wave() -> void:
+	if preview_time > 0.0:
+		Audio.play_sfx("flip")
+		for v in views:
+			v.flip(true)
+		await get_tree().create_timer(preview_time, false).timeout
+		Audio.play_sfx("flip")
+		for v in views:
+			v.flip(false)
+	await get_tree().create_timer(0.5, false).timeout
 
 
 func _deal() -> void:
@@ -419,15 +471,7 @@ func _deal() -> void:
 		tw.tween_callback(Audio.play_sfx.bind("flip", -8.0, randf_range(0.9, 1.1)))
 		tw.tween_property(v, "position", _slot(i), 0.35)
 	await get_tree().create_timer(views.size() * DEAL_DELAY + 0.4, false).timeout
-	if preview_time > 0.0:
-		Audio.play_sfx("flip")
-		for v in views:
-			v.flip(true)
-		await get_tree().create_timer(preview_time, false).timeout
-		Audio.play_sfx("flip")
-		for v in views:
-			v.flip(false)
-	await get_tree().create_timer(0.5, false).timeout
+	await _preview_wave()
 	engine.start()
 	clock.running = engine.timed
 	tick_timer.start()
@@ -447,7 +491,7 @@ func _boss_intro(elite := false) -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx_layer.add_child(box)
 	var icon := TextureRect.new()
-	icon.texture = load("res://assets/art/placeholder/bosses/%s.png" % boss)
+	icon.texture = load(Catalog.boss_icon(boss))
 	icon.custom_minimum_size = Vector2(60, 52)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -528,7 +572,50 @@ func _on_tick() -> void:
 
 # --- Eventos del motor ----------------------------------------------------------
 
+func _refresh_items() -> void:
+	if not _items:
+		return
+	for old in _items.get_children():
+		_items.remove_child(old)
+		old.queue_free()
+	for i in engine.tools.size():
+		var id := engine.tools[i]
+		var btn := UI.tool_button(id, _use_item.bind(i))
+		btn.tooltip_text = btn.text + " · " + btn.tooltip_text
+		btn.text = str(i + 1)
+		btn.custom_minimum_size = Vector2(56, 24)
+		_items.add_child(btn)
+
+func _use_item(i: int) -> void:
+	if not _ending and not engine.use_tool(i):
+		Audio.play_sfx("scratch", -8.0)
+
+func _fly_chip() -> void:
+	var coin := TextureRect.new()
+	coin.texture = load("res://assets/art/placeholder/icons/chip.png")
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.add_child(coin)
+	coin.position = _chip_origin
+	var tw := coin.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(coin, "global_position", lbl_chips.global_position, 0.38)
+	tw.tween_callback(coin.queue_free)
+
 func _on_event(type: String, d: Dictionary) -> void:
+	if lbl_goal:
+		if type in ["match", "miss", "combo_capped", "combo_boost", "used", "combo_banked", "blocked"]:
+			_refresh_goal.call_deferred()
+		if d.has("source") and engine.owned.has(d.source):
+			_punch(jokers_grid.get_child(engine.owned.find(d.source)), 0.16)
+		if type == "blocked":
+			for jv in jokers_grid.get_children():
+				jv.modulate = Palette.STONE if jv.id == engine.blocked_id else Color.WHITE
+		if type == "used":
+			_refresh_items()
+			Audio.play_sfx("woosh", -4.0)
+		if type == "chips":
+			_fly_chip()
+		if type in ["note", "miss"]:
+			_refresh_hud()
 	match type:
 		"flip":
 			Audio.play_sfx("flip", -4.0)
@@ -562,7 +649,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			views[d["b"]].seen_mark = _photo()
 		"bonus":
 			_update_score()
-			UI.float_text(fx_layer, "+%d %s" % [d["score"], tr(d["source"]).to_upper()], Vector2(535, 170), Palette.ORCHID)
+			UI.float_text(fx_layer, "+%d %s" % [d["score"], tr(Catalog.JOKERS.get(d.source, {}).get("name", d.source)).to_upper()], Vector2(535, 170), Palette.ORCHID)
 		"combo_banked":
 			_add_banked(d)
 			if d.get("score", 0) > 0:
@@ -572,7 +659,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 		"combo_capped":
 			_reset_combo_ui()
 		"combo_protected":
-			UI.float_text(fx_layer, "COMBO SAVED!", Vector2(535, 120), Palette.MINT)
+			UI.float_text(fx_layer, tr("COMBO SAVED!"), Vector2(535, 120), Palette.MINT)
 			Audio.play_sfx("woah", -4.0)
 		"tick", "time_changed":
 			_refresh_hud()
@@ -621,18 +708,12 @@ func _on_match(d: Dictionary) -> void:
 	var a: int = d["a"]
 	var b: int = d["b"]
 	var combo: int = d["combo"]
+	_chip_origin = (_card_center(a) + _card_center(b)) * 0.5
 	Progress.record_max("max_combo", combo)
 	if engine.cards[a].special == "gold" or engine.cards[b].special == "gold":
 		Progress.add("gold_matched")
 	# el tono sube con el combo
 	Audio.play_sfx("match", -2.0, 1.0 + 0.07 * mini(combo, 10))
-	Platform.buzz(12)
-	# destello blanco de 50 ms + rumble + partículas
-	_flash(Palette.CREAM, 0.55)
-	UI.shake(board, 3.0 + combo, 0.25)
-	if combo >= 4:
-		_hit_stop(0.04 + 0.01 * mini(combo, 8))
-		_punch(board, 0.02 + 0.005 * mini(combo, 8))
 	Tutorial.step("match", board)
 	if engine.cards[a].special != "" or engine.cards[b].special != "":
 		Tutorial.step("special", board)
@@ -646,13 +727,7 @@ func _on_match(d: Dictionary) -> void:
 			va.matched = true
 		if is_instance_valid(vb):
 			vb.matched = true)
-	if combo >= 2:
-		var lvl := mini(combo, 8)
-		Audio.play_combo_voice(lvl)
-		# desde SEER el texto sale en el centro del tablero
-		var at := mid if lvl < 7 else board.global_position + board.size / 2
-		ComboText.spawn(fx_layer, lvl, "%s x%d!" % [_combo_label(combo), combo], at)
-	_update_combo_ui(combo)
+	_update_combo_ui(combo, mid)
 	_refresh_hud()
 
 
@@ -667,7 +742,12 @@ func _hit_stop(seconds: float) -> void:
 func _punch(node: Control, amount: float) -> void:
 	node.pivot_offset = node.size / 2
 	var base: Vector2 = node.get_meta("base_scale", Vector2.ONE)
+	if node.has_meta("hit_tween"):
+		var previous: Tween = node.get_meta("hit_tween")
+		if previous and previous.is_valid():
+			previous.kill()
 	var tw := node.create_tween()
+	node.set_meta("hit_tween", tw)
 	tw.tween_property(node, "scale", base * (1.0 + amount), 0.05)
 	tw.tween_property(node, "scale", base, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -677,7 +757,10 @@ func _flash(color: Color, alpha: float) -> void:
 	if k <= 0.0:
 		return
 	flash.color = Color(color, alpha * k)
-	create_tween().tween_property(flash, "color:a", 0.0, 0.14).set_delay(0.05)
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(flash, "color:a", 0.0, 0.14).set_delay(0.05)
 
 
 func _target_score() -> int:
@@ -687,10 +770,13 @@ func _target_score() -> int:
 
 ## Mesa / mínimo, en verde cuando ya llegas.
 func _refresh_goal() -> void:
-	if lbl_goal == null or engine == null:
+	if lbl_goal == null or engine == null or Session.run == null:
 		return
 	var target := Session.run.board_target()
 	var have := engine.combo_score()
+	var pending := engine.pending_score()
+	_pending_bar.size = Vector2(132 * minf(1, float(have + pending) / target), 5)
+	_bank_bar.size = Vector2(132 * minf(1, float(have) / target), 5)
 	lbl_goal.text = tr("MESA %d / %d") % [have, target]
 	lbl_goal.add_theme_color_override("font_color", Palette.MINT if have >= target else Palette.PARCHMENT)
 
@@ -885,6 +971,8 @@ func _on_peek(indices: Array, color := Palette.CYAN, seconds := PEEK_TIME) -> vo
 		await get_tree().create_timer(wait, false).timeout
 	var vs: Array = []
 	for i in indices:
+		if i >= views.size():
+			return
 		vs.append(views[i])
 		views[i].highlight = color
 		views[i].flip(true)
@@ -951,19 +1039,27 @@ func _refresh_hud() -> void:
 		Session.Mode.RUN:
 			var run := Session.run
 			if run.is_boss_next():
-				lbl_left.text = "BARRIO %d · %s" % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
+				lbl_left.text = tr("BARRIO %d · %s") % [run.ante, tr(Catalog.BOSSES[run.current_boss()]["name"]).to_upper()]
 				lbl_left.label_settings.font_color = Palette.RED
 			elif run.is_elite_next():
 				lbl_left.text = tr("BARRIO %d · MESA DIFICIL") % run.ante
 				lbl_left.label_settings.font_color = Palette.ORANGE
 			else:
 				lbl_left.text = tr("BARRIO %d · MESA %d") % [run.ante, run.board_in_ante]
-			lbl_chips.text = str(run.chips + engine.chips_earned)
+			lbl_chips.text = str(engine.wallet + engine.chips_earned)
+			if _challenge:
+				_challenge.text = run.bet_label()
+				var met: bool = run.bet_met(engine)
+				_challenge.modulate = Palette.MINT if met else (Palette.RED if run.wager in [1, 3] else Palette.GOLD)
 	if engine.timed:
 		var t := int(ceil(engine.time_left))
 		lbl_time.text = "%d" % t
 		var warn := t <= 10 and engine.status == GameEngine.Status.PLAYING and engine.freeze_ticks == 0
 		clock.warning = warn
+		if lbl_goal:
+			clock.modulate = Palette.RED if warn else (Palette.SKY if engine.time_scale == 0 else Color.WHITE)
+			if warn:
+				_punch(clock, 0.12)
 		clock.running = engine.freeze_ticks == 0 and engine.status == GameEngine.Status.PLAYING
 		if engine.freeze_ticks > 0:
 			lbl_time.label_settings.font_color = Palette.SKY
@@ -974,13 +1070,24 @@ func _refresh_hud() -> void:
 		clock.visible = false
 
 
-## Sin contador fijo: el multiplicador sale con el nombre del combo.
-func _update_combo_ui(_combo: int) -> void:
-	pass
+func _update_combo_ui(combo: int, mid := Vector2.ZERO) -> void:
+	var lvl := mini(combo, 8)
+	var center := _frame.position + _frame.size / 2
+	var at := center if lvl >= 7 or mid == Vector2.ZERO else mid
+	var caption := "%s x%d!" % [_combo_label(combo), combo] if combo >= 2 else ""
+	_impact.hit(combo, at, caption)
+	if _table_3d:
+		var local := board.get_global_transform().affine_inverse() * (fx_layer.get_global_transform() * at)
+		_table_3d.pulse(combo, local)
+	_flash(Palette.GOLD if lvl == 8 else Palette.CREAM, 0.06 + 0.045 * lvl)
+	var gain := Session.fx("shake")
+	if lvl >= 4 and gain > 0.0:
+		_hit_stop(0.04 + 0.01 * lvl)
+		_punch(board, (0.015 + 0.0016 * lvl * lvl) * gain * ComboImpact.TRAVEL)
 
 
 func _reset_combo_ui() -> void:
-	pass
+	_impact.reset()
 
 
 func _add_banked(d: Dictionary) -> void:
@@ -1012,6 +1119,10 @@ func _end(won: bool) -> void:
 	tick_timer.stop()
 	clock.running = false
 	clock.warning = false
+	_ending = true
+	_impact.reset()
+	if _impact.playing_finale():
+		await get_tree().create_timer(1.48, false).timeout
 	if won:
 		if engine.misses == 0:
 			Progress.add("flawless_boards")
@@ -1025,13 +1136,12 @@ func _end(won: bool) -> void:
 		t.queue_free()
 		_after_board(true)
 	else:
-		_ending = true
 		Audio.stop_music()
 		Audio.play_sfx("gameover")
 		Platform.buzz(120)
 		if _rival_id != "":
 			_rival_says("win")
-		var t := UI.title(tr("¡FALTAN PUNTOS!") if short else "TIME UP!", 48 if short else 80, Palette.RED, 8)
+		var t := UI.title(tr("¡FALTAN PUNTOS!") if short else tr("TIME UP!"), 48 if short else 80, Palette.RED, 8)
 		_center_banner(t)
 		t.scale = Vector2(3, 3)
 		t.create_tween().tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1286,6 +1396,11 @@ func _build_rival_board() -> void:
 		v.position = _slot(i)
 		rival_board.add_child(v)
 		rival_views.append(v)
+	if Session.settings.table_3d:
+		if is_instance_valid(_rival_3d):
+			_rival_3d.queue_free()
+		_rival_3d = Table3D.new()
+		_rival_3d.setup(rival_board, rival_views, true)
 
 
 # --- Tic tac -----------------------------------------------------------------------

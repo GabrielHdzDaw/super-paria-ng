@@ -33,7 +33,7 @@ func _ready() -> void:
 	var title := ""
 	match r.get("kind", "arcade"):
 		"arcade":
-			title = tr("PUNTUACION") if won else "TIME UP!"
+			title = tr("PUNTUACION") if won else tr("TIME UP!")
 		"run":
 			title = tr("RUN GANADA!") if won else (tr("FIN DEL INFINITO") if r.get("endless", false) else tr("RUN PERDIDA"))
 			if r.get("daily", "") != "":
@@ -119,6 +119,12 @@ func _count() -> void:
 		_row("PAREJAS", str(r["pairs"]))
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
 		_row("MEJOR COMBO", "x%d" % r["best_combo"], Palette.GOLD)
+		if _run and not _run.highlights.is_empty():
+			var top := _run.highlights.keys()
+			top.sort_custom(func(a, b): return _run.highlights[a] > _run.highlights[b])
+			for key in top.slice(0, 2):
+				var source: String = Catalog.JOKERS.get(key, {}).get("name", key)
+				_row(tr(source), "+%d" % _run.highlights[key], Palette.MINT)
 		_row("SEMILLA", str(r["seed"]), Palette.STONE)
 		if r.get("souls", 0) > 0:
 			_row("ALMAS", "+%d" % r["souls"], Palette.SKY)
