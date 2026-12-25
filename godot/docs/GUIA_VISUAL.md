@@ -127,8 +127,8 @@ un PNG por otro del mismo nombre y tamaño.
 
 ## Pantalla de título
 
-`scenes/title.tscn` va entre la intro de Chafatronics y el menú: planos cortos del logo
-(`SHOTS` en `title.gd`), caída con estallido y destello blanco (respeta «Destellos» y
+`scenes/title.tscn` va entre la intro de Chafatronics y el menú: tres pasadas de cámara
+al azar sobre el logo (`title.gd`), caída con estallido y destello blanco (respeta «Destellos» y
 «Vibración de pantalla» de Opciones) y «PULSA START». Capturas: `tests/title_tour.tscn`.
 
 ## Pendiente para el arte definitivo
