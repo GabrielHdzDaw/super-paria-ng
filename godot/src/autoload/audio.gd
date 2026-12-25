@@ -45,6 +45,7 @@ const SFX := {
 	"ui_toggle_off": "res://assets/audio/sfx/ui_toggle_off.wav",
 	"ui_tab": "res://assets/audio/sfx/ui_tab.wav",
 	"ui_deny": "res://assets/audio/sfx/ui_deny.wav",
+	"boom": "res://assets/audio/sfx/boom.wav",
 }
 
 ## Volumen de cada sonido de interfaz (el hover, muy bajito).

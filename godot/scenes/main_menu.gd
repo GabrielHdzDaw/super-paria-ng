@@ -1,5 +1,5 @@
 extends Control
-## Menú principal: logo temático al azar arriba, carrusel de modos en el
+## Menú principal: logo arriba (con una animación al azar), carrusel de modos en el
 ## centro (cada uno con su fondo de niebla), opciones con la tuerca abajo a la
 ## izquierda y salir abajo a la derecha. Las cartas de los lados se pueden
 ## arrastrar y emparejar (minijuego, logro JUGGLER).
@@ -55,7 +55,7 @@ func _ready() -> void:
 
 	# logo
 	var logo := Logos.make_random()
-	logo.position = Vector2(0, 4)
+	logo.position = Vector2(0, 2)
 	_ui.add_child(logo)
 
 	# carrusel

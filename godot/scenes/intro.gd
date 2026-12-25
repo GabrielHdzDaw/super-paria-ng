@@ -4,7 +4,7 @@ extends Control
 ## como un dibujo animado a pocos fotogramas. Un clic la salta.
 
 const ART := "res://assets/art/studio/"
-const NEXT := "res://scenes/main_menu.tscn"
+const NEXT := "res://scenes/title.tscn"
 ## Posición de cada letra (C H A F A T R O N I C S) dentro del logo.
 const LETTERS := [
 	Vector2(0, 4), Vector2(49, 4), Vector2(92, 8), Vector2(132, 3),

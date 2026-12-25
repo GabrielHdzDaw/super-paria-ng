@@ -426,6 +426,7 @@ EN = {
 "LA REINA DEL TUTE": "THE CARD QUEEN",
 "EL ELEGANTE": "THE DANDY",
 "LA DJ": "THE DJ",
+"PULSA START": "PRESS START",
 }
 
 if __name__ == "__main__":
