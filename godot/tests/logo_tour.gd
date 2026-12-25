@@ -14,7 +14,7 @@ func _ready() -> void:
 	var designs := LogoData.DESIGNS.keys()
 	for i in maxi(designs.size(), Logos.MOTIONS.size()):
 		var logo := Logos.make(designs[i % designs.size()], i)
-		logo.position = Vector2(0, 2)
+		logo.position = menu.LOGO_POS
 		add_child(logo)
 		for k in 2:
 			await get_tree().create_timer(1.6).timeout
