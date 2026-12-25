@@ -1449,8 +1449,45 @@ def main_studio():
     _wordmark("CHAFATRONICS", 16, "cream", "orange", "magenta").save(out / "wordmark.png")
 
 
+def icon_final(name):
+    """Iconos del Sabueso y del jefe final."""
+    im, d = _icon()
+    if name == "hound":
+        # perro de caza con una lupa
+        d.polygon([(7, 6), (3, 9), (3, 18), (7, 19)], fill=C["brown"], outline=C["ink"])
+        d.polygon([(19, 6), (23, 9), (23, 18), (19, 19)], fill=C["brown"], outline=C["ink"])
+        d.rectangle([7, 3, 19, 14], fill=C["amber"], outline=C["ink"])
+        d.rectangle([9, 12, 17, 21], fill=C["parchment"], outline=C["ink"])
+        d.rectangle([11, 12, 15, 14], fill=C["ink"])
+        d.point([(10, 8), (16, 8), (10, 9), (16, 9)], fill=C["ink"])
+        d.line([(12, 18), (14, 18)], fill=C["red"])
+        d.line([(24, 20), (28, 24)], fill=C["ink"], width=3)
+        d.ellipse([17, 13, 25, 21], fill=C["sky"], outline=C["gold"])
+        d.point([(19, 16), (20, 15)], fill=C["cream"])
+    elif name == "croupier":
+        # crupier con visera, pajarita y la esfera en la mano
+        d.rectangle([8, 5, 21, 16], fill=C["skin"], outline=C["ink"])
+        d.rectangle([6, 2, 23, 6], fill=C["maroon"], outline=C["ink"])
+        d.polygon([(4, 8), (7, 6), (22, 6), (25, 8)], fill=C["red"], outline=C["ink"])
+        d.point([(11, 11), (18, 11)], fill=C["gold"])
+        d.line([(12, 14), (17, 14)], fill=C["maroon"])
+        d.polygon([(4, 25), (8, 17), (21, 17), (25, 25)], fill=C["night"], outline=C["ink"])
+        d.polygon([(11, 17), (14, 19), (11, 21)], fill=C["gold"])
+        d.polygon([(18, 17), (15, 19), (18, 21)], fill=C["gold"])
+        d.ellipse([20, 14, 29, 23], fill=C["cyan"], outline=C["ink"])
+        d.line([(21, 18), (28, 18)], fill=C["blue"])
+        d.line([(24, 15), (24, 22)], fill=C["blue"])
+    return im
+
+
+def main_final():
+    for b in ("hound", "croupier"):
+        polish(icon_final(b)).save(OUT / "bosses" / f"{b}.png")
+
+
 if __name__ == "__main__":
     main()
+    main_final()
     main_v4()
     main_four_color()
     main_studio()

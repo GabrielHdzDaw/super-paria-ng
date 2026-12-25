@@ -1,0 +1,218 @@
+extends "res://tests/screenshot_tour.gd"
+## Capturas y comprobaciones del Sabueso, el jefe final y la esfera (ratón y,
+## con SP_MOBILE=1, dedo), entrando por el selector de peleas de la galería dev.
+## xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/boss_tour.tscn -- carpeta
+##   SHOTS_LOCALE=en, en inglés; SHOTS_STYLE=square, con cartas ilustradas;
+##   SHOTS_PART=hound|final|sphere, solo esa parte.
+
+var _fails := 0
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_fails += 1
+		print("FALLO: ", what)
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _send(e: InputEventMouse, at: Vector2) -> void:
+	e.position = get_viewport().get_final_transform() * at
+	e.global_position = e.position
+	Input.parse_input_event(e)
+
+
+func _move_to(at: Vector2) -> void:
+	_send(InputEventMouseMotion.new(), at)
+	await _wait(0.05)
+
+
+func _button(down: bool, at: Vector2) -> void:
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.pressed = down
+	_send(b, at)
+	await _wait(0.05)
+
+
+func _click(at: Vector2) -> void:
+	await _move_to(at)
+	await _button(true, at)
+	await _button(false, at)
+
+
+func _drag(from: Vector2, by: Vector2) -> void:
+	await _move_to(from)
+	await _button(true, from)
+	for k in 8:
+		await _move_to(from + by * (k + 1) / 8.0)
+	await _button(false, from + by)
+
+
+## Abre una pelea y espera a que se pueda jugar.
+func _fight(kind: String, id: String, ante: int, stage := 0) -> Control:
+	Session.start_fight(kind, id, ante, stage)
+	await get_tree().scene_changed
+	return get_tree().current_scene
+
+
+func _playing(g: Control) -> void:
+	while g.engine.status != GameEngine.Status.PLAYING or g.engine.locked:
+		await get_tree().process_frame
+
+
+func _pairs(g: Control, n: int) -> void:
+	for k in n:
+		if g.engine.first >= 0:
+			g.engine.flip(_pair_of(g.engine, g.engine.first))
+		else:
+			await _flip_one(g.engine)
+		await _wait(0.12)
+
+
+func _flip_one(e: GameEngine) -> void:
+	for i in e.hidden_indices():
+		var p := _pair_of(e, i)
+		if p >= 0:
+			e.flip(i)
+			e.flip(p)
+			return
+
+
+func _tour() -> void:
+	Progress.stats["tutorial_done"] = 1
+	# deja de ser la escena actual para seguir vivo al cambiar de escena
+	get_tree().current_scene = null
+	if OS.has_environment("SHOTS_LOCALE"):
+		Session.settings["locale"] = OS.get_environment("SHOTS_LOCALE")
+		TranslationServer.set_locale(Session.settings["locale"])
+	Session.settings["card_style"] = OS.get_environment("SHOTS_STYLE") if OS.has_environment("SHOTS_STYLE") else "classic"
+	Session.use_chosen_style()
+	var part := OS.get_environment("SHOTS_PART")
+	var kept := RoguelikeRun.new(5)
+	Session.run = kept
+	var wins: int = Progress.stats["max_combo"]
+	if part in ["", "hound"]:
+		await _hound(kept)
+	if part in ["", "final"]:
+		await _final()
+	if part in ["", "sphere"]:
+		await _sphere()
+	_check(Progress.stats["max_combo"] == wins, "las peleas de prueba no cuentan para el progreso")
+	print("boss_tour: ", "OK" if _fails == 0 else "%d FALLOS" % _fails)
+	get_tree().quit(mini(_fails, 1))
+
+
+func _pair_of(e: GameEngine, i: int) -> int:
+	for j in e.hidden_indices():
+		if j != i and e.is_pair(e.cards[i], e.cards[j]):
+			return j
+	return -1
+
+
+func _hound(kept: RoguelikeRun) -> void:
+	Scenes.go("res://scenes/dev/art_gallery.tscn")
+	await get_tree().scene_changed
+	await _wait(1.0)
+	get_tree().current_scene._go(4)
+	await _shot("b_01_peleas", 0.4)
+	var g := await _fight("boss", "hound", 1)
+	await _playing(g)
+	await _shot("b_02_sabueso", 0.6)
+	var shown: int = g.engine.first
+	for i in g.engine.hidden_indices():
+		if not g.engine.is_pair(g.engine.cards[i], g.engine.cards[shown]):
+			g.engine.flip(i)
+			break
+	await _shot("b_03_sabueso_fallo", 0.3)
+	await _wait(0.8)
+	_check(g.views[shown].face_up and g.engine.first == shown, "la carta sigue levantada tras el fallo")
+	await _pairs(g, 2)
+	await _shot("b_04_sabueso_sigue", 0.8)
+	Session.end_fight()
+	await get_tree().scene_changed
+	_check(Session.run == kept and not Session.practice, "vuelve la run que había")
+	await _wait(1.0)
+
+
+func _final() -> void:
+	var g := await _fight("boss", Catalog.FINAL_BOSS, 5)
+	await _wait(3.2)
+	await _shot("b_05_final_reglas", 0.1)
+	for st in Catalog.FINAL_STAGES.size() - 1:
+		await _playing(g)
+		g.engine.time_left = 90.0
+		await _shot("b_06_final_mesa%d" % (st + 1), 0.4)
+		await _pairs(g, 8)
+		await _shot("b_07_final_aviso%d" % (st + 2), 2.4)
+	await _playing(g)
+	_check(g._sphere != null, "la última mesa es la esfera")
+	Session.end_fight()
+	await get_tree().scene_changed
+	await _wait(1.0)
+
+
+func _sphere() -> void:
+	var g := await _fight("boss", Catalog.FINAL_BOSS, 5, Catalog.FINAL_STAGES.size() - 1)
+	while g._sphere == null or not g._sphere._touring:
+		await get_tree().process_frame
+	await _shot("b_10_esfera_vuelta", 2.0)
+	await _playing(g)
+	var sp = g._sphere
+	var e: GameEngine = g.engine
+	await _shot("b_11_esfera", 1.0)
+	# arrastrar gira
+	var yaw: float = sp._yaw
+	await _drag(Vector2(320, 180), Vector2(120, 30))
+	_check(sp._yaw - yaw > 0.4, "arrastrar gira la esfera")
+	_check(e.attempts == 0 and e.first == -1, "arrastrar no levanta cartas")
+	await _wait(1.0)
+	await _shot("b_12_esfera_girada", 0.1)
+	# tocar una mesita la acerca, sin levantar nada
+	var off: Vector2 = sp.get_global_transform().origin
+	var t := -1
+	for k in sp.tables:
+		var at: Vector2 = sp._project(sp._stands[k].position)
+		if at != Vector2.INF and Rect2(200, 60, 240, 240).has_point(at + off):
+			t = k
+			await _click(at + off)
+			break
+	_check(t >= 0 and sp.focused == t, "tocar una mesita la elige")
+	_check(e.first == -1, "el primer toque no levanta cartas")
+	await _wait(1.0)
+	await _shot("b_13_mesita", 0.1)
+	# y entonces se tocan sus cartas: cada una levanta la suya
+	var a := t * 9 + 5
+	await _click(sp.card_center(a) + off)
+	_check(e.first == a, "tocar una carta la levanta")
+	await _shot("b_14_carta", 0.4)
+	# la pareja puede estar en otra mesita
+	var b := -1
+	for i in e.hidden_indices():
+		if i / 9 != t and e.is_pair(e.cards[a], e.cards[i]):
+			b = i
+	if b < 0:
+		b = _pair_of(e, a)
+	while sp.focused != b / 9:
+		sp.step(1)
+		await _wait(0.7)
+	await _wait(0.6)
+	await _shot("b_15_otra_mesita", 0.1)
+	await _click(sp.card_center(b) + off)
+	_check(e.matched[a] and e.matched[b], "pareja entre dos mesitas")
+	await _shot("b_16_pareja", 0.35)
+	await _wait(0.8)
+	# mando: las cartas y las mesitas se pueden señalar
+	var spots := Gamepad.targets_in(sp, get_viewport().get_visible_rect())
+	_check(spots.size() >= 11, "el mando llega a las cartas (%d)" % spots.size())
+	await _pairs(g, 20)
+	sp.unfocus()
+	await _shot("b_17_esfera_casi", 1.4)
+	await _pairs(g, 6)
+	_check(e.status == GameEngine.Status.WON, "esfera limpia")
+	await _shot("b_18_ganada", 0.8)
+	await get_tree().scene_changed
+	_check(get_tree().current_scene.scene_file_path.ends_with("art_gallery.tscn"), "al ganar vuelve a la galería")
+	await _wait(1.0)

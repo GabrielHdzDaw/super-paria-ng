@@ -115,6 +115,10 @@ var map_col := 0
 var map_path: Array = []   # [[fila, columna], ...] visitados en este ante
 var node_kind := "board"   # mesa que toca: board | elite | boss
 var elite_extra := ""      # efecto de jefe que lleva la mesa difícil
+## Solo peleas de prueba de la galería dev: rival obligado y mesa del jefe
+## final por la que se empieza.
+var test_rival := ""
+var test_stage := 0
 var reveal := {}           # carta sorpresa recién conseguida (para la UI)
 var mystery_result := ""   # en qué se convirtió la ? (para la UI)
 var offer_editions := {}   # comodín ofrecido -> edición (legendarios de la ?)
@@ -151,9 +155,11 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 	rng = SeededRng.new(seed_value)
 	deck = CardData.suits_deck(["H", "S"])
 	var all_bosses: Array = Catalog.BOSSES.keys()
+	all_bosses.erase(Catalog.FINAL_BOSS)
 	all_bosses.sort()
 	for b in rng.shuffled(all_bosses).slice(0, ANTES):
 		bosses.append(b)
+	bosses[ANTES - 1] = Catalog.FINAL_BOSS
 	for b in bosses:
 		boss_extras.append(_roll_extra(b) if asc(5) else "")
 	chips += 2 * lvl("start_chips")
@@ -180,6 +186,23 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 	_gen_map()
 
 
+## Run suelta con una sola mesa lista para jugar (galería dev): el rival o el
+## jefe que se pida, con el tablero y la dificultad de ese barrio.
+static func for_fight(kind: String, id: String, p_ante: int, stage := 0, p_style := "classic") -> RoguelikeRun:
+	var r := RoguelikeRun.new(-1, null, "classic", 0, {}, p_style)
+	r.ante = clampi(p_ante, 1, ANTES)
+	r.phase = Phase.HALL
+	r.carried_time = 90.0
+	r.chips = 10
+	if kind == "boss":
+		r.node_kind = "boss"
+		r.bosses[r.ante - 1] = id
+		r.test_stage = stage
+	else:
+		r.test_rival = id
+	return r
+
+
 # --- Consultas -------------------------------------------------------------
 
 func is_boss_next() -> bool:
@@ -190,7 +213,7 @@ func is_boss_next() -> bool:
 ## las difíciles, una más; los jefes, una por fase.
 func board_waves() -> int:
 	if is_boss_next():
-		return 1 + Catalog.BOSS_PHASES.get(current_boss(), []).size()
+		return 1 + Catalog.BOSS_PHASES.get(current_boss(), []).size() - (test_stage if is_final_next() else 0)
 	var n := 1 + (ante - 1) / 2
 	if is_elite_next():
 		n += 1
@@ -204,9 +227,13 @@ func board_waves() -> int:
 func board_target() -> int:
 	var dims := board_dims()
 	var pairs := (dims.x * dims.y) / 2 * board_waves()
+	if is_final_next():
+		pairs = (dims.x * dims.y) / 2 * (board_waves() - 1) + Catalog.sphere_pairs()
 	var t := float(pairs * (TARGET_PER_PAIR + TARGET_PER_PAIR_ANTE * (ante - 1)))
-	if is_boss_next():
-		t *= 1.1
+	if is_final_next():
+		t *= 0.6  # reglas nuevas en cada mesa: cuesta mantener los combos
+	elif is_boss_next():
+		t *= 0.9 if current_boss() == "hound" else 1.1  # no eliges qué pareja buscar
 	elif is_elite_next():
 		t *= 1.05
 	elif current_rival() != "":
@@ -217,6 +244,8 @@ func board_target() -> int:
 ## Rival de la mesa que toca: solo en las mesas normales del mapa (no en la
 ## primera de la run) de los barrios que tienen rivales. Fijo para cada sitio.
 func current_rival() -> String:
+	if test_rival != "" and node_kind == "board":
+		return test_rival
 	if node_kind != "board" or map_row < 0 or phase == Phase.MAP:
 		return ""
 	return rival_at(map_row, map_col)
@@ -239,6 +268,8 @@ func meets_target(e: GameEngine) -> bool:
 
 ## Columnas × filas del tablero: crece en las torres altas.
 func board_dims() -> Vector2i:
+	if is_final_next():
+		return Vector2i(4, 4)  # muchas mesas seguidas: pequeñas y rápidas
 	match mini(ante, 5):
 		3:
 			return Vector2i(5, 4)
@@ -247,6 +278,10 @@ func board_dims() -> Vector2i:
 		5:
 			return Vector2i(6, 5)
 	return Vector2i(4, 4)
+
+
+func is_final_next() -> bool:
+	return is_boss_next() and current_boss() == Catalog.FINAL_BOSS
 
 
 func is_elite_next() -> bool:
@@ -494,6 +529,11 @@ func start_board() -> GameEngine:
 		if extra != "":
 			mods.append(Catalog.boss_modifier(extra))
 		options.merge(Catalog.boss_rules(boss), true)
+		if is_final_next():
+			options["stage_rules"] = Catalog.final_rules(test_stage)
+			options["stage_mods"] = Catalog.final_mods(test_stage, extra)
+			options.merge(options["stage_rules"], true)
+			options["base_time_per_pair"] = time_per_pair()
 	elif current_rival() != "":
 		mods.append(Rival.new(current_rival()))
 	elif is_elite_next() and elite_extra != "":
@@ -507,8 +547,9 @@ func start_board() -> GameEngine:
 	options["modifiers"] = mods
 	options["waves"] = board_waves()
 	var dims := board_dims()
-	options["cols"] = dims.x
-	options["rows"] = dims.y
+	if not options.has("cols"):
+		options["cols"] = dims.x
+		options["rows"] = dims.y
 	if is_boss_next():
 		var pm: Array = []
 		var pr: Array = []
@@ -518,6 +559,12 @@ func start_board() -> GameEngine:
 				list.append(Catalog.boss_modifier(ph["mod"]))
 			pm.append(list)
 			pr.append(ph.get("rules", {}))
+		if is_final_next():
+			pm = []
+			pr = []
+			for i in range(test_stage + 1, Catalog.FINAL_STAGES.size()):
+				pm.append(Catalog.final_mods(i, current_boss_extra()))
+				pr.append(Catalog.final_rules(i))
 		options["phase_mods"] = pm
 		options["phase_rules"] = pr
 	bought_time = 0.0
@@ -894,8 +941,11 @@ func go_endless() -> bool:
 func _ensure_boss() -> void:
 	while bosses.size() < ante:
 		var keys: Array = Catalog.BOSSES.keys()
+		keys.erase(Catalog.FINAL_BOSS)
 		keys.sort()
 		var b: String = rng.pick(keys)
+		if (bosses.size() + 1) % ANTES == 0:
+			b = Catalog.FINAL_BOSS
 		bosses.append(b)
 		boss_extras.append(_roll_extra(b) if asc(5) or bosses.size() > ANTES else "")
 

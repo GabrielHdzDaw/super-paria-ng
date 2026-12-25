@@ -120,6 +120,8 @@ const BOSSES := {
 	"drought": {"name": "Drought", "desc": "Las parejas no dan tiempo"},
 	"poltergeist": {"name": "Poltergeist", "desc": "Tras cada pareja intercambia dos cartas tapadas"},
 	"taxman": {"name": "The Taxman", "desc": "Los fallos cuestan el doble de tiempo"},
+	"hound": {"name": "El Sabueso", "desc": "Te enseña una carta y tienes que encontrar su pareja"},
+	"croupier": {"name": "El Gran Crupier", "desc": "Una mesa tras otra con las reglas de todos los jefes. Al final, una esfera de mesas"},
 }
 
 ## Mejoras permanentes que se compran con almas entre runs.
@@ -150,7 +152,67 @@ const BOSS_PHASES := {
 	"thief": [{"mod": "mirror"}, {"rules": {"pair_mode": "two_faced"}}],
 	"two_faced": [{"rules": {"hide_suits": true}}],
 	"drought": [{"mod": "taxman"}, {"mod": "broken_clock"}],
+	"hound": [{}],
+	"croupier": [{}, {}, {}, {}, {}, {}],
 }
+
+## Jefe final: siempre el del último barrio (y uno de cada cinco en infinito).
+const FINAL_BOSS := "croupier"
+## Sus mesas: cada una junta las reglas de varios jefes, que se van al limpiarla.
+## Entre todas salen todos los jefes. La última, sin reglas, es la esfera.
+const FINAL_STAGES := [
+	["illusionist", "gambler"],
+	["hound", "drought"],
+	["thief", "two_faced", "looking_glass"],
+	["watchmaker", "shuffler", "collector"],
+	["fog", "broken_clock", "poltergeist"],
+	["director", "mirror", "taxman", "devourer"],
+	[],
+]
+## Segundos que da llegar a cada mesa siguiente del jefe final y a la esfera.
+const FINAL_STAGE_TIME := 15.0
+const SPHERE_TIME := 60.0
+## La esfera: mesas de 3x3 alrededor del jugador. Tienen que ser pares, porque
+## cada una lleva 9 cartas y el total debe repartirse en parejas (6 x 9 = 54).
+const SPHERE_TABLES := 6
+const SPHERE_SIDE := 3
+const SPHERE_RULE := ["La esfera", "Gira la esfera y elige una mesa. Las parejas están repartidas entre todas"]
+
+
+static func sphere_pairs() -> int:
+	return SPHERE_TABLES * SPHERE_SIDE * SPHERE_SIDE / 2
+
+
+## Reglas de reparto y presentación de una mesa del jefe final.
+static func final_rules(stage: int) -> Dictionary:
+	var ids: Array = FINAL_STAGES[stage]
+	var out := {"solo": true, "called": false, "hide_suits": false, "pair_mode": "same", "stage": stage}
+	if ids.is_empty():
+		out.merge({"cols": SPHERE_SIDE * SPHERE_SIDE, "rows": SPHERE_TABLES, "panel": SPHERE_SIDE,
+			"pairs": sphere_pairs(), "copies": 2, "time_bonus": SPHERE_TIME, "miss_show": 0.8}, true)
+	elif stage > 0:
+		out["time_bonus"] = FINAL_STAGE_TIME
+	for b in ids:
+		out.merge(boss_rules(b), true)
+	return out
+
+
+## Efectos de una mesa del jefe final. `skip`: el que ya lleva puesto por la
+## Ascensión, para que no cuente dos veces.
+static func final_mods(stage: int, skip := "") -> Array:
+	var out: Array = []
+	for b in FINAL_STAGES[stage]:
+		var m := boss_modifier(b) if b != skip else null
+		if m:
+			out.append(m)
+	return out
+
+
+## Lo que hay que saber de una mesa del jefe final: [[nombre, texto], ...].
+static func final_lines(stage: int) -> Array:
+	if FINAL_STAGES[stage].is_empty():
+		return [SPHERE_RULE]
+	return FINAL_STAGES[stage].map(func(b): return [BOSSES[b]["name"], BOSSES[b]["desc"]])
 
 ## Eventos entre mesas: siempre dos opciones. Se resuelven en RoguelikeRun.
 const EVENTS := {
@@ -414,6 +476,8 @@ static func boss_rules(id: String) -> Dictionary:
 			return {"hide_suits": true}
 		"drought":
 			return {"time_per_pair": 0.0}
+		"hound":
+			return {"called": true}
 	return {}
 
 
@@ -549,7 +613,7 @@ class SpecialCards extends GameModifier:
 			"lantern":
 				var show: Array[int] = []
 				for i in e.hidden_indices():
-					if i / e.cols == a / e.cols or i % e.cols == a % e.cols:
+					if e.in_line(i, a):
 						show.append(i)
 				e.peek(show, "Linterna")
 			"chest":

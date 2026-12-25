@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Eventos: start, flip, match, miss, miss_hidden, combo_banked, combo_protected,
 ## tick, time_changed, swap, peek, rearrange, chips, bonus, freeze, combo_boost,
-## won, lost.
+## called, won, lost.
 
 signal event(type: String, data: Dictionary)
 
@@ -131,11 +131,24 @@ var cols := COLS
 var rows := 4
 var phase_mods: Array = []
 var phase_rules: Array = []
+## Regla del Sabueso: la mesa levanta una carta y el jugador busca su pareja de
+## un solo toque. La carta sigue levantada hasta que la encuentra.
+var called := false
+## Lado de cada mesita cuando el tablero son varias (la esfera del jefe final):
+## cada fila del tablero es una mesita de panel x panel. 0 = una sola mesa.
+var panel := 0
+## Cuántas veces sale cada pareja distinta (2 = cuatro cartas iguales).
+var copies := 1
+## Reglas de la mesa actual (las de su fase) para que el host las presente.
+var stage_rules := {}
+## Efectos que solo duran la mesa actual (fases con "solo").
+var _stage_mods: Array = []
 var board_pairs := 0
 ## Parejas que hay en la mesa actual (sin contar la carta suelta).
 var built_pairs := 8
 var _deck: Array = []
 var _n_pairs := 8
+var _base_per_pair := 0.0
 var _mode := "same"
 ## Entradas del host en orden ("s" start, "f" flip, "t" tick, "h" hide_miss,
 ## "w" seguir con la mesa siguiente):
@@ -152,6 +165,7 @@ func _init(options: Dictionary = {}) -> void:
 	timed = options.get("timed", true)
 	time_left = float(options.get("time", 90.0))
 	time_per_pair = float(options.get("time_per_pair", 0.0))
+	_base_per_pair = float(options.get("base_time_per_pair", time_per_pair))
 	miss_cost = float(options.get("miss_cost", 0.0))
 	hide_suits = options.get("hide_suits", false)
 	for m in options.get("modifiers", []):
@@ -164,6 +178,13 @@ func _init(options: Dictionary = {}) -> void:
 	waves = maxi(1, int(options.get("waves", 1)))
 	phase_mods = options.get("phase_mods", [])
 	phase_rules = options.get("phase_rules", [])
+	stage_rules = options.get("stage_rules", {})
+	called = options.get("called", false)
+	panel = int(options.get("panel", 0))
+	copies = maxi(1, int(options.get("copies", 1)))
+	for m in options.get("stage_mods", []):
+		modifiers.append(m)
+		_stage_mods.append(m)
 	_build_board(_deck, _n_pairs, _mode)
 
 
@@ -188,7 +209,10 @@ func _build_board(deck: Array, n_pairs: int, mode: String) -> void:
 	if cards.is_empty():
 		pair_mode = "same"
 		var pool := rng.shuffled(deck)
-		var picked: Array = pool.slice(0, n_pairs)
+		var distinct := ceili(float(n_pairs) / copies)
+		var picked: Array = pool.slice(0, distinct)
+		if copies > 1:
+			pool = picked.duplicate()
 		while picked.size() < n_pairs:  # mazo corto: se repiten cartas
 			picked.append(pool[picked.size() % pool.size()])
 		for c in picked:
@@ -239,6 +263,7 @@ func start() -> void:
 	_emit("start", {})
 	for m in modifiers:
 		m.on_start(self)
+	_call_card()
 
 
 func can_flip(i: int) -> bool:
@@ -316,6 +341,23 @@ func _on_match(a: int, b: int) -> void:
 		status = Status.WON
 		locked = true
 		_emit("won", {})
+	_call_card()
+
+
+## Regla del Sabueso: levanta una carta al azar que tenga pareja tapada.
+func _call_card() -> void:
+	if not called or status != Status.PLAYING or locked or first != -1:
+		return
+	var hidden := hidden_indices()
+	for i: int in rng.shuffled(hidden):
+		for j in hidden:
+			if j != i and is_pair(cards[i], cards[j]):
+				first = i
+				face_up[i] = true
+				seen[i] = true
+				_emit("flip", {"index": i})
+				_emit("called", {"index": i, "card": cards[i]})
+				return
 
 
 ## Mesa limpia pero quedan más: se reparte la siguiente (el combo sigue vivo).
@@ -329,8 +371,17 @@ func _next_wave() -> void:
 	board_misses = 0
 	var i := wave - 2
 	var mode := _mode
-	if i < phase_rules.size():
-		var rules: Dictionary = phase_rules[i]
+	var rules: Dictionary = phase_rules[i] if i < phase_rules.size() else {}
+	stage_rules = rules
+	if rules.get("solo", false):
+		_drop_stage()
+	if not rules.is_empty():
+		called = rules.get("called", called)
+		cols = int(rules.get("cols", cols))
+		rows = int(rules.get("rows", rows))
+		panel = int(rules.get("panel", panel))
+		copies = int(rules.get("copies", copies))
+		_n_pairs = int(rules.get("pairs", _n_pairs))
 		mode = rules.get("pair_mode", mode)
 		hide_suits = rules.get("hide_suits", hide_suits)
 		if rules.has("time_per_pair"):
@@ -341,11 +392,29 @@ func _next_wave() -> void:
 		for m in phase_mods[i]:
 			modifiers.append(m)
 			fresh.append(m)
+			if rules.get("solo", false):
+				_stage_mods.append(m)
 	if modifiers.any(func(m): return m.id == "collector"):
 		block_next()
 	_emit("wave", {"wave": wave, "waves": waves})
 	for m in fresh:
 		m.on_start(self)
+	if rules.has("time_bonus"):
+		add_time(float(rules["time_bonus"]), "phase")
+
+
+## Fase con reglas propias: se van los efectos de la mesa anterior.
+func _drop_stage() -> void:
+	if _blocked:
+		modifiers.append(_blocked)
+		_blocked = null
+		blocked_id = ""
+		_emit("blocked", {"id": ""})
+	for m in _stage_mods:
+		modifiers.erase(m)
+	_stage_mods.clear()
+	time_per_pair = _base_per_pair
+	time_scale = 1.5 if modifiers.any(func(m): return m.id == "broken_clock") else 1.0
 
 
 func resume_wave() -> void:
@@ -356,6 +425,7 @@ func resume_wave() -> void:
 			order.append(cards.size() - i - 1)
 		rearrange(order)
 	locked = false
+	_call_card()
 
 
 func _on_miss() -> void:
@@ -396,15 +466,16 @@ func hide_miss() -> void:
 	if first == -1 or second == -1:
 		return
 	inputs.append("h")
-	face_up[first] = false
-	face_up[second] = false
 	var a := first
 	var b := second
-	first = -1
+	# la carta que enseña el Sabueso se queda levantada
+	face_up[a] = called
+	face_up[b] = false
+	first = a if called else -1
 	second = -1
 	if status == Status.PLAYING:
 		locked = false
-	_emit("miss_hidden", {"a": a, "b": b})
+	_emit("miss_hidden", {"a": a, "b": b, "keep": called})
 	for m in modifiers:
 		if status != Status.PLAYING:
 			break
@@ -543,6 +614,14 @@ func hidden_indices() -> Array[int]:
 
 func neighbors(i: int) -> Array[int]:
 	var out: Array[int] = []
+	if panel > 0:
+		var base := i - i % cols
+		var at := Vector2i((i - base) % panel, (i - base) / panel)
+		for j in range(base, mini(base + cols, cards.size())):
+			var o := Vector2i((j - base) % panel, (j - base) / panel)
+			if absi(o.x - at.x) + absi(o.y - at.y) == 1:
+				out.append(j)
+		return out
 	var r := i / cols
 	var c := i % cols
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -551,6 +630,15 @@ func neighbors(i: int) -> Array[int]:
 		if nr >= 0 and nc >= 0 and nc < cols and nr * cols + nc < cards.size():
 			out.append(nr * cols + nc)
 	return out
+
+
+## ¿Están en la misma fila o columna? (en la esfera, de la misma mesita).
+func in_line(i: int, j: int) -> bool:
+	if panel > 0:
+		var a := i % cols
+		var b := j % cols
+		return i / cols == j / cols and (a / panel == b / panel or a % panel == b % panel)
+	return i / cols == j / cols or i % cols == j % cols
 
 
 ## Empareja sola una pareja tapada al azar (carta Rayo). No lo hace si es la
@@ -663,6 +751,10 @@ func rearrange(perm: Array[int]) -> void:
 	face_up = nf
 	matched = nm
 	seen = ns
+	if first != -1:
+		first = perm.find(first)
+	if second != -1:
+		second = perm.find(second)
 	_emit("rearrange", {"perm": perm})
 
 

@@ -28,6 +28,15 @@ var bg: BattleBackground
 const Table3D := preload("res://src/cards/table_3d.gd")
 var _table_3d: Table3D
 var _rival_3d: Table3D
+## Última fase del jefe final: el tablero son varias mesitas en una esfera.
+const SphereTable := preload("res://src/cards/sphere_table.gd")
+const SPHERE_TOUR := 7.0
+var _sphere: SphereTable
+var _table_layer: Control
+## Vista previa de la run; cada mesa del jefe final puede traer la suya.
+var _run_preview := 1.0
+var _run_miss_show := MISS_SHOW
+var lbl_stage: Label
 var board: Control
 var fx_layer: Control
 
@@ -107,6 +116,8 @@ func _ready() -> void:
 			Audio.play_music("boss" if run.is_boss_next() else "run")
 			preview_time = run.preview_time()
 			miss_show = run.miss_show_time()
+			_run_preview = preview_time
+			_run_miss_show = miss_show
 	_new_board()
 
 
@@ -138,6 +149,7 @@ func _build_ui() -> void:
 	var table := Control.new()
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_impact.mount(self, table, 0.79)
+	_table_layer = table
 	table.add_child(frame)
 
 	board = Control.new()
@@ -282,6 +294,15 @@ func _build_ui() -> void:
 		add_child(_items)
 	score_box.visible = Session.mode != Session.Mode.VERSUS
 
+	# jefe final: las reglas de la mesa que toca, siempre a la vista
+	lbl_stage = UI.text("", Palette.PINK)
+	lbl_stage.position = Vector2(20, 42)
+	lbl_stage.mouse_filter = Control.MOUSE_FILTER_PASS
+	lbl_stage.visible = false
+	InfoPopup.attach(lbl_stage, func():
+		return _stage_lines().map(func(l): return [tr(l[0]).to_upper() + ": " + tr(l[1]), Palette.CREAM]))
+	add_child(lbl_stage)
+
 	if Session.mode == Session.Mode.ZEN:
 		var fin := UI.button("TERMINAR", _finish_zen)
 		fin.position = Vector2(540, 326)
@@ -315,7 +336,7 @@ func _build_ui() -> void:
 	add_child(flash)
 	if Session.mode == Session.Mode.RUN:
 		UI.display_3d(self, [chip_icon] + jokers_grid.get_children())
-	for panel in [hud, left, right, score_box, hint]:
+	for panel in [hud, left, right, score_box, hint, lbl_stage]:
 		panel.z_index = Z_HUD
 
 
@@ -326,7 +347,20 @@ func _slot(i: int) -> Vector2:
 
 ## Centro de la carta i en pantalla (el tablero puede estar encogido).
 func _card_center(i: int) -> Vector2:
+	if _sphere:
+		var at := _sphere.card_center(i)
+		if at == Vector2.INF:
+			return SCREEN_CENTER
+		return fx_layer.get_global_transform().affine_inverse() * (_sphere.get_global_transform() * at)
 	return fx_layer.get_global_transform().affine_inverse() * (board.get_global_transform() * (_slot(i) + CARD / 2))
+
+
+const SCREEN_CENTER := Vector2(320, 180)
+
+
+## Lo que se agita y se apaga: el tablero o la esfera.
+func _surface() -> Control:
+	return _sphere if _sphere else board
 
 
 ## Ajusta el tablero (y su marco) al número de columnas y filas de la mesa.
@@ -372,6 +406,7 @@ func _new_board() -> void:
 	if Session.mode != Session.Mode.RUN:
 		preview_time = GameEngine.base_preview(engine.cards.size())
 	engine.event.connect(_on_event)
+	_apply_stage()
 	_refresh_items()
 	_layout_board()
 	if Session.mode == Session.Mode.VERSUS:
@@ -394,11 +429,80 @@ func _spawn_views() -> void:
 		v.pressed.connect(_on_card_pressed.bind(i))
 		board.add_child(v)
 		views.append(v)
-	if Session.settings.table_3d:
+	if engine.panel > 0:
+		_spawn_sphere()
+	elif Session.settings.table_3d:
 		if is_instance_valid(_table_3d):
 			_table_3d.queue_free()
 		_table_3d = Table3D.new()
 		_table_3d.setup(board, views)
+
+
+## La esfera ocupa toda la pantalla, por detrás del HUD. Las cartas de siempre
+## siguen existiendo, ocultas: guardan el estado que la esfera dibuja.
+func _spawn_sphere() -> void:
+	if is_instance_valid(_table_3d):
+		_table_3d.queue_free()
+	_table_3d = null
+	board.visible = false
+	_frame.visible = false
+	for i in views.size():
+		views[i].spatial = true
+		views[i].position = _slot(i)
+	_sphere = SphereTable.new()
+	_table_layer.add_child(_sphere)
+	_sphere.setup(views, engine.panel)
+	_sphere.card_pressed.connect(_on_card_pressed)
+
+
+func _is_final() -> bool:
+	return Session.mode == Session.Mode.RUN and Session.run.is_final_next()
+
+
+## Reglas de la mesa del jefe final que se está jugando: [[nombre, texto], ...].
+func _stage_lines() -> Array:
+	return Catalog.final_lines(engine.stage_rules["stage"]) if engine and engine.stage_rules.has("stage") else []
+
+
+## Vista previa, duración de los fallos y aviso de reglas de la mesa actual.
+func _apply_stage() -> void:
+	if not _is_final():
+		return
+	preview_time = minf(_run_preview, engine.stage_rules.get("preview", _run_preview))
+	miss_show = engine.stage_rules.get("miss_show", _run_miss_show)
+	lbl_stage.visible = true
+	lbl_stage.text = " + ".join(_stage_lines().map(func(l): return tr(l[0]).to_upper()))
+
+
+## Antes de cada mesa del jefe final se enseñan las reglas que trae.
+func _stage_intro() -> void:
+	var strip := PanelContainer.new()
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(400, 0)
+	box.add_theme_constant_override("separation", 2)
+	strip.add_child(box)
+	fx_layer.add_child(strip)
+	var stage: int = engine.stage_rules["stage"]
+	var head := UI.title(tr("MESA %d DE %d") % [stage + 1, Catalog.FINAL_STAGES.size()], 40, Palette.RED, 6)
+	box.add_child(head)
+	for l in _stage_lines():
+		box.add_child(UI.title(tr(l[0]).to_upper(), 20, Palette.GOLD))
+		var d := UI.text(tr(l[1]), Palette.CREAM)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD
+		box.add_child(d)
+	for l: Label in box.get_children():
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	strip.modulate.a = 0.0
+	await get_tree().process_frame
+	strip.position = (SCREEN_CENTER - strip.size / 2).round()
+	strip.modulate.a = 1.0
+	UI.pop_in(strip)
+	Audio.play_sfx("woosh", -4.0, 0.8)
+	_flash(Palette.RED, 0.35)
+	await get_tree().create_timer(1.6 + 0.7 * _stage_lines().size(), false).timeout
+	var tw := strip.create_tween()
+	tw.tween_property(strip, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(strip.queue_free)
 
 
 ## Mesa limpia en un combate de varias: se va la vieja y se reparte la nueva.
@@ -417,19 +521,31 @@ func _on_wave(d: Dictionary) -> void:
 		tw.tween_callback(v.queue_free)
 	Audio.play_sfx("woosh", -4.0, 1.1)
 	var boss := Session.mode == Session.Mode.RUN and Session.run.is_boss_next()
-	var t := UI.title(("%d/%d" % [d["wave"], d["waves"]]), 64, Palette.RED if boss else Palette.GOLD, 6)
-	_center_banner(t)
-	t.scale = Vector2(2.4, 2.4)
-	var bt := t.create_tween()
-	bt.tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	bt.tween_interval(0.5)
-	bt.tween_property(t, "modulate:a", 0.0, 0.25)
-	bt.tween_callback(t.queue_free)
-	if boss:
-		UI.shake(self, 6.0, 0.3)
-		_flash(Palette.RED, 0.35)
-	await get_tree().create_timer(0.8, false).timeout
+	if _is_final():
+		_apply_stage()
+		await get_tree().create_timer(0.3, false).timeout
+		await _stage_intro()
+	else:
+		var t := UI.title(("%d/%d" % [d["wave"], d["waves"]]), 64, Palette.RED if boss else Palette.GOLD, 6)
+		_center_banner(t)
+		t.scale = Vector2(2.4, 2.4)
+		var bt := t.create_tween()
+		bt.tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		bt.tween_interval(0.5)
+		bt.tween_property(t, "modulate:a", 0.0, 0.25)
+		bt.tween_callback(t.queue_free)
+		if boss:
+			UI.shake(self, 6.0, 0.3)
+			_flash(Palette.RED, 0.35)
+		await get_tree().create_timer(0.8, false).timeout
 	_spawn_views()
+	if _sphere:
+		await _open_sphere()
+		engine.resume_wave()
+		clock.running = engine.timed
+		tick_timer.start()
+		_refresh_hud()
+		return
 	for i in views.size():
 		var v := views[i]
 		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -442,6 +558,24 @@ func _on_wave(d: Dictionary) -> void:
 	clock.running = engine.timed
 	tick_timer.start()
 	_refresh_hud()
+
+
+## Llegan las mesitas, la cámara da una vuelta con las cartas a la vista y
+## empieza la fase.
+func _open_sphere() -> void:
+	await _sphere.arrive()
+	var blind := _run_preview <= 0.5
+	if not blind:
+		Audio.play_sfx("flip")
+		for v in views:
+			v.flip(true)
+	await _sphere.tour(SPHERE_TOUR * 0.5 if blind else SPHERE_TOUR + maxf(0.0, _run_preview - 1.0))
+	if not blind:
+		Audio.play_sfx("flip")
+		for v in views:
+			v.flip(false)
+	_sphere.start()
+	UI.float_text(fx_layer, tr("ARRASTRA PARA GIRAR"), SCREEN_CENTER, Palette.GOLD)
 
 
 func _preview_wave() -> void:
@@ -464,6 +598,15 @@ func _deal() -> void:
 	if _rival_id != "":
 		await _rival_intro()
 	await _tutorial_intro()
+	if _is_final():
+		await _stage_intro()
+	if _sphere:
+		await _open_sphere()
+		engine.start()
+		clock.running = engine.timed
+		tick_timer.start()
+		_refresh_hud()
+		return
 	for i in views.size():
 		var v := views[i]
 		var tw := v.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -601,6 +744,10 @@ func _fly_chip() -> void:
 	tw.tween_callback(coin.queue_free)
 
 func _on_event(type: String, d: Dictionary) -> void:
+	if _sphere and type == "flip" and engine.first < 0:
+		_sphere.show_held(engine.cards[d["index"]])
+	elif _sphere and type in ["match", "miss_hidden"]:
+		_sphere.show_held(null)
 	if lbl_goal:
 		if type in ["match", "miss", "combo_capped", "combo_boost", "used", "combo_banked", "blocked"]:
 			_refresh_goal.call_deferred()
@@ -622,6 +769,10 @@ func _on_event(type: String, d: Dictionary) -> void:
 			views[d["index"]].flip(true)
 			if Session.mode == Session.Mode.VERSUS:
 				Net.send({"t": "flip", "i": d["index"]})
+		"called":
+			# el Sabueso enseña la carta cuya pareja hay que encontrar
+			views[d["index"]].highlight = Palette.GOLD
+			UI.float_text(fx_layer, tr("¡BUSCA SU PAREJA!"), _card_center(d["index"]) - Vector2(0, 30), Palette.GOLD)
 		"match":
 			if Session.mode == Session.Mode.VERSUS:
 				Net.send({"t": "match", "a": d["a"], "b": d["b"]})
@@ -631,7 +782,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			Platform.buzz(40 if d["broken"] >= 4 else 20)
 			if d["broken"] >= 4:
 				# romper una racha larga duele: sacudida fuerte y destello rojo
-				UI.shake(board, 7.0, 0.4)
+				UI.shake(_surface(), 7.0, 0.4)
 				_flash(Palette.RED, 0.35)
 			if d["broken"] >= 2:
 				Audio.play_sfx("scratch", -2.0)
@@ -643,7 +794,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 			if Session.mode == Session.Mode.VERSUS:
 				Net.send({"t": "hide", "a": d["a"], "b": d["b"]})
 			Audio.play_sfx("flip", -6.0)
-			views[d["a"]].flip(false)
+			if not d["keep"]:
+				views[d["a"]].flip(false)
 			views[d["b"]].flip(false)
 			views[d["a"]].seen_mark = _photo()
 			views[d["b"]].seen_mark = _photo()
@@ -718,8 +870,12 @@ func _on_match(d: Dictionary) -> void:
 	if engine.cards[a].special != "" or engine.cards[b].special != "":
 		Tutorial.step("special", board)
 	var mid := (_card_center(a) + _card_center(b)) / 2
-	UI.burst(fx_layer, _card_center(a))
-	UI.burst(fx_layer, _card_center(b))
+	if _sphere:
+		mid = _card_center(b)  # la que se acaba de tocar: la otra puede estar detrás
+	for i in [a, b]:
+		views[i].highlight = Color(0, 0, 0, 0)
+		if not _sphere or _sphere.card_center(i) != Vector2.INF:
+			UI.burst(fx_layer, _card_center(i))
 	var va: CardView = views[a]
 	var vb: CardView = views[b]
 	get_tree().create_timer(0.2, false).timeout.connect(func():
@@ -958,10 +1114,14 @@ func _on_swap(a: int, b: int) -> void:
 			_sync(b))
 	tw.chain().tween_interval(0.6)
 	tw.chain().tween_callback(func():
-		if is_instance_valid(va):
-			va.highlight = Color(0, 0, 0, 0)
-		if is_instance_valid(vb):
-			vb.highlight = Color(0, 0, 0, 0))
+		for v in [va, vb]:
+			if is_instance_valid(v):
+				v.highlight = _idle_highlight(v))
+
+
+## Borde de una carta cuando no hay aviso: dorado en la que enseña el Sabueso.
+func _idle_highlight(v: CardView) -> Color:
+	return Palette.GOLD if engine.called and engine.first >= 0 and views.find(v) == engine.first else Color(0, 0, 0, 0)
 
 
 func _on_peek(indices: Array, color := Palette.CYAN, seconds := PEEK_TIME) -> void:
@@ -983,7 +1143,7 @@ func _on_peek(indices: Array, color := Palette.CYAN, seconds := PEEK_TIME) -> vo
 		if not is_instance_valid(v) or e != engine or not views.has(v):
 			continue
 		var i: int = indices[k]
-		v.highlight = Color(0, 0, 0, 0)
+		v.highlight = _idle_highlight(v)
 		if not engine.face_up[i] and not engine.matched[i]:
 			v.flip(false)
 
@@ -998,7 +1158,9 @@ func _on_rearrange() -> void:
 	tw.tween_property(board, "scale:x", 0.0, 0.12)
 	tw.tween_callback(func():
 		for i in views.size():
-			_sync(i))
+			_sync(i)
+			if engine.called:
+				views[i].highlight = _idle_highlight(views[i]))
 	tw.tween_property(board, "scale:x", board.get_meta("base_scale", Vector2.ONE).x, 0.12)
 	board.pivot_offset = board.size / 2
 
@@ -1083,7 +1245,7 @@ func _update_combo_ui(combo: int, mid := Vector2.ZERO) -> void:
 	var gain := Session.fx("shake")
 	if lvl >= 4 and gain > 0.0:
 		_hit_stop(0.04 + 0.01 * lvl)
-		_punch(board, (0.015 + 0.0016 * lvl * lvl) * gain * ComboImpact.TRAVEL)
+		_punch(_surface(), (0.015 + 0.0016 * lvl * lvl) * gain * ComboImpact.TRAVEL)
 
 
 func _reset_combo_ui() -> void:
@@ -1121,6 +1283,8 @@ func _end(won: bool) -> void:
 	clock.warning = false
 	_ending = true
 	_impact.reset()
+	if _sphere:
+		_sphere.finish()
 	if _impact.playing_finale():
 		await get_tree().create_timer(1.48, false).timeout
 	if won:
@@ -1146,9 +1310,11 @@ func _end(won: bool) -> void:
 		t.scale = Vector2(3, 3)
 		t.create_tween().tween_property(t, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		UI.shake(self, 10.0, 0.4)
-		var tw := board.create_tween().set_parallel()
-		tw.tween_property(board, "modulate", Color(0.45, 0.42, 0.5), 0.6)
-		tw.tween_property(board, "position:y", board.position.y + 8, 0.6)
+		var stage := _surface()
+		var tw := stage.create_tween().set_parallel()
+		tw.tween_property(stage, "modulate", Color(0.45, 0.42, 0.5), 0.6)
+		if stage == board:
+			tw.tween_property(board, "position:y", board.position.y + 8, 0.6)
 		bg.set_preset("lose")
 		await get_tree().create_timer(2.2, false).timeout
 		_after_board(false)
@@ -1192,6 +1358,9 @@ func _after_board(won: bool) -> void:
 			var ante := run.ante
 			var board := run.board_in_ante
 			var score_before := run.score
+			if Session.practice:
+				Session.end_fight()
+				return
 			run.finish_board()
 			Session.checkpoint()
 			if won:
