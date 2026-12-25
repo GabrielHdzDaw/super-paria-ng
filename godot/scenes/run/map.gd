@@ -31,7 +31,6 @@ var run: RoguelikeRun
 var _links: Control
 var _t := 0.0
 var _busy := false
-var stake: Button
 var _world: Control
 var _ground := 0.0
 var _world_h := 0.0
@@ -182,29 +181,11 @@ func _build() -> void:
 	foot.add_theme_constant_override("separation", 6)
 	root.add_child(foot)
 	foot.add_child(UI.button("MENU", Session.to_menu))
-	stake = UI.button("", _cycle_bet)
-	stake.icon = CHIP
-	stake.disabled = run.chips < 2 and run.wager < 0
-	_refresh_bet()
-	stake.tooltip_text = tr("Próxima mesa · pulsa para cambiar o cancelar")
-	foot.add_child(stake)
 	var sp2 := Control.new()
 	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp2)
 	foot.add_child(UI.button("MAZO Y COMODINES", func(): Scenes.go("res://scenes/run/hall.tscn")))
 
-
-func _refresh_bet() -> void:
-	stake.text = tr("Apuesta") + " 2"
-	stake.modulate = Color.WHITE
-	if run.wager >= 0:
-		stake.text += "  " + run.bet_label()
-		stake.modulate = Palette.GOLD
-
-func _cycle_bet() -> void:
-	if not _busy and run.bet(-1 if run.wager == 3 or run.chips < 2 else run.wager + 1):
-		Session.checkpoint()
-		_refresh_bet()
 
 func _walker_pos(r: int, c: int) -> Vector2:
 	return _pos(r, c) + Vector2(-12 - NODE / 2, -34)

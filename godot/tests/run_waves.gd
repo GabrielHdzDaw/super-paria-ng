@@ -28,11 +28,14 @@ func _check() -> void:
 	change_scene_to_file("res://scenes/run/map.tscn")
 	await scene_changed
 	await process_frame
-	current_scene._cycle_bet()
-	await process_frame
-	assert(run.wager == 0)
 	run.ante = 3
 	run.phase = RoguelikeRun.Phase.HALL
+	change_scene_to_file("res://scenes/run/versus_table.tscn")
+	await scene_changed
+	await process_frame
+	current_scene.bets[0].pressed.emit()
+	await process_frame
+	assert(run.wager == 0)
 	change_scene_to_file("res://scenes/game/game_screen.tscn")
 	await scene_changed
 	var game = current_scene

@@ -14,6 +14,7 @@ var _page_root: Control
 
 
 func _ready() -> void:
+	Session.leave_practice()  # si se vuelve de una pelea sin jugarla
 	var bg := ColorRect.new()
 	bg.color = Palette.NIGHT
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -209,13 +210,16 @@ func _fight_button(icon: Texture2D, who: String, pos: Vector2, start: Callable) 
 	b.tooltip_text = who
 	b.pressed.connect(start)
 	add_child_page(b)
+	# los nombres largos se recortan: entero sale al señalar el botón
+	var frame := Control.new()
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.position = pos + Vector2(0, 40)
+	frame.size = Vector2(58, 14)
+	add_child_page(frame)
 	var l := UI.text(who, Palette.CREAM)
-	l.position = pos + Vector2(0, 41)
-	l.clip_text = true
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-	l.size = Vector2(57, 10)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child_page(l)
+	frame.add_child(l)
+	l.position.x = maxf(0.0, roundf((57 - l.get_minimum_size().x) / 2))
 
 
 # --- Fondos ---------------------------------------------------------------------

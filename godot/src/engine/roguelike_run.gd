@@ -262,6 +262,62 @@ func rival_at(r: int, c: int) -> String:
 	return pool[posmod(hash([seed_value, ante, r, c]), pool.size())]
 
 
+## Contra quién se juega la mesa que toca: {"kind", "id"}. kind es "boss",
+## "elite" (un jefe que presta su efecto a la mesa difícil), "rival" o
+## "dealer" (la primera mesa de la run, sin rival). El aspecto está en Cast.
+func table_enemy() -> Dictionary:
+	if is_boss_next():
+		return {"kind": "boss", "id": current_boss()}
+	if is_elite_next() and elite_extra != "":
+		return {"kind": "elite", "id": elite_extra}
+	if current_rival() != "":
+		return {"kind": "rival", "id": current_rival()}
+	return {"kind": "dealer", "id": ""}
+
+
+## Reglas de la mesa que toca, para enseñarlas antes de jugar: lista de
+## {"kind", "name", "text"} ya traducida. Salen de donde se definen (jefes,
+## fases, rivales y barrios), así que un jefe nuevo aparece sin tocar esto.
+func table_rules() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var add := func(kind: String, title: String, text: String): out.append({"kind": kind, "name": title, "text": text})
+	var enemy := table_enemy()
+	match enemy["kind"]:
+		"boss":
+			var boss: String = enemy["id"]
+			add.call("boss", tr(Catalog.BOSSES[boss]["name"]).to_upper(), tr(Catalog.BOSSES[boss]["desc"]))
+			var phases: Array = Catalog.BOSS_PHASES.get(boss, [])
+			for i in phases.size():
+				var effect := _phase_effect(phases[i])
+				if effect != "":
+					add.call("phase", tr("DESDE LA MESA %d") % (i + 2), tr(Catalog.BOSSES[effect]["desc"]))
+			if boss == Catalog.FINAL_BOSS:
+				for i in range(test_stage, Catalog.FINAL_STAGES.size()):
+					add.call("phase", tr("MESA %d") % (i + 1), ". ".join(Catalog.final_lines(i).map(func(l): return tr(l[1]))))
+			var extra := current_boss_extra()
+			if extra != "":
+				add.call("extra", tr("Y ADEMAS: ").strip_edges().trim_suffix(":"), tr(Catalog.BOSSES[extra]["desc"]))
+		"elite":
+			add.call("boss", tr(Catalog.BOSSES[enemy["id"]]["name"]).to_upper(), tr(Catalog.BOSSES[enemy["id"]]["desc"]))
+		"rival":
+			var r: Dictionary = Rival.ROSTER[enemy["id"]]
+			add.call("rival", tr("RIVAL"), tr("LEVANTA DOS CARTAS CADA %d S. SI SON PAREJA, SE LA LLEVA.") % int(r["every"]))
+	var rule := Districts.rule_of(ante)
+	add.call("district", tr(rule[0]), tr(rule[1]))
+	return out
+
+
+## Jefe que describe lo que añade una fase ({"mod"} o {"rules"}), o "".
+func _phase_effect(ph: Dictionary) -> String:
+	if ph.has("mod"):
+		return ph["mod"]
+	if ph.has("rules"):
+		for id in Catalog.BOSSES:
+			if Catalog.boss_rules(id) == ph["rules"]:
+				return id
+	return ""
+
+
 func meets_target(e: GameEngine) -> bool:
 	return e.combo_score() >= board_target()
 
@@ -423,14 +479,14 @@ func buy_tool(id: String) -> bool:
 	_log(["tool", id])
 	return true
 
-func bet_label() -> String:
-	return ["×5  +3", tr("≤2 fallos") + "  +5", "GODLIKE  +8", tr("0 fallos") + "  + " + tr("Thick Skin")][wager] if wager >= 0 else ""
+func bet_label(index := wager) -> String:
+	return ["×5  +3", tr("≤2 fallos") + "  +5", "GODLIKE  +8", tr("0 fallos") + "  + " + tr("Thick Skin")][index] if index >= 0 else ""
 
 func bet_met(e: GameEngine) -> bool:
 	return wager >= 0 and [e.best_combo >= 5, e.misses <= 2, e.best_combo >= 8, e.misses == 0][wager]
 
 func bet(index: int) -> bool:
-	if phase != Phase.MAP or index < -1 or index >= PRIZES.size() or (index >= 0 and chips < 2):
+	if phase not in [Phase.MAP, Phase.HALL] or index < -1 or index >= PRIZES.size() or (index >= 0 and chips < 2):
 		return false
 	wager = index
 	_log(["bet", index])

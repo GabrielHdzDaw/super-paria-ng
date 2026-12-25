@@ -150,6 +150,7 @@ func start_autoplay() -> void:
 ## Pelea de prueba de la galería dev: una mesa suelta contra un rival o un jefe.
 ## Arranca como cualquier mesa de la run, pero no guarda ni cuenta para nada, y
 ## al acabar vuelve a la galería con la run que hubiera intacta.
+const GALLERY := "res://scenes/dev/art_gallery.tscn"
 var practice := false
 var _held_run: RoguelikeRun
 
@@ -160,21 +161,20 @@ func start_fight(kind: String, id: String, ante: int, stage := 0) -> void:
 		_held_run = run
 	practice = true
 	autoplay = false
-	mode = Mode.RUN
 	Tutorial.stop()
 	use_chosen_style()
-	run = RoguelikeRun.for_fight(kind, id, ante, stage, active_style)
-	play_run_board()
+	open_table(RoguelikeRun.for_fight(kind, id, ante, stage, active_style), GALLERY)
 
 
 func end_fight() -> void:
-	_leave_practice()
-	Scenes.go("res://scenes/dev/art_gallery.tscn")
+	leave_practice()
+	Scenes.go(GALLERY)
 
 
-func _leave_practice() -> void:
+func leave_practice() -> void:
 	if practice:
 		practice = false
+		table_back = ""
 		run = _held_run
 		_held_run = null
 
@@ -210,6 +210,7 @@ func setup_run() -> void:
 
 func start_run(seed_value := -1, deck := "classic", ascension := 0, tutorial := false) -> void:
 	mode = Mode.RUN
+	table_back = ""
 	if tutorial:
 		Tutorial.begin()
 	else:
@@ -235,6 +236,7 @@ func start_daily() -> void:
 	if Progress.daily_played(d["date"]):
 		return
 	mode = Mode.RUN
+	table_back = ""
 	Tutorial.stop()
 	# todo desbloqueado: la diaria tiene que ser igual para todos
 	use_chosen_style()
@@ -309,6 +311,7 @@ func finish_run(won: bool) -> void:
 ## Vuelve a la run guardada (hall o elección pendiente).
 func continue_run() -> void:
 	mode = Mode.RUN
+	table_back = ""
 	active_style = run.style
 	match run.phase:
 		RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
@@ -318,7 +321,7 @@ func continue_run() -> void:
 		RoguelikeRun.Phase.SHOP:
 			Scenes.go("res://scenes/run/hall.tscn")
 		RoguelikeRun.Phase.HALL:
-			Scenes.go("res://scenes/game/game_screen.tscn")
+			play_run_board()
 		_:
 			Scenes.go("res://scenes/run/map.tscn")
 
@@ -327,8 +330,28 @@ func has_run() -> bool:
 	return run != null and run.phase in [RoguelikeRun.Phase.HALL, RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF, RoguelikeRun.Phase.EVENT, RoguelikeRun.Phase.MAP, RoguelikeRun.Phase.SHOP]
 
 
+## Pantalla a la que vuelve la de VS cuando la mesa se abre fuera de una run
+## (peleas de prueba). Con ella, la pantalla de VS no guarda la partida.
+var table_back := ""
+
+
+## Va a la mesa que toca. Antes de las que se eligen en el mapa sale la
+## pantalla de VS; la primera de la run empieza directamente.
 func play_run_board() -> void:
-	Scenes.go("res://scenes/game/game_screen.tscn")
+	if run.table_enemy()["kind"] == "dealer":
+		Scenes.go("res://scenes/game/game_screen.tscn")
+	else:
+		Scenes.go("res://scenes/run/versus_table.tscn")
+
+
+## Abre la pantalla de VS con cualquier run en fase HALL. `back` es la
+## pantalla a la que se vuelve sin jugar ("" = el menú, con la run guardada).
+func open_table(p_run: RoguelikeRun, back := "") -> void:
+	mode = Mode.RUN
+	run = p_run
+	active_style = p_run.style
+	table_back = back
+	Scenes.go("res://scenes/run/versus_table.tscn")
 
 
 func show_summary(data: Dictionary) -> void:
@@ -355,7 +378,7 @@ func show_summary(data: Dictionary) -> void:
 
 
 func restore_interrupted_board() -> void:
-	_leave_practice()
+	leave_practice()
 	if mode == Mode.RUN and run and run.phase == RoguelikeRun.Phase.BOARD:
 		run = RunSave.restore(save_path)
 

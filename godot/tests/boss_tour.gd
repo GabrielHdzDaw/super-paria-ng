@@ -53,7 +53,15 @@ func _drag(from: Vector2, by: Vector2) -> void:
 
 ## Abre una pelea y espera a que se pueda jugar.
 func _fight(kind: String, id: String, ante: int, stage := 0) -> Control:
+	while Scenes._busy:
+		await get_tree().process_frame
 	Session.start_fight(kind, id, ante, stage)
+	await get_tree().scene_changed
+	_check(get_tree().current_scene.scene_file_path.ends_with("versus_table.tscn"), "%s pasa por la pantalla de VS" % id)
+	await _shot("b_00_vs_%s_%d" % [id, stage], 1.6)
+	while Scenes._busy:
+		await get_tree().process_frame
+	get_tree().current_scene._play()
 	await get_tree().scene_changed
 	return get_tree().current_scene
 

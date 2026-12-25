@@ -153,6 +153,13 @@ func _r(x: float, y: float, w: float, h: float, c: Color) -> void:
 	draw_rect(Rect2(x, y, w, h), c)
 
 
+## Línea de un píxel del dibujo de grosor, a cualquier escala.
+func _ln(x0: int, y0: int, x1: int, y1: int, c: Color) -> void:
+	var n := maxi(1, maxi(absi(x1 - x0), absi(y1 - y0)))
+	for i in n + 1:
+		_r(roundi(lerpf(x0, x1, float(i) / n)), roundi(lerpf(y0, y1, float(i) / n)), 1, 1, c)
+
+
 ## Elipse rellena por filas (sin antialias), con contorno de tinta.
 func _ell(x0: int, y0: int, x1: int, y1: int, c: Color, outline := true, from_y := -1000, to_y := 1000) -> void:
 	var cx := (x0 + x1) / 2.0
@@ -199,15 +206,37 @@ func _col(k: String) -> Color:
 # --- retrato -------------------------------------------------------------------------
 
 func _draw_portrait() -> void:
+	_draw_back()
+	_draw_hair_back()
+	_draw_body()
+	_draw_face()
+	_draw_eyes(spec.get("eyes", "dot"))
+	_draw_brows(spec.get("brows", "none"))
+	_draw_mouth(spec.get("mouth", "smile"))
+	_draw_beard()
+	_draw_hair_top()
+	_draw_hat()
+	_draw_extra()
+
+
+## Fondo de rayas del retrato.
+func _draw_back() -> void:
 	var bg := _col("bg")
 	_r(0, 0, 48, 48, INK)
 	_r(1, 1, 46, 46, bg.darkened(0.35))
 	for k in range(0, 68, 4):
 		draw_line(Vector2(k, 1), Vector2(k - 20, 47), bg.darkened(0.25))
-	var skin := _col("skin")
+
+
+## Pelo que queda por detrás de la cabeza y los hombros.
+func _draw_hair_back() -> void:
 	var hair := _col("hair")
 	var style: String = spec.get("hair_style", "short")
-	# pelo de detrás
+	if spec.get("hat", "none") == "veil":
+		for y in range(14, 44):
+			var w := 12 + (y - 14) * 4 / 30
+			_r(24 - w, y, w * 2, 1, INK)
+			_r(25 - w, y, w * 2 - 2, 1, _col("hat_col"))
 	match style:
 		"long":
 			_box(10, 10, 28, 38, hair)
@@ -217,9 +246,16 @@ func _draw_portrait() -> void:
 			_box(11, 8, 26, 26, hair)
 		"afro":
 			_ell(6, 2, 42, 28, hair)
-	# cuerpo
+
+
+func _draw_body() -> void:
 	var body := _col("body")
 	_box(8, 38, 32, 14, body)
+	_draw_collar()
+	_box(20, 34, 8, 6, _col("skin"))
+
+
+func _draw_collar() -> void:
 	match spec.get("collar", "none"):
 		"shirt":
 			for k in 6:
@@ -232,16 +268,27 @@ func _draw_portrait() -> void:
 		"scarf":
 			_box(12, 35, 24, 6, _col("hat_col"))
 			_box(26, 38, 5, 10, _col("hat_col"))
-	_box(20, 34, 8, 6, skin)
-	# cara
+
+
+func _draw_face() -> void:
+	var skin := _col("skin")
 	_ell(13, 12, 35, 37, skin)
-	# ojos
-	var eyes: String = spec.get("eyes", "dot")
+	_r(17, 29, 1, 1, C_PINK)
+	_r(30, 29, 1, 1, C_PINK)
+	if spec.get("wrinkles", false):
+		var line := skin.darkened(0.28)
+		_r(19, 18, 10, 1, line)
+		_r(16, 31, 1, 2, line)
+		_r(31, 31, 1, 2, line)
+
+
+func _draw_eyes(eyes: String) -> void:
+	var shade := Color(spec.get("shade_col", C_CYAN))
 	match eyes:
 		"shades":
 			_r(15, 21, 19, 5, INK)
-			_r(16, 22, 4, 1, C_CYAN)
-			_r(27, 22, 4, 1, C_CYAN)
+			_r(16, 22, 4, 1, shade)
+			_r(27, 22, 4, 1, shade)
 		"glasses":
 			for ex in [19, 28]:
 				draw_rect(Rect2(ex - 3, 20, 7, 7), INK, false, 1.0)
@@ -257,22 +304,26 @@ func _draw_portrait() -> void:
 				_ell(ex - 3, 20, ex + 3, 27, C_CREAM)
 				_r(ex - 1, 22, 3, 3, INK)
 		"visor":
-			_box(13, 20, 23, 7, _col("hat_col").lerp(C_MINT, 0.5))
+			_box(13, 20, 23, 7, shade if spec.has("shade_col") else _col("hat_col").lerp(C_MINT, 0.5))
 			_r(15, 22, 19, 1, C_CREAM)
 		_:
 			for ex in [19, 28]:
 				_r(ex - 1, 22, 3, 4, C_CREAM)
 				_r(ex, 23, 2, 3, INK)
-	match spec.get("brows", "none"):
+
+
+func _draw_brows(brows: String) -> void:
+	match brows:
 		"angry":
-			draw_line(Vector2(16, 19), Vector2(21, 21), INK)
-			draw_line(Vector2(31, 19), Vector2(26, 21), INK)
+			_ln(16, 19, 21, 21, INK)
+			_ln(31, 19, 26, 21, INK)
 		"up":
-			draw_line(Vector2(16, 19), Vector2(21, 18), INK)
-			draw_line(Vector2(26, 18), Vector2(31, 19), INK)
-	_r(17, 29, 1, 1, C_PINK)
-	_r(30, 29, 1, 1, C_PINK)
-	match spec.get("mouth", "smile"):
+			_ln(16, 19, 21, 18, INK)
+			_ln(26, 18, 31, 19, INK)
+
+
+func _draw_mouth(mouth: String) -> void:
+	match mouth:
 		"smile":
 			_r(21, 31, 1, 1, C_MAROON)
 			_r(22, 32, 4, 1, C_MAROON)
@@ -285,11 +336,28 @@ func _draw_portrait() -> void:
 		"flat":
 			_r(21, 31, 6, 1, INK)
 		"smirk":
-			draw_line(Vector2(21, 31), Vector2(27, 30), INK)
+			_ln(21, 31, 27, 30, INK)
 		"red":
 			_ell(21, 29, 27, 33, C_RED)
-	# pelo de arriba
-	match style:
+
+
+## Barba y bigote (solo los llevan los rivales y los jefes).
+func _draw_beard() -> void:
+	if spec.has("beard"):
+		var b := Color(spec["beard"])
+		for y in range(29, 41):
+			var w := roundi(10.0 * sqrt(1.0 - pow((y - 29) / 12.0, 2.0)))
+			_r(24 - w, y, w * 2, 1, INK)
+			_r(25 - w, y, maxi(0, w * 2 - 2), 1, b)
+		_r(19, 29, 10, 1, b)
+	if spec.has("mustache"):
+		_r(20, 28, 9, 2, Color(spec["mustache"]))
+
+
+func _draw_hair_top() -> void:
+	var skin := _col("skin")
+	var hair := _col("hair")
+	match spec.get("hair_style", "short"):
 		"short", "long", "bun":
 			_ell(12, 7, 36, 27, hair, true, -1000, 17)
 		"bob":
@@ -309,7 +377,9 @@ func _draw_portrait() -> void:
 		"slick":
 			_ell(12, 6, 36, 26, hair, true, -1000, 16)
 			draw_colored_polygon(PackedVector2Array([Vector2(14, 15), Vector2(30, 9), Vector2(37, 16)]), hair)
-	# sombreros
+
+
+func _draw_hat() -> void:
 	var hc := _col("hat_col")
 	match spec.get("hat", "none"):
 		"cap":
@@ -326,7 +396,7 @@ func _draw_portrait() -> void:
 			draw_arc(Vector2(24, 23), 13, PI, TAU, 16, INK, 2.0)
 			_box(9, 22, 5, 7, C_STONE)
 			_box(34, 22, 5, 7, C_STONE)
-			draw_line(Vector2(12, 28), Vector2(20, 32), INK)
+			_ln(12, 28, 20, 32, INK)
 		"turban":
 			_ell(10, 4, 38, 22, hc)
 			_ell(21, 8, 27, 14, C_GOLD)
@@ -335,6 +405,27 @@ func _draw_portrait() -> void:
 			for k in range(14, 36, 5):
 				_r(k, 12, 1, 1, Color("#fff3d9"))
 			draw_colored_polygon(PackedVector2Array([Vector2(34, 16), Vector2(42, 12), Vector2(40, 22)]), hc)
+		# los de aquí abajo solo los llevan los rivales y los jefes
+		"captain":
+			_box(10, 9, 28, 8, hc)
+			_r(8, 16, 32, 3, INK)
+			_ell(21, 10, 27, 15, C_GOLD)
+		"veil":
+			_ell(12, 7, 36, 25, hc, true, -1000, 16)
+			_ell(21, 9, 27, 15, C_GOLD)
+		"clown":
+			_ell(5, 11, 16, 24, _col("hair"))
+			_ell(32, 11, 43, 24, _col("hair"))
+			_ell(21, 24, 27, 30, C_RED)
+		"bowler":
+			_ell(14, 4, 34, 22, hc, true, -1000, 13)
+			_r(10, 13, 28, 3, INK)
+		"dealer":
+			_r(12, 15, 24, 2, INK)
+			_box(11, 16, 26, 4, hc)
+
+
+func _draw_extra() -> void:
 	match spec.get("extra", "none"):
 		"earring":
 			_ell(12, 28, 15, 32, C_GOLD)
@@ -357,6 +448,18 @@ func _draw_portrait() -> void:
 		"plaster":
 			_r(28, 27, 5, 2, C_CREAM)
 			_r(30, 26, 1, 4, C_CREAM)
+		"pipe":
+			_r(27, 31, 7, 2, Color("#7a4632"))
+			_box(33, 27, 4, 5, Color("#7a4632"))
+		"cig":
+			_r(27, 31, 6, 1, C_CREAM)
+			_r(33, 31, 1, 1, Color("#f2853a"))
+		"monocle":
+			draw_rect(Rect2(25, 20, 8, 7), C_GOLD, false, 1.0)
+			_r(32, 27, 1, 8, C_GOLD)
+		"crystal":
+			_ell(35, 34, 47, 46, C_CYAN)
+			_r(38, 37, 2, 1, C_CREAM)
 
 
 # --- figurita del mapa ---------------------------------------------------------------
