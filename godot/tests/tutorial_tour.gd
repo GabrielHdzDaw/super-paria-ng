@@ -48,6 +48,15 @@ func _tour() -> void:
 		await _next(s, 1.2)
 	await _show("res://scenes/run/map.tscn")
 	await _next("t_11_map", 1.2)
+	# pantalla de VS: un rival y su apuesta
+	run.map_row = 0
+	run.map_col = 0
+	run.map[0][0]["kind"] = "board"
+	run._enter("board")
+	await _show("res://scenes/run/versus_table.tscn")
+	for s in ["t_11b_rival", "t_11c_bet"]:
+		await _next(s, 1.8)
+	run.phase = RoguelikeRun.Phase.MAP
 	# recuento de la mesa
 	Session.board_result = {"ante": 1, "board": 1, "boss": "", "points": [["GREAT", 2000, Palette.CREAM]],
 		"chips": [{"label": "Mesa superada", "chips": 3}], "score_before": 0, "score_after": 5200}

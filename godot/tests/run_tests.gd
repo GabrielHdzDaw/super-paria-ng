@@ -1684,3 +1684,52 @@ func test_run_save() -> void:
 	check(backup != null and backup.chips == loaded.chips, "recover backup")
 	check(Save.clear(path))
 	check(Save.restore(path) == null)
+
+
+## Pantalla de VS: contra quién se juega, qué reglas se enseñan y la apuesta,
+## que se hace con la mesa ya elegida.
+func test_versus_table() -> void:
+	var run := RoguelikeRun.new(8, [])
+	eq(run.table_enemy()["kind"], "dealer", "la primera mesa no tiene rival")
+	run.map_row = 0
+	run.map[0][0]["kind"] = "board"
+	run._enter("board")
+	eq(run.table_enemy(), {"kind": "rival", "id": run.current_rival()})
+	eq(run.table_rules().map(func(r): return r["kind"]), ["rival", "district"])
+	run._enter("elite")
+	eq(run.table_enemy(), {"kind": "elite", "id": run.elite_extra})
+	run._enter("boss")
+	for boss in Catalog.BOSSES:
+		run.bosses[0] = boss
+		eq(run.table_enemy(), {"kind": "boss", "id": boss})
+		var rules := run.table_rules()
+		eq(rules[0]["text"], tr(Catalog.BOSSES[boss]["desc"]), "regla de " + boss)
+		check(rules.all(func(r): return r["name"] != "" and r["text"] != ""), "reglas de " + boss)
+		check(Cast.of(run.table_enemy())["spec"].has("skin"), "personaje de " + boss)
+	run.bosses[0] = "thief"
+	eq(run.table_rules().filter(func(r): return r["kind"] == "phase").size(), 2, "una regla por fase")
+	for id in Rival.ROSTER:
+		check(Cast.RIVALS.has(id), "personaje de " + id)
+
+	# apostar con la mesa ya elegida se repite igual
+	var r := RoguelikeRun.new(33, [])
+	play_board(r)
+	r.finish_board()
+	while r.phase != RoguelikeRun.Phase.HALL:
+		match r.phase:
+			RoguelikeRun.Phase.PICK_JOKER:
+				r.skip_joker()
+			RoguelikeRun.Phase.PICK_BUFF:
+				r.pick_buff(r.offer[0])
+			RoguelikeRun.Phase.MAP:
+				r.choose_node(r.choices()[0])
+			RoguelikeRun.Phase.SHOP:
+				r.leave_shop()
+			RoguelikeRun.Phase.EVENT:
+				r.resolve_event(1 if r.event_option_ok(1) else 0)
+	eq(r.phase, RoguelikeRun.Phase.HALL)
+	check(r.bet(1) and r.bet(-1) and r.bet(0), "se apuesta y se cambia con la mesa elegida")
+	play_board(r)
+	check(not r.bet(1), "con la mesa empezada ya no")
+	r.finish_board()
+	check(Replay.verify(r.header(), r.actions, r.score), "la repetición admite la apuesta")
