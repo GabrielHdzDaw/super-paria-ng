@@ -18,7 +18,8 @@ func _ready() -> void:
 	if Session.run:
 		Session.run.phase = RoguelikeRun.Phase.MAP
 	if OS.has_environment("SHOTS_LOCALE"):
-		TranslationServer.set_locale(OS.get_environment("SHOTS_LOCALE"))
+		Session.settings["locale"] = OS.get_environment("SHOTS_LOCALE")
+		Session.apply_settings()
 	# deja de ser la escena actual para seguir vivo al cambiar de escena
 	var tree := get_tree()
 	await tree.process_frame
@@ -79,6 +80,10 @@ func _center(c: Control) -> Vector2:
 func _tour() -> void:
 	var menu := get_tree().current_scene
 	var touch := Session.mobile
+	for b: ModeButton in menu._buttons:
+		_check(b.text_width() <= b.size.x, "el texto de %s cabe" % b.kind)
+		for o: ModeButton in menu._buttons:
+			_check(o == b or not o.get_global_rect().intersects(b.get_global_rect()), "%s y %s no se pisan" % [b.kind, o.kind])
 	for kind: String in menu._buttons.map(func(b): return b.kind):
 		await _mouse(_center(menu._button(kind)), touch and menu._selected != kind)
 		_check(menu._selected == kind and menu._stage == "mode", "señalar %s" % kind)

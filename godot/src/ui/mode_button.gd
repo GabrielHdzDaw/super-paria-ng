@@ -35,9 +35,13 @@ func _init(p_kind: String, title: String, color: Color, p_small := false) -> voi
 
 ## Coloca el botón. Se dibuja todo a mano, así que el tamaño lo pone el menú.
 func place(r: Rect2) -> void:
+	custom_minimum_size = r.size  # antes que el tamaño, que no puede ser menor
 	position = r.position
 	size = r.size
-	custom_minimum_size = r.size
+
+
+func text_width() -> float:
+	return _label.get_minimum_size().x
 
 
 func _process(delta: float) -> void:

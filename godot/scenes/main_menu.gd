@@ -86,7 +86,7 @@ func _ready() -> void:
 	_ui.add_child(_desc)
 	_go = UI.button("JUGAR", _activate)
 	_go.size = Vector2(84, 28)
-	_go.position = PICTURE_POS + ModePicture.SIZE - _go.size - Vector2(6, 6)
+	_go.position = PICTURE_POS + ModePicture.SIZE + Vector2(-_go.size.x, 14)
 	_go.visible = Session.mobile
 	_ui.add_child(_go)
 
@@ -172,10 +172,19 @@ func _build_buttons(animate: bool) -> void:
 		_rows.append([b])
 		y += step
 	var gap := 5.0
-	var w := floorf((COLUMN_W - gap * (little.size() - 1)) / little.size()) if little.size() > 1 else 110.0
 	var row := []
-	for i in little.size():
-		row.append(_add_button(little[i], Rect2(LEFT + i * (w + gap), y + 2, w, ModeButton.SMALL_HEIGHT), true))
+	var text_w := 0.0
+	for kind: String in little:
+		row.append(_add_button(kind, Rect2(LEFT, y + 2, 110, ModeButton.SMALL_HEIGHT), true))
+		text_w += row[-1].text_width()
+	if row.size() > 1:
+		# cada uno según lo largo de su nombre, hasta ocupar toda la columna
+		var pad := (COLUMN_W - gap * (row.size() - 1) - text_w) / row.size()
+		var x := LEFT
+		for b: ModeButton in row:
+			var w := floorf(b.text_width() + pad)
+			b.place(Rect2(x, b.position.y, w, b.size.y))
+			x += w + gap
 	_rows.append(row)
 	if not animate:
 		return
@@ -271,7 +280,7 @@ func _enter_stage(stage: String, choice: String, animate := true) -> void:
 	_selected = ""
 	_build_buttons(animate)
 	_select(choice if _button(choice) else _buttons[0].kind, animate)
-	_go.text = "JUGAR" if stage != "mode" else "ENTRAR"
+	_go.text = "ENTRAR" if stage == "mode" else ("ELEGIR" if stage == "style" and _mode == "arcade" else "JUGAR")
 	if animate:
 		_busy = true
 		get_tree().create_timer(STAGE_TIME).timeout.connect(func(): _busy = false)

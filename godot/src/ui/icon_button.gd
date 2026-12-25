@@ -1,7 +1,7 @@
 class_name IconButton
 extends Button
-## Botón cuadrado con un icono dibujado en pixel art: tuerca (opciones),
-## puerta (salir) o flechas del carrusel. La tuerca gira al pasar por encima.
+## Botón cuadrado con un icono dibujado en pixel art: tuerca (opciones)
+## o puerta (salir). La tuerca gira al pasar por encima.
 
 var kind := "gear"
 var _t := 0.0
@@ -14,7 +14,7 @@ func _init(p_kind := "gear") -> void:
 	text = ""
 	flat = true
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(26, 26) if kind in ["gear", "exit"] else Vector2(28, 32)
+	custom_minimum_size = Vector2(26, 26)
 	size = custom_minimum_size
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pivot_offset = size / 2
@@ -54,11 +54,6 @@ func _draw() -> void:
 			draw_rect(Rect2(c.x + 1, c.y, 1, 2), Palette.GOLD)
 			var k := 2.0 + (sin(_t * 6.0) * 1.0 if _hover else 0.0)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(5 + k, -3), c + Vector2(9 + k, 0), c + Vector2(5 + k, 3)]), fill)
-		"left", "right":
-			var s := -1.0 if kind == "left" else 1.0
-			var bob := sin(_t * 4.0) * 1.5 * s
-			var pts := PackedVector2Array([c + Vector2(-7 * s + bob, -12), c + Vector2(8 * s + bob, 0), c + Vector2(-7 * s + bob, 12)])
-			draw_colored_polygon(pts, fill)
 
 
 func _quad(p: Vector2, d: Vector2, along: float, across: float) -> PackedVector2Array:
