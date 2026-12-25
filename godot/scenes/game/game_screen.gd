@@ -45,7 +45,7 @@ var lbl_chips: Label
 var chips_box: HBoxContainer
 var clock: ClockIcon
 var combo_list: VBoxContainer
-var jokers_grid: GridContainer
+var jokers_grid: Control
 var stats_label: Label
 var rival_board: Control
 var lbl_right: Label
@@ -74,8 +74,13 @@ var _tut_left: Control
 var _tut_score: Control
 ## Rival de la mesa (modo Run, mesas normales del barrio).
 var _rival_id := ""
-var _rival_box: Control
 var lbl_rival: Label
+## Modo Run: tu personaje a la izquierda de la mesa y el enemigo a la derecha.
+## Ponen caras según lo que pasa en la mesa (ver _react).
+const FIGHTER_Y := 40.0
+var me: Fighter
+var foe: Fighter
+var _enemy := {}
 
 
 func _ready() -> void:
@@ -199,29 +204,17 @@ func _build_ui() -> void:
 		_rival_id = Session.run.current_rival()
 	var left := VBoxContainer.new()
 	left.position = Vector2(_side_x.x, 60)
+	if Session.mode == Session.Mode.RUN:
+		_build_fighters()
+		left.position = Vector2(0, FIGHTER_Y + me.size.y + 4)
 	left.size = Vector2(140, 260)
 	left.add_theme_constant_override("separation", 6)
 	_impact.mount(self, left, 1.0)
 	_tut_left = left
 	Parallax.register(left, 5.0)
 	if Session.mode == Session.Mode.RUN:
-		left.add_child(UI.text(CardStyle.words(tr("COMODINES")), Palette.PARCHMENT))
-		jokers_grid = GridContainer.new()
-		jokers_grid.columns = 3 if _square else 2
-		jokers_grid.add_theme_constant_override("h_separation", 4 if _square else 10)
-		jokers_grid.add_theme_constant_override("v_separation", 6)
+		jokers_grid = _build_jokers()
 		left.add_child(jokers_grid)
-		for j in Session.run.jokers:
-			var jv := JokerView.make("joker", j).set_edition(Session.run.joker_editions.get(j, ""))
-			InfoPopup.attach(jv, InfoPopup.joker_info.bind(j, Session.run.joker_editions.get(j, ""), Session.run, true))
-			jokers_grid.add_child(jv)
-		if Session.run.jokers.is_empty():
-			left.add_child(UI.text("(NINGUNO)", Palette.STONE))
-		var rule := Districts.rule_of(Session.run.ante)
-		var rl := UI.text(tr("REGLA: ") + tr(rule[0]), Palette.CYAN)
-		rl.mouse_filter = Control.MOUSE_FILTER_PASS
-		InfoPopup.attach(rl, func(): return [[tr(rule[0]), Palette.CYAN], [tr(rule[1]), Palette.CREAM]])
-		left.add_child(rl)
 	else:
 		stats_label = UI.text("", Palette.PARCHMENT)
 		left.add_child(stats_label)
@@ -237,13 +230,13 @@ func _build_ui() -> void:
 	# columna derecha: el rival (si lo hay) y los combos cobrados. El
 	# multiplicador ya no tiene contador fijo: sale junto al nombre del combo.
 	var right := VBoxContainer.new()
-	right.position = Vector2(_side_x.y, 56)
+	right.position = Vector2(_side_x.y, FIGHTER_Y + foe.size.y + 2 if foe else 56.0)
 	right.size = Vector2(170 - (_side_x.y - 450), 270)
 	right.add_theme_constant_override("separation", 4)
 	_impact.mount(self, right, 1.0)
 	Parallax.register(right, 5.0)
-	if _rival_id != "":
-		right.add_child(_build_rival_box())
+	if foe:
+		right.add_child(_build_enemy_box())
 	combo_list = VBoxContainer.new()
 	combo_list.add_theme_constant_override("separation", 2)
 	right.add_child(combo_list)
@@ -277,7 +270,7 @@ func _build_ui() -> void:
 		_items.position = Vector2(_side_x.x, 294)
 		if Session.run.wager >= 0 and Session.run.chips >= 2:
 			_challenge = UI.text("", Palette.GOLD)
-			_challenge.position = Vector2(_side_x.x, 273)
+			_challenge.position = Vector2(_side_x.x, 277)
 			add_child(_challenge)
 		add_child(_items)
 	score_box.visible = Session.mode != Session.Mode.VERSUS
@@ -457,12 +450,6 @@ func _preview_wave() -> void:
 
 
 func _deal() -> void:
-	if Session.mode == Session.Mode.RUN and Session.run.is_boss_next():
-		await _boss_intro()
-	elif Session.mode == Session.Mode.RUN and Session.run.is_elite_next():
-		await _boss_intro(true)
-	if _rival_id != "":
-		await _rival_intro()
 	await _tutorial_intro()
 	for i in views.size():
 		var v := views[i]
@@ -478,43 +465,6 @@ func _deal() -> void:
 	_refresh_hud()
 	if Session.autoplay:
 		_autoplay()
-
-
-## Presentación del jefe. Con elite = true, la de la mesa difícil (lleva un
-## efecto de jefe).
-func _boss_intro(elite := false) -> void:
-	var boss := Session.run.elite_extra if elite else Session.run.current_boss()
-	var data: Dictionary = Catalog.BOSSES[boss]
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fx_layer.add_child(box)
-	var icon := TextureRect.new()
-	icon.texture = load(Catalog.boss_icon(boss))
-	icon.custom_minimum_size = Vector2(60, 52)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(icon)
-	var t := UI.title((tr("MESA DIFICIL: ") if elite else tr("JEFE: ")) + tr(data["name"]).to_upper(), 40, Palette.ORANGE if elite else Palette.RED, 6)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
-	var d := UI.text(tr(data["desc"]), Palette.CREAM)
-	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(d)
-	var extra := "" if elite else Session.run.current_boss_extra()
-	if extra != "":
-		var x := UI.text(tr("Y ADEMAS: ") + tr(Catalog.BOSSES[extra]["desc"]), Palette.PINK)
-		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(x)
-	Audio.play_sfx("woosh")
-	await get_tree().process_frame
-	UI.pop_in(t)
-	UI.shake(box, 8.0, 0.4)
-	await get_tree().create_timer(1.8, false).timeout
-	var tw := box.create_tween()
-	tw.tween_property(box, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(box.queue_free)
 
 
 func _on_card_pressed(i: int) -> void:
@@ -601,6 +551,7 @@ func _fly_chip() -> void:
 	tw.tween_callback(coin.queue_free)
 
 func _on_event(type: String, d: Dictionary) -> void:
+	_react(type, d)
 	if lbl_goal:
 		if type in ["match", "miss", "combo_capped", "combo_boost", "used", "combo_banked", "blocked"]:
 			_refresh_goal.call_deferred()
@@ -802,75 +753,123 @@ func _rival_color() -> Color:
 	return Rival.ROSTER[_rival_id]["color"] if _rival_id != "" else Palette.CYAN
 
 
-static func rival_portrait(id: String) -> Texture2D:
-	var p := "res://assets/art/districts/rival_%s.png" % id
-	return load(p) if ResourceLoader.exists(p) else null
+## Los dos personajes, sentados a los lados de la mesa.
+func _build_fighters() -> void:
+	_enemy = Cast.of(Session.run.table_enemy())
+	me = Fighter.seat(Avatar.current(), false)
+	foe = Fighter.seat(_enemy["spec"], true)
+	# centrados en el hueco que deja la mesa a cada lado
+	var gap := 164.0 if _square else 204.0
+	me.position = Vector2(roundf((gap - me.size.x) / 2), FIGHTER_Y)
+	foe.position = Vector2(roundf(640 - (gap + foe.size.x) / 2), FIGHTER_Y)
+	for f: Fighter in [me, foe]:
+		_impact.mount(self, f, 0.9)
+		Parallax.register(f, 4.0)
+		f.z_index = Z_HUD
+	foe.mouse_filter = Control.MOUSE_FILTER_PASS
+	InfoPopup.attach(foe, _enemy_info)
+	me.mouse_filter = Control.MOUSE_FILTER_PASS
+	InfoPopup.attach(me, _rules_info)
 
 
-func _build_rival_box() -> Control:
-	var rd: Dictionary = Rival.ROSTER[_rival_id]
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 1)
-	box.add_child(UI.text("RIVAL", Palette.PARCHMENT))
-	var pic := TextureRect.new()
-	pic.texture = rival_portrait(_rival_id)
-	pic.custom_minimum_size = Vector2(48, 48)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(pic)
-	box.add_child(UI.title(rd["name"], 20, rd["color"]))
-	box.add_child(UI.text(tr(rd["style"]), Palette.GOLD))
-	lbl_rival = UI.text(tr("PAREJAS SUYAS: %d") % 0, Palette.PARCHMENT)
-	box.add_child(lbl_rival)
-	InfoPopup.attach(box, func(): return [[rd["name"], rd["color"]], [tr(rd["style"]), Palette.GOLD], [tr(rd["bio"]), Palette.CREAM]])
-	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	_rival_box = box
+## Para fases en las que la mesa ocupa toda la pantalla.
+func _set_fighters_visible(on: bool) -> void:
+	for f in [me, foe]:
+		if f:
+			f.visible = on
+
+
+func _enemy_info() -> Array:
+	var out := [[tr(_enemy["name"]).to_upper(), _enemy["color"]], [tr(_enemy["style"]), Palette.GOLD]]
+	if _enemy["bio"] != "":
+		out.append([tr(_enemy["bio"]), Palette.CREAM])
+	return out + _rules_info()
+
+
+func _rules_info() -> Array:
+	var out := []
+	for r in Session.run.table_rules():
+		out.append([r["name"] + ": " + r["text"], Palette.CYAN if r["kind"] == "district" else Palette.CREAM])
+	return out
+
+
+## Comodines en filas solapadas bajo tu personaje: el que señalas pasa delante.
+func _build_jokers() -> Control:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ids: Array = Session.run.jokers
+	var card := JokerView.view_size()
+	var per_row := maxi(4 if _square else 3, ceili(ids.size() / 2.0))
+	var room := 156.0 if _square else 168.0
+	var middle := 82.0 if _square else 102.0
+	var step_y := 42.0 if _square else 48.0
+	for i in ids.size():
+		var j: String = ids[i]
+		var row := i / per_row
+		var n := mini(per_row, ids.size() - row * per_row)
+		var step := minf(card.x + 6, (room - card.x) / maxi(1, n - 1))
+		var jv := JokerView.make("joker", j).set_edition(Session.run.joker_editions.get(j, ""))
+		InfoPopup.attach(jv, InfoPopup.joker_info.bind(j, Session.run.joker_editions.get(j, ""), Session.run, true))
+		jv.position = Vector2(middle - (step * (n - 1) + card.x) / 2 + step * (i % per_row), row * step_y).round()
+		jv.mouse_entered.connect(jv.set.bind("z_index", 1))
+		jv.mouse_exited.connect(jv.set.bind("z_index", 0))
+		box.add_child(jv)
 	return box
 
 
-## Presentación antes de repartir: «VS» con el retrato y una frase.
-func _rival_intro() -> void:
-	var rd: Dictionary = Rival.ROSTER[_rival_id]
-	var panel := UI.panel()
-	fx_layer.add_child(panel)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	panel.add_child(h)
-	var me := Avatar.make(Avatar.current(), "portrait", 4.0 / 3.0)
-	me.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(me)
-	var vs := UI.title("VS", 40, rd["color"], 6)
-	vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(vs)
-	var pic := TextureRect.new()
-	pic.texture = rival_portrait(_rival_id)
-	pic.custom_minimum_size = Vector2(64, 64)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	h.add_child(pic)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	h.add_child(v)
-	v.add_child(UI.title(rd["name"], 20, rd["color"]))
-	v.add_child(UI.text(tr(rd["style"]), Palette.GOLD))
-	var hello: Array = rd["hello"]
-	var line := UI.text("\"" + tr(hello[posmod(Session.run.map_row + Session.run.map_col, hello.size())]) + "\"", Palette.CREAM)
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD
-	line.custom_minimum_size = Vector2(220, 0)
-	v.add_child(line)
-	await get_tree().process_frame
-	var sz := panel.get_combined_minimum_size()
-	var to := Vector2(640 - sz.x - 16, 360 - sz.y - 24)
-	panel.position = to + Vector2(sz.x + 40, 0)
-	Audio.play_sfx("woosh", -4.0)
-	var tw := panel.create_tween()
-	tw.tween_property(panel, "position", to, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await get_tree().create_timer(2.2, false).timeout
-	if is_instance_valid(panel):
-		var out := panel.create_tween()
-		out.tween_property(panel, "position:x", 680.0, 0.2)
-		out.tween_callback(panel.queue_free)
+## Nombre del enemigo y, debajo, lo que hace.
+func _build_enemy_box() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", -2)
+	box.add_child(UI.title(tr(_enemy["name"]).to_upper(), 20, _enemy["color"]))
+	if _rival_id != "":
+		lbl_rival = UI.text(tr("PAREJAS SUYAS: %d") % 0, Palette.PARCHMENT)
+		box.add_child(lbl_rival)
+	elif _enemy["bio"] != "":
+		var what := UI.text(tr(_enemy["bio"]), Palette.PARCHMENT)
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD
+		what.custom_minimum_size = Vector2(170 - (_side_x.y - 450), 0)
+		box.add_child(what)
+	else:
+		box.add_child(UI.text(tr(_enemy["style"]), Palette.PARCHMENT))
+	return box
+
+
+## Gestos de los dos personajes: lo bueno para uno es malo para el otro.
+func _react(type: String, d: Dictionary) -> void:
+	if me == null:
+		return
+	match type:
+		"match":
+			var streak: bool = d["combo"] >= 4
+			me.react("cheer" if streak else "happy", 1.6)
+			foe.react("furious" if streak else "angry", 1.6)
+		"miss":
+			me.react("shock" if d["broken"] >= 4 else "sad", 1.6)
+			foe.react("laugh", 1.6)
+		"rival_match":
+			foe.react("cheer", 1.6)
+			me.react("angry", 1.6)
+		"rival_miss":
+			foe.react("sad", 1.4)
+			me.react("smug", 1.4)
+		"wave":
+			me.react("cheer", 2.2)
+			foe.react("furious", 2.6)
+		"tick", "time_changed":
+			var late: bool = engine.time_left <= TICK_FROM
+			me.settle("worried" if late else "idle")
+			foe.settle("smug" if late else "idle")
+		"won", "lost":
+			_settle_end(type == "won")
+
+
+## Final de la mesa: se quedan celebrando o derrotados. (Limpiarla sin llegar
+## al mínimo de puntos también es perder.)
+func _settle_end(won: bool) -> void:
+	won = won and Session.run.meets_target(engine)
+	me.settle("cheer" if won else "beaten")
+	foe.settle("beaten" if won else "cheer")
 
 
 func _on_rival_match(d: Dictionary) -> void:
@@ -896,10 +895,8 @@ func _on_rival_match(d: Dictionary) -> void:
 	_refresh_hud()
 
 
-func _rival_says(kind: String) -> void:
-	var lines: Array = Rival.ROSTER[_rival_id][kind]
-	var rd: Dictionary = Rival.ROSTER[_rival_id]
-	var l := UI.text(rd["name"] + ": \"" + tr(lines[0]) + "\"", rd["color"])
+func _enemy_says(kind: String) -> void:
+	var l := UI.text(tr(_enemy["name"]).to_upper() + ": \"" + tr(_enemy[kind][0]) + "\"", _enemy["color"])
 	l.add_theme_constant_override("outline_size", 4)
 	l.add_theme_color_override("font_outline_color", Palette.INK)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -915,8 +912,8 @@ func _rival_says(kind: String) -> void:
 
 # --- Tutorial -----------------------------------------------------------------
 
-## Antes de repartir: en la primera mesa del tutorial se explica la pantalla;
-## en jefes y mesas difíciles, lo que tienen de especial.
+## Antes de repartir: en la primera mesa del tutorial se explica la pantalla.
+## (Rivales, jefes y mesas difíciles se explican en la pantalla de VS.)
 func _tutorial_intro() -> void:
 	if Session.mode != Session.Mode.RUN or not Tutorial.active:
 		return
@@ -928,12 +925,6 @@ func _tutorial_intro() -> void:
 			Tutorial.step("goal", _tut_score)
 		Tutorial.step("jokers", _tut_left)
 		Tutorial.step("board", _frame)
-	if _rival_id != "":
-		Tutorial.step("rival", _rival_box)
-	if run.is_boss_next():
-		Tutorial.step("boss", lbl_left)
-	elif run.is_elite_next():
-		Tutorial.step("elite", lbl_left)
 	while Tutorial.is_open():
 		await Tutorial.closed
 
@@ -1096,7 +1087,7 @@ func _add_banked(d: Dictionary) -> void:
 	combo_list.move_child(row, 0)
 	# queue_free no quita el nodo hasta el final del fotograma: hay que sacarlo
 	# del contenedor ya, o el bucle no termina nunca (cuelgue en Zen al 7.º combo)
-	while combo_list.get_child_count() > 6:
+	while combo_list.get_child_count() > (3 if foe else 6):
 		var old := combo_list.get_child(combo_list.get_child_count() - 1)
 		combo_list.remove_child(old)
 		old.queue_free()
@@ -1128,8 +1119,8 @@ func _end(won: bool) -> void:
 			Progress.add("flawless_boards")
 		Audio.play_sfx("applause", -6.0)
 		UI.burst(fx_layer, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
-		if _rival_id != "":
-			_rival_says("lose")
+		if foe:
+			_enemy_says("lose")
 		var t := UI.title(tr("¡LIMPIO!") if Session.mode != Session.Mode.ZEN else tr("MESA %d") % (Session.zen["boards"] + 1), 40, Palette.GOLD, 6)
 		_center_banner(t)
 		await get_tree().create_timer(1.3, false).timeout
@@ -1139,8 +1130,8 @@ func _end(won: bool) -> void:
 		Audio.stop_music()
 		Audio.play_sfx("gameover")
 		Platform.buzz(120)
-		if _rival_id != "":
-			_rival_says("win")
+		if foe:
+			_enemy_says("win")
 		var t := UI.title(tr("¡FALTAN PUNTOS!") if short else tr("TIME UP!"), 48 if short else 80, Palette.RED, 8)
 		_center_banner(t)
 		t.scale = Vector2(3, 3)

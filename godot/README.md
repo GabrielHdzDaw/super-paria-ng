@@ -137,7 +137,15 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 ## Tu personaje
 
 - Editor (`scenes/avatar/avatar_editor.tscn`, desde Preparar run u Opciones): 12 piezas (piel, peinado, color de pelo, ojos, cejas, boca, sombrero y su color, ropa, cuello, complemento y fondo), 6 personajes ya hechos y un botón ALEATORIO que mezcla piezas.
-- `src/ui/avatar.gd` lo dibuja en píxeles como retrato (48x48) o como figurita del mapa (12x20), que camina de sitio en sitio. Sale también en el VS contra los rivales. Se guarda en los ajustes (`avatar`).
+- `src/ui/avatar.gd` lo dibuja en píxeles como retrato (48x48) o como figurita del mapa (12x20), que camina de sitio en sitio. Sale también en la pantalla de VS y sentado a la mesa. Se guarda en los ajustes (`avatar`).
+
+## Pantalla de VS y personajes en la mesa
+
+- Al elegir en el mapa una mesa, una mesa difícil o el jefe sale `scenes/run/versus_table.tscn`: tu personaje contra el enemigo, las reglas de la mesa y la apuesta (2 fichas, opcional; antes estaba en el mapa). La primera mesa de la run empieza sin ella.
+- Contra quién se juega y con qué reglas lo dicen `RoguelikeRun.table_enemy()` y `table_rules()`, que leen `Catalog.BOSSES`, `Catalog.BOSS_PHASES`, `Rival.ROSTER` y `Districts.RULES`. Un jefe nuevo aparece solo; su aspecto y su frase van en `src/ui/cast.gd` (sin ficha sale un encapuchado con su icono).
+- `Session.open_table(run, vuelta)` abre la pantalla con cualquier run en fase HALL, también fuera de una partida (con `vuelta` no guarda nada).
+- `src/ui/fighter.gd` dibuja a los personajes de medio cuerpo con brazos y 11 humores (`MOODS`). En la mesa, `_react()` de `game_screen.gd` les hace celebrar, enfadarse, reírse o hundirse según aciertos, fallos, rachas, poco tiempo y el final.
+- Capturas y comprobación de gestos: `res://tests/versus_tour.tscn`.
 
 ## Tutorial del modo Run
 
