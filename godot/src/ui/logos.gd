@@ -1,58 +1,86 @@
 class_name Logos
 extends RefCounted
-## Logo del menú: SUPER encima y PARIA debajo, con sus dos A convertidas en una
-## pareja de ases. El dibujo es siempre el mismo (tools/gen_logo.py); lo que
-## cambia al azar en cada arranque es cómo se mueve.
+## Logo del juego: SUPER encima y PARIA debajo. Hay varios diseños (LogoData,
+## dibujados por tools/gen_logo.py) y varias formas de moverse; cada arranque
+## saca un diseño al azar, el mismo en la intro y en el menú.
 
-const ALL := [PairLogo, WaveLogo, ShuffleLogo, NeonLogo, BlinkLogo, DropLogo, SquishLogo,
+const ART := "res://assets/art/logo/"
+## El principal: es el del icono y el que sale la primera vez que se juega.
+const MAIN := "sticker"
+const MOTIONS := [PairLogo, WaveLogo, ShuffleLogo, NeonLogo, BlinkLogo, DropLogo, SquishLogo,
 	FloatLogo, PunchLogo, HopLogo, GlitchLogo]
 
-## Para no repetir el del arranque anterior.
-static var _last := -1
+## Diseño que ya ha salido en la intro y espera al menú.
+static var _queued := ""
+static var _last_motion := -1
+
+
+## Sortea un diseño distinto del último (se recuerda entre arranques).
+static func pick() -> String:
+	var last: String = Session.settings.get("last_logo", "")
+	var design := MAIN
+	if LogoData.DESIGNS.has(last):
+		var others := LogoData.DESIGNS.keys()
+		others.erase(last)
+		design = others.pick_random()
+	Session.settings["last_logo"] = design
+	Session.save_settings()
+	return design
+
+
+## Para la intro: sortea y deja el diseño reservado para el siguiente menú.
+static func queue_design() -> String:
+	_queued = pick()
+	return _queued
 
 
 static func make_random() -> LogoBase:
-	var i := randi() % ALL.size()
-	if i == _last:
-		i = (i + 1) % ALL.size()
-	_last = i
-	return make(i)
+	var design := _queued if _queued != "" else pick()
+	_queued = ""
+	var m := randi() % MOTIONS.size()
+	if m == _last_motion:
+		m = (m + 1) % MOTIONS.size()
+	_last_motion = m
+	return make(design, m)
 
 
-static func make(i: int) -> LogoBase:
-	return ALL[posmod(i, ALL.size())].new()
+static func make(design: String, motion: int) -> LogoBase:
+	return MOTIONS[posmod(motion, MOTIONS.size())].new(design)
 
 
 # =============================================================================
 
 class LogoBase extends Control:
-	const ART := "res://assets/art/logo/"
 	const SIZE := Vector2(640, 144)
 	const CENTER := Vector2(320, 68)
-	## Pieza y esquina superior izquierda de cada letra (las da gen_logo.py).
-	const PIECES := [["0_s", Vector2(250, 3)], ["1_u", Vector2(277, 3)], ["2_p", Vector2(305, 3)],
-		["3_e", Vector2(333, 3)], ["4_r", Vector2(358, 3)], ["5_p", Vector2(178, 46)],
-		["6_a", Vector2(229, 37)], ["7_r", Vector2(305, 46)], ["8_i", Vector2(361, 46)],
-		["9_a", Vector2(386, 37)]]
-	## Los dos ases dentro de PIECES.
-	const ACES := [6, 9]
-	## De atrás adelante: letras grandes, ases y SUPER por encima.
-	const DRAW_ORDER := [5, 7, 8, 6, 9, 0, 1, 2, 3, 4]
 
-	## Cada letra: tex, home (centro), off, rot, scale, col (tinte), alpha, i.
+	## Las diez letras, SUPER y PARIA. Cada una: tex (tira de fotogramas), n,
+	## half, home (centro), off, rot, scale, col (tinte), alpha, i, y back (el
+	## reverso, si es una carta) con turned (si lo está enseñando).
 	var letters: Array[Dictionary] = []
+	## El fondo del diseño (cartel, ficha...), si lo tiene.
+	var backs: Array[Dictionary] = []
 	var t := 0.0
 	var rng := RandomNumberGenerator.new()
 
-	func _init() -> void:
+	func _init(design := MAIN) -> void:
 		size = SIZE
 		mouse_filter = Control.MOUSE_FILTER_PASS
 		rng.randomize()
-		for i in PIECES.size():
-			var tex: Texture2D = load(ART + PIECES[i][0] + ".png")
-			letters.append({"tex": tex, "home": PIECES[i][1] + (tex.get_size() / 2).floor(),
-				"off": Vector2.ZERO, "rot": 0.0, "scale": Vector2.ONE, "col": Color.WHITE,
-				"alpha": 1.0, "i": i})
+		var pieces: Array = LogoData.DESIGNS[design]["pieces"]
+		for k in pieces.size():
+			var p: Array = pieces[k]
+			var path := "%s%s/%d" % [ART, design, k]
+			var tex: Texture2D = load(path + ".png")
+			var frame := Vector2(tex.get_width() / float(p[3]), tex.get_height())
+			var l := {"tex": tex, "n": p[3], "frame": frame, "half": (frame / 2).floor(),
+				"home": p[2] + (frame / 2).floor(), "off": Vector2.ZERO, "rot": 0.0,
+				"scale": Vector2.ONE, "col": Color.WHITE, "alpha": 1.0, "turned": false,
+				"back": load(path + "_back.png") if p[4] else null, "i": letters.size()}
+			if p[1] == "back":
+				backs.append(l)
+			else:
+				letters.append(l)
 		setup()
 
 	# --- para las versiones ---
@@ -80,78 +108,93 @@ class LogoBase extends Control:
 		return letter_at(p) >= 0
 
 	func letter_at(p: Vector2) -> int:
-		for k in range(DRAW_ORDER.size() - 1, -1, -1):
-			var l := letters[DRAW_ORDER[k]]
-			var half: Vector2 = l["tex"].get_size() / 2
-			if Rect2(l["home"] + l["off"] - half, half * 2).has_point(p):
+		for l in letters:  # SUPER va primero: está por encima de PARIA
+			if Rect2(l["home"] + l["off"] - l["half"], l["frame"]).has_point(p):
 				return l["i"]
 		return -1
 
+	## Por capas: fondo, bordes de todas las letras, PARIA y encima SUPER.
 	func _draw() -> void:
-		for i in DRAW_ORDER:
-			draw_letter(letters[i])
+		for l in backs:
+			_frame(l, 0)
+		for k in 2:
+			for l in letters:
+				if l["n"] == 4:
+					_frame(l, k)
+		for group in [letters.slice(5), letters.slice(0, 5)]:
+			for k in [2, 1]:
+				for l in group:
+					if l["n"] >= k:
+						_frame(l, l["n"] - k)
 		draw_set_transform(Vector2.ZERO)
 
-	func draw_letter(l: Dictionary) -> void:
+	func _frame(l: Dictionary, k: int) -> void:
 		if l["alpha"] <= 0.01:
 			return
-		var tex: Texture2D = l["tex"]
+		var frame: Vector2 = l["frame"]
 		draw_set_transform((l["home"] + l["off"]).round(), l["rot"], l["scale"])
-		draw_texture(tex, -(tex.get_size() / 2).floor(), Color(l["col"], l["alpha"]))
+		draw_texture_rect_region(l["back"] if l["turned"] else l["tex"], Rect2(-l["half"], frame),
+			Rect2(Vector2(k * frame.x, 0), frame), Color(l["col"], l["alpha"]))
 
 	func sfx(key: String, db := -8.0, pitch := 1.0) -> void:
 		Audio.play_sfx(key, db, pitch)
 
 
-# La pareja: los ases se ponen boca abajo y se destapan uno tras otro, como en
-# el juego; al coincidir, dan un salto. Pulsar un as le da la vuelta.
+# La pareja: si el diseño tiene cartas, se ponen boca abajo y se destapan una
+# tras otra; si no, son las dos A las que brincan juntas. Pulsar una carta le
+# da la vuelta.
 class PairLogo extends LogoBase:
 	const CYCLE := 7.0
-	var _faces := {}
-	var _backs := {}
+	var _pair: Array = []
+	var _cards := false
 	var _cycle := 0.0
 	var _hop := 0.0
+	var _step := 0.7
 
 	func setup() -> void:
-		for i in ACES:
-			_faces[i] = letters[i]["tex"]
-			_backs[i] = load(ART + "%d_back.png" % i)
-			letters[i]["flip"] = 1.0  # 1 boca arriba, 0 boca abajo
-			letters[i]["target"] = 1.0
+		_pair = letters.filter(func(l): return l["back"] != null)
+		_cards = not _pair.is_empty()
+		if not _cards:
+			_pair = [letters[6], letters[9]]
+		if _pair.size() > 2:
+			_step = 0.12
+		for l in _pair:
+			l["flip"] = 1.0  # 1 boca arriba, 0 boca abajo
+			l["target"] = 1.0
 
 	func tick(delta: float) -> void:
 		var before := _cycle
 		_cycle += delta
-		if before < 3.0 and _cycle >= 3.0:
-			for i in ACES:
-				letters[i]["target"] = 0.0
-		if before < 4.2 and _cycle >= 4.2:
-			letters[ACES[0]]["target"] = 1.0
-		if before < 4.9 and _cycle >= 4.9:
-			letters[ACES[1]]["target"] = 1.0
-		if before < 5.3 and _cycle >= 5.3 and _is_pair():
+		var at := func(when: float) -> bool: return before < when and _cycle >= when
+		if _cards:
+			for k in _pair.size():
+				if at.call(3.0 + minf(_step, 0.1) * k):
+					_pair[k]["target"] = 0.0
+				if at.call(4.3 + _step * k):
+					_pair[k]["target"] = 1.0
+		if at.call(4.7 + _step * (_pair.size() - 1)) and _all_up():
 			_hop = 0.4
 		if _cycle >= CYCLE:
 			_cycle = 0.0
 		_hop = maxf(0.0, _hop - delta)
 		var h := sin(clampf(_hop / 0.4, 0.0, 1.0) * PI)
-		for i in ACES:
-			var l := letters[i]
+		for l in _pair:
 			l["flip"] = move_toward(l["flip"], l["target"], delta * 5.0)
 			var turn := cos((1.0 - l["flip"]) * PI)
-			l["tex"] = _faces[i] if turn > 0.0 else _backs[i]
+			l["turned"] = turn < 0.0
 			l["scale"] = Vector2(maxf(absf(turn), 0.03), 1.0) * (1.0 + h * 0.08)
 			l["off"] = Vector2(0, -sin(l["flip"] * PI) * 6.0 - h * 8.0)
 
-	func _is_pair() -> bool:
-		return ACES.all(func(i): return letters[i]["target"] == 1.0)
+	func _all_up() -> bool:
+		return _pair.all(func(l): return l["target"] == 1.0)
 
 	func clicked(_at: Vector2, li: int) -> void:
-		if li not in ACES:
+		if li < 0 or not letters[li] in _pair:
 			return
-		_cycle = 0.0
-		letters[li]["target"] = 1.0 - letters[li]["target"]
-		if _is_pair():
+		if _cards:
+			_cycle = 0.0
+			letters[li]["target"] = 1.0 - letters[li]["target"]
+		if _all_up():
 			_hop = 0.4
 			sfx("match", -6.0)
 		else:
@@ -312,6 +355,9 @@ class PunchLogo extends LogoBase:
 			_punch = 0.6
 		var s := 1.0 + sin(clampf(_punch / 0.6, 0.0, 1.0) * PI) * 0.12
 		for l in letters:
+			l["scale"] = Vector2(s, s)
+			l["off"] = (l["home"] - CENTER) * (s - 1.0)
+		for l in backs:
 			l["scale"] = Vector2(s, s)
 			l["off"] = (l["home"] - CENTER) * (s - 1.0)
 
