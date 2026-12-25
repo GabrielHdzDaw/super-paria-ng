@@ -11,7 +11,8 @@ definitivo encaje sin tocar código.
 - Las cartas son lo único claro y limpio de la pantalla (crema con contorno tinta);
   el resto vive en morados profundos con acentos neón, como un casino nocturno.
 - Del logo original se conservan el amarillo arcade con sombra magenta y la idea de
-  "neón + piedra": el titular en Jersey 10 dorado, sombra magenta y contorno tinta.
+  las cartas: SUPER en cian y PARIA en dorado con canto magenta, letras propias en
+  pixel art. **Las dos A son una pareja de ases** (`tools/gen_logo.py`, `src/ui/logos.gd`).
 - Del juego web se conserva la firma visual: **el marco blanco grueso**. Aquí es el
   panel 9-slice crema con contorno tinta (`ui/panel.png`) que envuelve cada pantalla.
 - Los fondos son psicodélicos y animados (patrón, distorsión por filas y ciclo de
@@ -126,7 +127,6 @@ un PNG por otro del mismo nombre y tamaño.
 
 ## Pendiente para el arte definitivo
 
-- Logo en pixel art (sustituir el título de texto).
 - Iconos de los 15 comodines, 8 mejoras y 5 jefes.
 - Fondos animados propios por ante y por jefe (paso 4).
 - Diseño propio de figuras: los retratos actuales son solo de relleno.
