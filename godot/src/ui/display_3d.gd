@@ -18,14 +18,14 @@ func setup(host: Node, items: Array) -> void:
 		free()
 		return
 	for item in items:
-		if item is JokerView or item is MenuCard or (item is CardView and not item.mini):
+		if item is JokerView or (item is CardView and not item.mini):
 			sources.append(item)
 		elif item is TextureRect and item.texture == CHIP:
 			sources.append(item)
 	if sources.is_empty():
 		free()
 		return
-	var tile := Vector2(236, 150) if sources[0] is MenuCard else Vector2(72, 88)
+	var tile := Vector2(72, 88)
 	var cols := ceili(sqrt(sources.size()))
 	size = Vector2i(tile * Vector2(cols, ceili(float(sources.size()) / cols)))
 	own_world_3d = true
@@ -73,17 +73,7 @@ func _make_item(item: Control, origin: Vector2, tile: Vector2) -> void:
 		var art: Control
 		var span := item.custom_minimum_size
 		finish.shader = PAPER
-		if item is MenuCard:
-			art = MenuCard.new(item.kind)
-			for child in item.get_children():
-				if child is CanvasItem:
-					child.hide()
-			item.clip_contents = false
-			item.spatial = true
-			finish.set_shader_parameter("panel", true)
-			finish.set_shader_parameter("enamel", Color(MenuCard.THEMES[item.kind].color))
-			_animated = true
-		elif item is JokerView:
+		if item is JokerView:
 			var joker := JokerView.make_locked(item.id) if item.kind == "locked" else JokerView.make(item.kind, item.id)
 			joker.floating = false
 			joker.set_edition(item.edition)
@@ -138,8 +128,6 @@ func _process(delta: float) -> void:
 		var angles := Vector3(look.y, look.x, 0)
 		if item is TextureRect:
 			angles += Vector3(PI * 0.5 - 0.22, 0.36 * sin(_elapsed * 2.2) * Session.fx("parallax"), 0)
-		elif item is MenuCard:
-			angles *= 1.65
 		else:
 			var pose: Vector3 = item.surface_pose()
 			angles += Vector3(-pose.x, pose.y, 0)

@@ -46,7 +46,7 @@ var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "vo
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
 	"table_3d": true, "big_text": true, "vibration": true, "show_fps": false, "bg_motion": "full", "custom_cursor": true,
-	"locale": default_locale(), "avatar": {}}
+	"locale": default_locale(), "avatar": {}, "last_logo": ""}
 ## Escalado por defecto en móvil la primera vez ("hd" o "fill").
 const MOBILE_SCALING := "fill"
 ## Récords locales (el ranking online llegará después).

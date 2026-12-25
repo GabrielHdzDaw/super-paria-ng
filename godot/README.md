@@ -76,10 +76,21 @@ SP_MOBILE=1 xvfb-run -s "-screen 0 2400x1080x24" godot --path . \
 
 El RNG es mulberry32 igual que en la versión TypeScript: la misma semilla da la misma partida.
 
+## Menú principal
+
+Botones a la izquierda (`ModeButton`) y, a la derecha, la imagen del modo señalado (`ModePicture`) con su
+nombre y una frase. Al pasar por cada botón cambian la imagen y el fondo (`LOOKS` en `main_menu.gd`). Con
+el dedo, el primer toque señala y el segundo (o el botón ENTRAR/JUGAR) entra. Con teclado, flechas e Intro.
+
+- Arte: `python3 tools/gen_menu_art.py` escribe dos capas por modo en `assets/art/menu/` (296x204; se ven
+  280x188 y el resto es margen para el parallax). Lo animado se dibuja en `mode_picture.gd`.
+- Capturas y comprobación de ratón, teclado y toques: `res://tests/menu_tour.tscn -- carpeta`
+  (`SP_MOBILE=1` para móvil, `SHOTS_RUN=1` con una run guardada, `SHOTS_LOCALE=en` en inglés).
+
 ## Modalidad ILUSTRADA (cartas cuadradas)
 
-Al elegir RUN, ARCADE, ZEN o VERSUS en el menú sale un segundo carrusel, igual que el principal, con
-**CLASICA** e **ILUSTRADA** (y en Arcade, un tercero con el tamaño de mesa: 4x4, 5x4, 6x4 o 6x5, cada uno
+Al elegir RUN, ARCADE, ZEN o VERSUS en el menú, los botones de la izquierda pasan a ser
+**CLASICA** e **ILUSTRADA** (y en Arcade, después, el tamaño de mesa: 4x4, 5x4, 6x4 o 6x5, cada uno
 con su tiempo). Clic derecho, Esc o VOLVER vuelve un paso atrás. La elección se guarda en `settings.cfg`;
 la run en curso guarda la suya en `RoguelikeRun.style`.
 
