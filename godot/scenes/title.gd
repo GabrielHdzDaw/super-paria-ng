@@ -1,22 +1,13 @@
 extends Control
 ## Pantalla de título, después de la intro del estudio: primeros planos del
-## logo con la cámara en movimiento (a lo ancho, a lo alto y en diagonal), el
-## logo cae con un estallido, la pantalla se queda en blanco y al aclararse
+## logo con la cámara en movimiento (tres pasadas al azar), el logo cae con un estallido, la pantalla se queda en blanco y al aclararse
 ## aparece el título con un fondo al azar y "PULSA START".
 ## Pulsar durante la secuencia salta al estallido; después, lleva al menú.
 
 const NEXT := "res://scenes/main_menu.tscn"
 const START_DELAY := 0.45   # la cortinilla todavía se está abriendo
-## Planos: [segundos, desde, hasta, zoom inicial, zoom final]. Los puntos son
-## fracciones del logo; el zoom, sobre big.png (4 veces el tamaño del menú).
-const SHOTS := [
-	[1.15, Vector2(0.12, 0.70), Vector2(0.80, 0.64), 1.15, 1.55],
-	[0.90, Vector2(0.72, 0.18), Vector2(0.30, 0.22), 2.10, 1.60],
-	[0.90, Vector2(0.38, 0.25), Vector2(0.38, 0.88), 1.40, 2.00],
-	[0.75, Vector2(0.86, 0.92), Vector2(0.86, 0.38), 1.90, 1.40],
-	[0.75, Vector2(0.15, 0.20), Vector2(0.75, 0.85), 1.10, 1.80],
-	[0.60, Vector2(0.20, 0.90), Vector2(0.82, 0.25), 2.00, 1.10],
-]
+## Cuánto dura cada pasada de la cámara por el logo, cada vez más corta.
+const SHOT_TIMES := [1.25, 1.05, 0.85]
 const FALL := 0.42          # lo que tarda en caer
 const HUSH := 0.22          # pausa a oscuras antes de caer
 const WHITE_HOLD := 0.18
@@ -32,6 +23,9 @@ enum { SHOW, FALLING, TITLE }
 var _stage := SHOW
 var _t := -START_DELAY
 var _shot := -1
+## Pasadas: [segundos, desde, hasta, zoom inicial, zoom final]. Los puntos son
+## fracciones del logo; el zoom, sobre big.png (4 veces el tamaño del menú).
+var _shots: Array = []
 var _big: Texture2D
 var _bg: Control
 var _logo := TextureRect.new()
@@ -47,6 +41,7 @@ var _leaving := false
 func _ready() -> void:
 	Cursor.visible = false
 	var design := Logos.queue_design()
+	_shots = _random_shots()
 	_big = load("%s%s/big.png" % [Logos.ART, design])
 
 	_bg = _random_background()
@@ -137,16 +132,39 @@ func _process(delta: float) -> void:
 
 # --- planos -----------------------------------------------------------------------
 
+## Tres pasadas en direcciones al azar, pero bien distintas entre sí, cada una
+## por una zona del logo. El zoom se acerca o se aleja.
+func _random_shots() -> Array:
+	var out := []
+	var size := Vector2(1100, 550)  # tamaño aproximado de big.png
+	var zones := [0.28, 0.5, 0.72]
+	zones.shuffle()
+	var ang := randf() * TAU
+	for i in SHOT_TIMES.size():
+		var dir := Vector2.from_angle(ang)
+		var mid := Vector2(zones[i], randf_range(0.4, 0.62))
+		# a lo ancho hay más logo que recorrer que a lo alto
+		var half := dir * lerpf(150.0, 270.0, absf(dir.x)) / size
+		var from := (mid - half).clamp(Vector2(0.1, 0.15), Vector2(0.9, 0.88))
+		var to := (mid + half).clamp(Vector2(0.1, 0.15), Vector2(0.9, 0.88))
+		var near := randf_range(1.7, 2.1)
+		var far := randf_range(1.15, 1.4)
+		out.append([SHOT_TIMES[i], from, to, far, near] if randf() < 0.5 else [SHOT_TIMES[i], from, to, near, far])
+		# la siguiente gira entre 60 y 120 grados, a un lado o al otro
+		ang += randf_range(PI / 3, TAU / 3) * (1 if randf() < 0.5 else -1)
+	return out
+
+
 func _run_shots() -> void:
 	var left := _t
-	for i in SHOTS.size():
-		if left < SHOTS[i][0]:
+	for i in _shots.size():
+		if left < _shots[i][0]:
 			if i != _shot and left >= 0.0:
 				_shot = i
 				Audio.play_sfx("woosh", -9.0, 0.85 + i * 0.08)
 			return
-		left -= SHOTS[i][0]
-	_shot = SHOTS.size()
+		left -= _shots[i][0]
+	_shot = _shots.size()
 	if left >= HUSH:
 		_stage = FALLING
 		_t = 0.0
@@ -167,13 +185,13 @@ func _draw_cine() -> void:
 		_cine.draw_texture(_big, -size / 2, Color(1, 1, 1, clampf(_t / 0.1, 0.0, 1.0)))
 		_cine.draw_set_transform(Vector2.ZERO)
 		return
-	if _shot >= SHOTS.size():
+	if _shot >= _shots.size():
 		return
 	var i := maxi(_shot, 0)
-	var s: Array = SHOTS[i]
+	var s: Array = _shots[i]
 	var before := 0.0
 	for j in i:
-		before += SHOTS[j][0]
+		before += _shots[j][0]
 	var u := clampf((_t - before) / s[0], 0.0, 1.0)
 	var a: Vector2 = s[1] * size
 	var b: Vector2 = s[2] * size
