@@ -287,15 +287,6 @@ func _build_ui() -> void:
 		add_child(_items)
 	score_box.visible = Session.mode != Session.Mode.VERSUS
 
-	# jefe final: las reglas de la mesa que toca, siempre a la vista
-	lbl_stage = UI.text("", Palette.PINK)
-	lbl_stage.position = Vector2(20, 42)
-	lbl_stage.mouse_filter = Control.MOUSE_FILTER_PASS
-	lbl_stage.visible = false
-	InfoPopup.attach(lbl_stage, func():
-		return _stage_lines().map(func(l): return [tr(l[0]).to_upper() + ": " + tr(l[1]), Palette.CREAM]))
-	add_child(lbl_stage)
-
 	if Session.mode == Session.Mode.ZEN:
 		var fin := UI.button("TERMINAR", _finish_zen)
 		fin.position = Vector2(540, 326)
@@ -329,7 +320,7 @@ func _build_ui() -> void:
 	add_child(flash)
 	if Session.mode == Session.Mode.RUN:
 		UI.display_3d(self, [chip_icon] + jokers_grid.get_children())
-	for panel in [hud, left, right, score_box, hint, lbl_stage]:
+	for panel in [hud, left, right, score_box, hint]:
 		panel.z_index = Z_HUD
 
 
@@ -446,6 +437,18 @@ func _spawn_sphere() -> void:
 	_table_layer.add_child(_sphere)
 	_sphere.setup(views, engine.panel)
 	_sphere.card_pressed.connect(_on_card_pressed)
+	for c in get_children():
+		if c != fx_layer and not c.is_ancestor_of(_sphere):
+			_let_through(c)
+
+
+## Con la esfera, arrastrar por encima del HUD o de los personajes también la
+## gira. Los botones, los comodines y las reglas siguen respondiendo.
+func _let_through(n: Node) -> void:
+	if n is Container or n is Fighter or (n is Label and n != lbl_stage):
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in n.get_children():
+		_let_through(c)
 
 
 func _is_final() -> bool:
@@ -463,7 +466,6 @@ func _apply_stage() -> void:
 		return
 	preview_time = minf(_run_preview, engine.stage_rules.get("preview", _run_preview))
 	miss_show = engine.stage_rules.get("miss_show", _run_miss_show)
-	lbl_stage.visible = true
 	lbl_stage.text = " + ".join(_stage_lines().map(func(l): return tr(l[0]).to_upper()))
 
 
@@ -722,7 +724,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 				Net.send({"t": "flip", "i": d["index"]})
 		"called":
 			# el Sabueso enseña la carta cuya pareja hay que encontrar
-			views[d["index"]].highlight = Palette.GOLD
+			views[d["index"]].highlight = CALLED
 			UI.float_text(fx_layer, tr("¡BUSCA SU PAREJA!"), _card_center(d["index"]) - Vector2(0, 30), Palette.GOLD)
 		"match":
 			if Session.mode == Session.Mode.VERSUS:
@@ -986,6 +988,13 @@ func _build_enemy_box() -> Control:
 		what.autowrap_mode = TextServer.AUTOWRAP_WORD
 		what.custom_minimum_size = Vector2(170 - (_side_x.y - 450), 0)
 		box.add_child(what)
+		if _is_final():
+			# en vez de su frase, los jefes cuyas reglas trae la mesa que toca
+			lbl_stage = what
+			what.add_theme_color_override("font_color", Palette.PINK)
+			what.mouse_filter = Control.MOUSE_FILTER_PASS
+			InfoPopup.attach(what, func():
+				return _stage_lines().map(func(l): return [tr(l[0]).to_upper() + ": " + tr(l[1]), Palette.CREAM]))
 	else:
 		box.add_child(UI.text(tr(_enemy["style"]), Palette.PARCHMENT))
 	return box
@@ -1110,9 +1119,12 @@ func _on_swap(a: int, b: int) -> void:
 				v.highlight = _idle_highlight(v))
 
 
-## Borde de una carta cuando no hay aviso: dorado en la que enseña el Sabueso.
+const CALLED := Palette.MAGENTA
+
+
+## Borde de una carta cuando no hay aviso: solo lo lleva la que enseña el Sabueso.
 func _idle_highlight(v: CardView) -> Color:
-	return Palette.GOLD if engine.called and engine.first >= 0 and views.find(v) == engine.first else Color(0, 0, 0, 0)
+	return CALLED if engine.called and engine.first >= 0 and views.find(v) == engine.first else Color(0, 0, 0, 0)
 
 
 func _on_peek(indices: Array, color := Palette.CYAN, seconds := PEEK_TIME) -> void:

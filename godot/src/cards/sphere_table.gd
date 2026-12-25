@@ -16,9 +16,9 @@ const RAIL := preload("res://src/cards/table_rail.gdshader")
 const RADIUS := 240.0
 ## Cuánto se aparta la cámara del centro para ver varias mesitas a la vez.
 const BACK := 200.0
-## Distancia a la mesita elegida (a este campo de visión, 1,25 px por unidad).
-const NEAR := 240.0
 const FOV := 62.0
+## Sitio que ocupa en pantalla la mesita elegida, entre los dos personajes.
+const NEAR_ROOM := Vector2(232, 278)
 ## Las mesitas van en zigzag, una arriba y otra abajo: así ninguna queda en un
 ## polo y todas se ven derechas.
 const TILT := 0.6155
@@ -55,6 +55,7 @@ var _dragging := false
 var _last := Vector2.ZERO
 var _hover := -1
 var _card := Vector2(48, 64)
+var _near := RADIUS
 var _dirty := true
 var _touring := false
 var _table_spots: Array[Control] = []
@@ -96,6 +97,8 @@ func setup(cards: Array[CardView], p_side: int) -> void:
 	side = p_side
 	tables = cards.size() / (side * side)
 	_card = cards[0].card_size()
+	var full := _card * side + GAP * (side - 1) + Vector2(20, 20)
+	_near = 180.0 / tan(deg_to_rad(FOV / 2.0)) / minf(NEAR_ROOM.x / full.x, NEAR_ROOM.y / full.y)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# el fondo de la pelea se apaga para que destaque la esfera
 	_dim.color = Color(Palette.INK, 0.8)
@@ -333,7 +336,7 @@ func _aim(a: Vector2) -> void:
 func _place_camera() -> void:
 	var look := _look(Vector2(_yaw, _pitch))
 	var k := _zoom * _zoom * (3.0 - 2.0 * _zoom)
-	_camera.transform = Transform3D(look, look * Vector3(0, 0, lerpf(BACK, NEAR - RADIUS, k)))
+	_camera.transform = Transform3D(look, look * Vector3(0, 0, lerpf(BACK, _near - RADIUS, k)))
 	_dirty = true
 
 

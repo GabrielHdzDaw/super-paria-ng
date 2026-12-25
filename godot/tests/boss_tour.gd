@@ -1,7 +1,7 @@
 extends "res://tests/screenshot_tour.gd"
 ## Capturas y comprobaciones del Sabueso, el jefe final y la esfera (ratón y,
 ## con SP_MOBILE=1, dedo), entrando por el selector de peleas de la galería dev.
-## xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/boss_tour.tscn -- carpeta
+## SHOTS_DIR=carpeta xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 res://tests/boss_tour.tscn
 ##   SHOTS_LOCALE=en, en inglés; SHOTS_STYLE=square, con cartas ilustradas;
 ##   SHOTS_PART=hound|final|sphere, solo esa parte.
 
@@ -12,6 +12,17 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_fails += 1
 		print("FALLO: ", what)
+
+
+## Entre captura y captura no se dibuja, para que vaya más deprisa. Necesita
+## --fixed-fps, y hay que quitarlo si el juego pasa a usar partículas de GPU.
+func _shot(name: String, wait := 0.5) -> void:
+	await _wait(wait)
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await get_tree().process_frame
+	await super(name, 0.0)
+	RenderingServer.render_loop_enabled = false
 
 
 func _wait(s: float) -> void:
@@ -176,17 +187,21 @@ func _sphere() -> void:
 	await _drag(Vector2(320, 180), Vector2(120, 30))
 	_check(sp._yaw - yaw > 0.4, "arrastrar gira la esfera")
 	_check(e.attempts == 0 and e.first == -1, "arrastrar no levanta cartas")
+	# también empezando sobre un personaje, donde no hay esfera a la vista
+	yaw = sp._yaw
+	await _drag(g.foe.get_global_rect().get_center(), Vector2(-100, 0))
+	_check(yaw - sp._yaw > 0.2, "se puede arrastrar por encima de los personajes")
 	await _wait(1.0)
 	await _shot("b_12_esfera_girada", 0.1)
 	# tocar una mesita la acerca, sin levantar nada
 	var off: Vector2 = sp.get_global_transform().origin
 	var t := -1
+	var middle: Vector2 = sp.size / 2
 	for k in sp.tables:
 		var at: Vector2 = sp._project(sp._stands[k].position)
-		if at != Vector2.INF and Rect2(200, 60, 240, 240).has_point(at + off):
+		if at != Vector2.INF and (t < 0 or at.distance_to(middle) < sp._project(sp._stands[t].position).distance_to(middle)):
 			t = k
-			await _click(at + off)
-			break
+	await _click(sp._project(sp._stands[t].position) + off)
 	_check(t >= 0 and sp.focused == t, "tocar una mesita la elige")
 	_check(e.first == -1, "el primer toque no levanta cartas")
 	await _wait(1.0)

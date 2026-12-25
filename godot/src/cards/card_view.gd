@@ -333,7 +333,7 @@ func _draw_hidden_suit() -> void:
 
 func _draw_highlight() -> void:
 	if highlight.a > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), highlight, false, 2.0)
+		draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), highlight, false, 4.0)
 
 
 func _draw_mini() -> void:
