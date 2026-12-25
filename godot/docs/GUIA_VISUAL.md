@@ -10,9 +10,9 @@ definitivo encaje sin tocar código.
 
 - Las cartas son lo único claro y limpio de la pantalla (crema con contorno tinta);
   el resto vive en morados profundos con acentos neón, como un casino nocturno.
-- Del logo original se conservan el amarillo arcade con sombra magenta y la idea de
-  las cartas: SUPER en cian y PARIA en dorado con canto magenta, letras propias en
-  pixel art. **Las dos A son una pareja de ases** (`tools/gen_logo.py`, `src/ui/logos.gd`).
+- El logo tiene 14 diseños en pixel art con letras propias y sale uno al azar en cada
+  arranque; el principal, y el del icono, es **la pegatina** (`tools/gen_logo.py`,
+  `src/ui/logos.gd`). Todos caben en 289 × 138.
 - Del juego web se conserva la firma visual: **el marco blanco grueso**. Aquí es el
   panel 9-slice crema con contorno tinta (`ui/panel.png`) que envuelve cada pantalla.
 - Los fondos son psicodélicos y animados (patrón, distorsión por filas y ciclo de
