@@ -155,12 +155,28 @@ func _build_editions() -> void:
 
 static var fight_ante := 1
 static var fight_stage := 0
+## Modalidad de las cartas en las peleas. Empieza en la del menú y no la cambia.
+static var fight_style := ""
 
 
 func _build_fights() -> void:
 	var t := UI.title("PELEAS", 20, Palette.GOLD)
 	t.position = Vector2(14, 2)
 	add_child_page(t)
+	if fight_style == "":
+		fight_style = Session.chosen_style()
+	var styles := HBoxContainer.new()
+	styles.name = "Styles"
+	styles.position = Vector2(620 - 180, 4)
+	styles.add_theme_constant_override("separation", 4)
+	add_child_page(styles)
+	for s: String in CardStyle.ALL:
+		var b := UI.button(CardStyle.NAMES[s], func():
+			fight_style = s
+			_build())
+		b.custom_minimum_size = Vector2(88, 0)
+		b.disabled = s == fight_style
+		styles.add_child(b)
 	_fight_label("RIVALES", Vector2(14, 28))
 	var ids := Rival.ROSTER.keys()
 	for i in ids.size():
@@ -170,7 +186,7 @@ func _build_fights() -> void:
 			if Districts.of(a)["id"] == rd["district"]:
 				at = a
 		_fight_button(load("res://assets/art/districts/rival_%s.png" % ids[i]), rd["name"], Vector2(14 + (i % 10) * 61, 40 + (i / 10) * 56),
-			Session.start_fight.bind("rival", ids[i], at))
+			Session.start_fight.bind("rival", ids[i], at, 0, fight_style))
 	_fight_label("JEFES", Vector2(14, 156))
 	var bosses := Catalog.BOSSES.keys()
 	for i in bosses.size():
@@ -178,7 +194,7 @@ func _build_fights() -> void:
 		var pos := Vector2(14 + (i % 10) * 61, 168 + (i / 10) * 56)
 		var final := id == Catalog.FINAL_BOSS
 		_fight_button(load(Catalog.boss_icon(id)), tr(Catalog.BOSSES[id]["name"]), pos, func():
-			Session.start_fight("boss", id, RoguelikeRun.ANTES if final else fight_ante, fight_stage if final else 0))
+			Session.start_fight("boss", id, RoguelikeRun.ANTES if final else fight_ante, fight_stage if final else 0, fight_style))
 	var last := Catalog.FINAL_STAGES.size()
 	var row := HBoxContainer.new()
 	row.position = Vector2(14, 288)
@@ -191,7 +207,7 @@ func _build_fights() -> void:
 		fight_stage = (fight_stage + 1) % last
 		_build()))
 	row.add_child(UI.button("LA ESFERA", func():
-		Session.start_fight("boss", Catalog.FINAL_BOSS, RoguelikeRun.ANTES, last - 1)))
+		Session.start_fight("boss", Catalog.FINAL_BOSS, RoguelikeRun.ANTES, last - 1, fight_style)))
 
 
 func _fight_label(text: String, pos: Vector2) -> void:

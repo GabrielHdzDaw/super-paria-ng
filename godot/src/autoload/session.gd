@@ -156,13 +156,14 @@ var _held_run: RoguelikeRun
 
 
 ## kind: "rival" o "boss". stage: mesa del jefe final por la que se empieza.
-func start_fight(kind: String, id: String, ante: int, stage := 0) -> void:
+## style: modalidad de las cartas; vacía, la elegida en el menú.
+func start_fight(kind: String, id: String, ante: int, stage := 0, style := "") -> void:
 	if not practice:
 		_held_run = run
 	practice = true
 	autoplay = false
 	Tutorial.stop()
-	use_chosen_style()
+	active_style = style if style in CardStyle.ALL else chosen_style()
 	open_table(RoguelikeRun.for_fight(kind, id, ante, stage, active_style), GALLERY)
 
 
@@ -174,6 +175,7 @@ func end_fight() -> void:
 func leave_practice() -> void:
 	if practice:
 		practice = false
+		use_chosen_style()
 		table_back = ""
 		run = _held_run
 		_held_run = null

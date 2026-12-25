@@ -62,6 +62,12 @@ func _drag(from: Vector2, by: Vector2) -> void:
 	await _button(false, from + by)
 
 
+## La cortinilla va con el reloj real: mientras dura, no se puede cambiar de escena.
+func _settled() -> void:
+	while Scenes._busy:
+		await get_tree().process_frame
+
+
 ## Abre una pelea y espera a que se pueda jugar.
 func _fight(kind: String, id: String, ante: int, stage := 0) -> Control:
 	while Scenes._busy:
@@ -131,12 +137,42 @@ func _pair_of(e: GameEngine, i: int) -> int:
 	return -1
 
 
+## El selector CLASICA / ILUSTRADA manda en la pelea y no toca la del menú.
+func _styles() -> void:
+	var chosen := Session.chosen_style()
+	for k in 2:
+		var style: String = CardStyle.ALL[1 - k]
+		await _settled()
+		var gallery := get_tree().current_scene
+		var pick: Button = gallery.find_child("Styles", true, false).get_child(1 - k)
+		if not pick.disabled:
+			await _click(pick.get_global_rect().get_center())
+			await _wait(0.2)
+		await _shot("b_01_peleas_%s" % style, 0.1)
+		await _click(Vector2(42, 60))  # el primer rival
+		await get_tree().scene_changed
+		await _wait(1.6)
+		await _settled()
+		get_tree().current_scene._play()
+		await get_tree().scene_changed
+		var g := get_tree().current_scene
+		await _playing(g)
+		_check(Session.run.style == style and g.views[0].square == (style == CardStyle.SQUARE), "la pelea usa las cartas elegidas: %s" % style)
+		await _shot("b_01_rival_%s" % style, 0.6)
+		await _settled()
+		Session.end_fight()
+		await get_tree().scene_changed
+		await _wait(1.0)
+		_check(Session.active_style == chosen and Session.chosen_style() == chosen, "la modalidad del menú no cambia")
+
+
 func _hound(kept: RoguelikeRun) -> void:
 	Scenes.go("res://scenes/dev/art_gallery.tscn")
 	await get_tree().scene_changed
 	await _wait(1.0)
 	get_tree().current_scene._go(4)
 	await _shot("b_01_peleas", 0.4)
+	await _styles()
 	var g := await _fight("boss", "hound", 1)
 	await _playing(g)
 	await _shot("b_02_sabueso", 0.6)
