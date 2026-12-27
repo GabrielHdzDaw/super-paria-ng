@@ -1,18 +1,12 @@
-# SuperParia: guía visual (pixel art)
+# SuperParia · Guía visual
 
-Versión 0.1, paso 1 de la migración a Godot. Todo el arte actual es **placeholder**,
-generado por `tools/gen_placeholders.py`; esta guía fija las reglas para que el arte
-definitivo encaje sin tocar código.
-
-![Menú principal](img/menu.png)
+El juego combina pixel art, animación por código y geometría 3D. Las capturas de esta guía documentan versiones anteriores. Para comprobar un recurso, consulta el [inventario](arte/Inventario.csv) y abre [el catálogo](arte/Catalogo.html) en un navegador local.
 
 ## Dirección: "casino psicodélico de medianoche"
 
 - Las cartas son lo único claro y limpio de la pantalla (crema con contorno tinta);
   el resto vive en morados profundos con acentos neón, como un casino nocturno.
-- El logo tiene 14 diseños en pixel art con letras propias y sale uno al azar en cada
-  arranque; el principal, y el del icono, es **la pegatina** (`tools/gen_logo.py`,
-  `src/ui/logos.gd`). Todos caben en 289 × 138.
+- El primer arranque usa la pegatina (`sticker`). Después, `Logos.pick()` elige otro diseño. Las piezas se encuentran en `assets/art/logo/`. `tools/gen_logo.py` genera los datos de `src/ui/logo_data.gd` y `src/ui/logos.gd` controla el movimiento.
 - Del juego web se conserva la firma visual: **el marco blanco grueso**. Aquí es el
   panel 9-slice crema con contorno tinta (`ui/panel.png`) que envuelve cada pantalla.
 - Los fondos son psicodélicos y animados (patrón, distorsión por filas y ciclo de
@@ -28,7 +22,7 @@ definitivo encaje sin tocar código.
 | Filtro de texturas | Nearest en todo el proyecto |
 | Snap | Transformaciones y vértices 2D al píxel |
 | Renderer | Compatibility (OpenGL 3 / WebGL 2: sirve también para web y móvil) |
-| Colores | Solo los 20 de la paleta (`src/autoload/palette.gd`) |
+| Colores | Paleta de referencia (`src/autoload/palette.gd`) |
 | Contornos | 1 px color `ink`, nunca negro puro |
 | Luz | De arriba a la izquierda: brillo arriba, sombra abajo/derecha |
 | Esquinas | Recortadas en escalera de 2 px (3 px en paneles) |
@@ -77,8 +71,7 @@ Cada palo tiene una pareja de acento (oscuro, claro) que usan sus figuras e insi
 | Titulares, nombres de combo, números grandes | Jersey 10 | múltiplos de 20 (20, 40, 80) | OFL |
 | Texto, botones, HUD | Silkscreen | 8 (y 16 para destacar) | OFL |
 
-Las dos fuentes se dibujan sin antialias. Sustituyen a Bebas Neue manteniendo el tono
-condensado y arcade.
+Jersey 15 se usa también en `UI.BIG_FONT`. Conserva las licencias de `assets/fonts/` y comprueba los palos, los signos matemáticos y los acentos en los cuatro idiomas.
 
 ## Tamaños de los assets
 
@@ -100,8 +93,7 @@ condensado y arcade.
 | Panel 9-slice (marco) | 24 × 24, márgenes 6 | `ui/panel.png` |
 | Botón 9-slice (4 estados) | 16 × 16, márgenes 4 | `ui/button_{normal,hover,pressed,disabled}.png` |
 
-Todo está en `assets/art/placeholder/`. Para poner arte definitivo basta con sustituir
-un PNG por otro del mismo nombre y tamaño.
+Estas rutas son relativas a `assets/art/placeholder/`. Antes de sustituir un recurso comprueba sus dimensiones reales, el canal alfa y los márgenes de los paneles en el inventario.
 
 ## Cartas
 
@@ -112,11 +104,11 @@ un PNG por otro del mismo nombre y tamaño.
   retrato en J/Q/K + palo grande en el as.
 - Cartas especiales: borde interior de 1 px del color del tipo + insignia arriba a la
   derecha (Gold dorado, Glass cian, Clock crema, Bomb naranja).
-- Comodines: marco del color de su rareza (teal, blue, magenta) y 1–3 gemas; la ventana
+- Comodines: marco del color de su rareza (verde azulado, azul, magenta y dorado) y 1–3 gemas; la ventana
   central es para su icono.
 - Hover: la carta sube 2 px y deja una sombra tinta debajo. Volteo: *squash* horizontal de 0,16 s.
 
-## Pantallas (objetivo)
+## Composición de referencia para la mesa clásica
 
 | Pantalla | Composición |
 | --- | --- |
@@ -131,20 +123,30 @@ un PNG por otro del mismo nombre y tamaño.
 al azar sobre el logo (`title.gd`), caída con estallido y destello blanco (respeta «Destellos» y
 «Vibración de pantalla» de Opciones) y «PULSA START». Capturas: `tests/title_tour.tscn`.
 
-## Pendiente para el arte definitivo
+## Componentes actuales
 
-- Iconos de los 15 comodines, 8 mejoras y 5 jefes.
-- Fondos animados propios por ante y por jefe (paso 4).
-- Diseño propio de figuras: los retratos actuales son solo de relleno.
+| Componente | Recursos y composición | Prueba visual |
+|---|---|---|
+| Menú | `assets/art/menu/`, dos capas de 296 × 204 para un área visible de 280 × 188. Los textos se traducen por separado. | `menu_tour` |
+| Ilustrada | `assets/art/square/`, cartas de 44 × 44 con motivos por valor y color por palo. Los boosts usan un anillo de rareza. | `square_tour` |
+| Barrios | `assets/art/districts/`, mapas de 1280 × 360, tiendas, eventos y retratos. Mantén libres los nodos y el HUD. | `districts_all_tour` |
+| Personajes | `Avatar` compone el retrato y la figura del mapa. `Cast` y `Fighter` definen el aspecto y los gestos en VS y en mesa. | `avatar_tour`, `versus_tour` |
+| Jefe final | `SphereTable` distribuye seis mesas alrededor de la cámara. Revisa las flechas, la carta retenida y la vuelta a la vista general. | `boss_tour` |
 
-## Pantallas actuales
+Las escenas de prueba se encuentran en `tests/` con extensión `.tscn`. Comprueba la lectura con efectos CRT y sin ellos, la versión táctil y el uso de símbolos además del color.
+
+![Motivos de las cartas ilustradas](img/cartas_ilustradas.png)
+
+## Mantener el inventario
+
+Ejecuta `python tools/inventario_arte.py` desde la raíz para reconstruir `docs/arte/Inventario.csv`, `Catalogo.html` y el paquete local `SuperParia_Arte.zip`. Conserva antes una copia de las asignaciones y notas manuales porque el generador reescribe los archivos. El CSV usa UTF-8 y punto y coma.
+
+Los registros PNG corresponden a archivos existentes. «Nuevo» propone iconos para jefes que comparten imagen. «Código» identifica elementos generados en ejecución. Para cambiar ilustraciones generadas revisa primero el script correspondiente en `tools/` y conserva los originales editables. Los generadores gráficos que importan PIL requieren Pillow.
+
+## Capturas históricas
 
 | | |
 | --- | --- |
 | ![](img/pantallas/02_arcade_combo.png) | ![](img/pantallas/03_hall_shop.png) |
 | ![](img/pantallas/06_boss_intro.png) | ![](img/pantallas/08_picker.png) |
 | ![](img/pantallas/09_summary.png) | ![](img/pantallas/11_time_up.png) |
-
-Fondos por contexto (`BattleBackground.PRESETS`): menú morado, ante 1 azul/teal,
-ante 2 orquídea, ante 3 ámbar, jefe rojo, Zen menta lento, victoria dorada y derrota
-apagada. Cambian con una onda de 1,4 s, como la entrada a combate.

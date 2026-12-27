@@ -1,6 +1,6 @@
 extends Node
 ## Progreso entre partidas: estadísticas acumuladas y desbloqueos.
-## Se guarda en user://progress.cfg. Los logros están en Catalog.UNLOCKS.
+## Progreso por edición. Catalog.ACHIEVEMENTS define los logros y Catalog.UNLOCKS los desbloqueos.
 
 signal unlocked(id: String, kind: String)
 signal achieved(id: String)

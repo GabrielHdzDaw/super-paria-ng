@@ -1,50 +1,40 @@
-# Steam: puesta en marcha
+# Integración de Steam
 
-El juego funciona sin Steam. Todo lo de esta guía activa las funciones de Steam cuando tengas app id.
+[Inicio](../README.md) · [Pruebas y exportación](DESARROLLO.md)
 
-## 1. GodotSteam
+El proyecto funciona en local. La configuración actual usa el identificador de pruebas 480 y una URL genérica de la tienda. La integración depende de [Platform](../src/autoload/platform.gd). El [servidor de récords](../server/leaderboard/README.md) y las partidas ENet funcionan por separado.
 
-1. En Godot, abre **AssetLib** y busca **GodotSteam GDExtension** (versión para Godot 4.x). Instálalo.
-2. Copia `steam_api64.dll` (Windows) o `libsteam_api.so` (Linux) junto al ejecutable exportado si el addon no lo hace solo.
-3. `Platform` detecta el singleton `Steam` al arrancar. Sin él, todo va en modo local.
+## Preparar una compilación
 
-## 2. App id
+1. Integra una versión de GodotSteam compatible con el proyecto y comprueba que la exportación incluye sus bibliotecas nativas.
+2. Configura `Platform.STEAM_APP_ID` y la página del juego en `Session.STEAM_URL`. La característica `demo` limita el contenido. El código usa una sola constante de Steam, así que revisa el identificador de cada compilación antes de distribuirla.
+3. Comprueba `Platform.backend()`. Devuelve `steam` si la inicialización funciona y `local` en caso contrario. Prueba ambos arranques.
 
-- Cambia `STEAM_APP_ID` en `src/autoload/platform.gd` (ahora es 480, la app de pruebas de Valve).
-- Cambia `Session.STEAM_URL` (botón de lista de deseados de la demo).
-- La demo tiene su propio app id en Steamworks; exporta el preset "Windows Demo" con ese id.
+## Logros
 
-## 3. Logros
-
-En Steamworks > Stats & Achievements, crea los logros con estos nombres de API (los mismos que `Catalog.ACHIEVEMENTS`):
+Al iniciar con Steam se vuelven a registrar los logros locales. Usa los siguientes identificadores de `Catalog.ACHIEVEMENTS` en Steamworks.
 
 FIRST_WIN, ASCENDED, HALFWAY_UP, SUMMIT, GODLIKE, BEYOND, FLAWLESS, PERFECT_RUN, BOSS_SLAYER, ALL_BOSSES, COLLECTOR, ENDLESS_6, DAILY, WANDERER, TYCOON
 
-Iconos: 256x256, versión en color y en gris.
+## Clasificaciones de Run
 
-## 4. Rankings
+`Platform.board_for()` selecciona la tabla diaria (`daily_AAAA-MM-DD`), la infinita (`endless`) o la de ascensión (`ascension_0` a `ascension_8`). Excluye las runs cortas de la demo. Antes de registrar el resultado, `submit_run()` comprueba la repetición en el cliente mediante `Replay.verify()`.
 
-Se crean solos con `findOrCreateLeaderboard` (orden descendente, valor numérico):
+El registro local conserva diez entradas por tabla. Con Steam activo se solicita además la subida. Si el complemento admite `findOrCreateLeaderboard`, Platform pide una tabla numérica descendente. Si solo admite `findLeaderboard`, prepara las tablas de antemano.
 
-- `daily_AAAA-MM-DD`: una por día.
-- `endless`: mejor puntuación en modo infinito.
-- `ascension_0` … `ascension_8`.
+## Guardado en la nube
 
-Antes de enviar, `Platform.submit_run` repite la run con `Replay.verify`. Si la puntuación no cuadra, no se envía. Steam no valida en servidor: para rankings a prueba de trampas hará falta el servidor del VS online (fase 5), que podrá repetir el replay guardado en el historial.
+La configuración de Auto-Cloud se realiza en Steamworks. Revisa la carpeta de usuario `SuperParia` en cada plataforma y prueba con dos perfiles de prueba antes de publicar.
 
-## 5. Steam Cloud (Auto-Cloud)
+| Datos | Archivos que conviene evaluar |
+|---|---|
+| Progreso | `progress.cfg` y, por separado, `progress_demo.cfg` |
+| Partida en curso | `run.bin` o `run_demo.bin`, con su respaldo `.bak` |
+| Preferencias y tablas locales | `settings.cfg`, `leaderboards.cfg` |
+| Identidad y cola HTTP | `scores.cfg`. Comprueba posibles envíos duplicados antes de sincronizarlo. |
 
-En Steamworks > Steam Cloud, activa Auto-Cloud con:
+Un patrón limitado a `*.cfg` deja fuera la partida en curso. Comprueba la reanudación tras cambiar de equipo y la separación de la demo.
 
-| Raíz | Subdirectorio | Patrón |
-|---|---|---|
-| WinAppDataRoaming | SuperParia | `*.cfg` |
-| LinuxXdgDataHome | SuperParia | `*.cfg` |
+## Mando y Steam Deck
 
-Archivos: `progress.cfg`, `settings.cfg`, `leaderboards.cfg` (la demo usa `progress_demo.cfg`).
-
-## 6. Steam Deck
-
-- El mando mueve el puntero (autoload `Gamepad`). Marca en Steamworks que el juego usa "mando con puntero".
-- La resolución 640x360 escala a 1280x800 con bandas finas; los textos se leen bien a esa escala.
-- Pendiente: probar en hardware real.
+`Gamepad` convierte la cruceta y los sticks en un puntero. A acepta y B o Start cancelan. Comprueba el menú, el mapa y la esfera en hardware real a 1280 × 800. La resolución base es 640 × 360.

@@ -27,6 +27,11 @@ def png(path):
  p=Path(path); f=p.stem; folder=p.parent.name
  def a(g,n,note='',pr=2):add(g,n,f,path,dim(path),note,'PNG',pr,path)
  if path=='icon.png':return a('Identidad','Icono de SuperParia','Aplicación y ventana. Verificar a tamaño pequeño.',1)
+ if folder=='menu':
+  mode,layer=f.rsplit('_',1)
+  return a('Menú · '+mode,{'front':'Primer plano','back':'Fondo'}[layer],'Conservar el margen para el paralaje.')
+ if p.parent.parent.name=='logo':
+  return a('Logotipo · '+folder,f,'Conservar la alineación con LogoData y la secuencia de fotogramas.')
  if folder=='cursor':return a('Interfaz · cursor',dict(point='Puntero',press='Pulsación',tap='Toque')[f],'Mantener el punto de contacto.')
  if folder=='districts':
   k,t=f.split('_')
@@ -96,8 +101,10 @@ for k,line in re.findall(r'"(\w+)": (.*)',block(av,'PARTS')):
   if x=='none':continue
   code('Avatar · capas',parts[k]+' · '+opts.get(x,'paleta'),k+'_'+x,avatar,'48 × 48','Capa modular. Mantener el anclaje en todas las combinaciones.' if choices else 'Cambios de color del mismo dibujo.')
 code('Avatar · mapa','Caminata e inactividad','walker',avatar,'12 × 20','Conservar los rasgos del retrato al reducirlo.')
-for k,v in dic('THEMES',read('src/ui/menu_card.gd')).items():
- code('Menú · tarjetas',v['title'],k,'src/ui/menu_card.gd','208 × 124','Ilustración superior de 84 px de alto. Título traducible por separado.',2)
+code('Menú','Ilustración por modo','picture','src/ui/mode_picture.gd','280 × 188','Dos capas con margen y animaciones por código.')
+code('Personajes','Gestos en la mesa','fighter','src/ui/fighter.gd')
+code('Personajes','Reparto de jefes','cast','src/ui/cast.gd')
+code('Mesa 3D','Esfera del Gran Crupier','sphere','src/cards/sphere_table.gd')
 for k,n in dict(gear='Opciones',exit='Salir',left='Anterior',right='Siguiente').items():code('Interfaz · controles',n,k,'src/ui/icon_button.gd','26 × 26' if k in ['gear','exit'] else '28 × 32')
 for key,g,path in [('META_UPGRADES','Mejoras permanentes','scenes/meta/upgrades.gd'),('EDITIONS','Ediciones · cartas','src/cards/card_view.gd'),('JOKER_EDITIONS','Ediciones · comodines','src/ui/joker_view.gd')]:
  for k,d in dic(key).items():code(g,name(d),k,path,note=desc(d))
@@ -105,8 +112,8 @@ for k,d in dic('ACHIEVEMENTS').items():
  add('Logros',name(d),k,'src/engine/catalog.gd','Por definir',desc(d)+' Concepto opcional. No hay PNG individual en el proyecto.','Opcional',3)
 for i,n in enumerate(['Acierto','GREAT','COOL','CRAZY','MANIAC','INSANE','SEER','GODLIKE'],1):
  code('Combos',f'×{i} · {n}','combo_'+str(i),'src/ui/combo_impact.gd',note=('Impacto y vibración sin rótulo.' if i==1 else 'Rótulo dinámico, degradado y destello.' if i<8 else 'Remate. Letras, rayos, onda expansiva y eco. Ver también combo_text.gd.'),pr=2)
-for k in re.search(r'const ALL := \[([^\]]+)',read('src/ui/logos.gd')).group(1).split(','):
- k=k.strip();code('Identidad · Super Paria','Super Paria · '+('cartas '+k if k.isdigit() else k),k,'src/ui/logos.gd','640 × 112','Variante animada del título. Revisar como familia, sin hornear el movimiento.')
+for k in dic('DESIGNS',read('src/ui/logo_data.gd')):
+ code('Identidad · Super Paria',k,k,'src/ui/logos.gd',note='Animación por piezas de LogoData.')
 for k,n in [('table','Mesa y tapete'),('rail','Canto de mesa'),('card','Volumen y papel de carta'),('light','Luz del combo'),('shadow','Sombras de contacto')]:
  code('Mesa 2.5D',n,k,'src/cards/table_3d.gd',note='Material o geometría en tiempo real. Validar con inclinación e iluminación.',pr=2)
 for p in sorted((root/'src').rglob('*.gdshader')):
@@ -134,7 +141,7 @@ assert all((root/r[8]).exists() for r in items if r[8])
 assert all((root/r[6]).exists() for r in items if r[1] not in ('Nuevo','Opcional'))
 assert all(len(r)==len(cols) and r[3] and r[4] for r in items)
 with (out/'Inventario.csv').open('w',encoding='utf-8-sig',newline='') as f:
- w=csv.writer(f,delimiter=';');w.writerow(cols);w.writerows(items)
+ w=csv.writer(f,delimiter=';',lineterminator='\n');w.writerow(cols);w.writerows(items)
 images={p:'data:image/png;base64,'+base64.b64encode((root/p).read_bytes()).decode() for p in paths}
 html="""<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SuperParia · Inventario de arte</title>
 <style>
@@ -173,11 +180,11 @@ $('more').onclick=()=>{max+=60;render()};document.querySelector('nav').oninput=(
 </script></html>"""
 counts=collections.Counter(r[1] for r in items)
 html=html.replace('__COUNTS__',f'{len(items)} registros · {len(paths)} PNG existentes · {counts["Nuevo"]} iconos nuevos propuestos · {counts["Opcional"]} conceptos opcionales.').replace('__DATA__',json.dumps([cols,items,images],ensure_ascii=False).replace('</','<\\/'))
-(out/'Catalogo.html').write_text(html,encoding='utf8')
+(out/'Catalogo.html').write_text(html,encoding='utf8',newline='\n')
 with zipfile.ZipFile(out/'SuperParia_Arte.zip','w',zipfile.ZIP_DEFLATED) as z:
  for file in ['Catalogo.html','Inventario.csv']:z.write(out/file,file)
  for p in paths:z.write(root/p,'Referencias/'+p)
  for p in (root/'docs/img').rglob('*.png'):z.write(p,'Guia/img/'+p.relative_to(root/'docs/img').as_posix())
  z.write(root/'docs/GUIA_VISUAL.md','Guia/GUIA_VISUAL.md')
- z.writestr('LEEME.txt','Abre Catalogo.html en el navegador. Inventario.csv contiene la misma lista para Excel o LibreOffice (UTF-8, separador de punto y coma). Referencias conserva las rutas y los PNG originales. La guía y las capturas son históricas. Para tamaños, nombres y recuentos utiliza el catálogo. Conserva los archivos editables aparte y entrega los PNG por carpetas. Los códigos de prioridad son una propuesta de trabajo.')
+ z.writestr('LEEME.txt','Abre Catalogo.html en el navegador. Inventario.csv contiene la misma lista para Excel o LibreOffice (UTF-8, separador de punto y coma). Referencias conserva las rutas y los PNG originales. Las capturas son históricas. Para tamaños, nombres y recuentos utiliza el catálogo. Conserva los archivos editables aparte y entrega los PNG por carpetas. Los códigos de prioridad son una propuesta de trabajo.')
 

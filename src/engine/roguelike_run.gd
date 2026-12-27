@@ -1,11 +1,9 @@
 class_name RoguelikeRun
 extends RefCounted
-## Estado y reglas de una run: 3 antes × 3 mesas (la 3.ª es un jefe), hall con
-## tienda, mazo y comodines, economía de fichas y tiempo arrastrado.
-##
-## Flujo: hall -> start_board() -> (la escena juega la mesa) -> finish_board()
-## -> elegir comodín (mesa normal) o mejora (jefe) -> [evento] -> hall ...
-## -> won / lost. Tras la 1.ª mesa de cada ante hay un evento.
+## Gestiona el mapa, las mesas, las compras y las recompensas de una run.
+## La campaña completa recorre cinco barrios. La demo limita max_antes.
+## start_board() crea la mesa y finish_board() procesa el resultado.
+## La ruta del mapa determina los encuentros antes del jefe.
 
 const ANTES := 5
 const BOARDS_PER_ANTE := 3

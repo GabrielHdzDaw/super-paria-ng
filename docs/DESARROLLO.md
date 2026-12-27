@@ -1,0 +1,96 @@
+# Desarrollo de SuperParia
+
+[Inicio](../README.md) · [Arte](GUIA_VISUAL.md) · [Steam](STEAM.md) · [Servidor](../server/leaderboard/README.md)
+
+## Historial y carpetas
+
+La rama local `codex/godot-local` parte de `f300150` de [claude/project-thread-4axrul](https://github.com/GabrielHdzDaw/super-paria-ng/tree/claude/project-thread-4axrul). En aquella rama, Angular ocupa la raíz y Godot vive en `godot/`. Aquí la raíz contiene el proyecto de Godot y se conserva `server/leaderboard/`. La carpeta local anidada `godot/`, si existe, es una copia antigua ignorada. Abre siempre el proyecto de la raíz en esta rama.
+
+Para revisar novedades sin cambiar de rama, ejecuta desde la raíz lo siguiente.
+
+```powershell
+git status -sb
+git fetch origin
+git log --oneline f300150..origin/claude/project-thread-4axrul -- godot server
+git diff origin/claude/project-thread-4axrul:godot/src HEAD:src
+```
+
+Antes de integrar cambios en el repositorio de Angular, adapta las rutas del juego a `godot/`. Fusionar la reorganización completa eliminaría archivos web en la rama de destino. Revisa los cambios del servidor por separado. Deja fuera de Git las claves de firma, las compilaciones, la caché y los ZIP.
+
+## Estructura
+
+| Carpeta | Contenido |
+| --- | --- |
+| `assets/art/placeholder/` | Arte provisional generado por `tools/gen_placeholders.py` |
+| `assets/audio/` | Música (ogg), efectos y voces de combo del juego original |
+| `assets/fonts/` | Jersey 10, Jersey 15 y Silkscreen (licencia OFL, incluida) |
+| `src/autoload/` | `Palette` (colores), `Audio` (música y efectos), `Scenes` (transiciones), `Session` (modo, run en curso, ajustes y récords), `Parallax` (ratón), `Progress` (logros y desbloqueos) |
+| `src/engine/` | Reglas puras, sin nodos: `GameEngine`, `RoguelikeRun`, `Catalog` (comodines, mejoras, jefes, cartas especiales), `SeededRng` |
+| `src/cards/` | `CardView`: carta compuesta por código |
+| `src/ui/` | Tema, `BattleBackground` (fondo psicodélico propio), `JokerView`, `ClockIcon`, utilidades de *juice* (`UI`) |
+| `scenes/game/` | Partida (partida y HUD) |
+| `scenes/run/` | Hall (tienda, mazo, comodines) y elección de comodín o mejora |
+| `scenes/summary/`, `scenes/options/` | Resumen final y opciones |
+| `tests/` | Tests del motor y recorrido de capturas |
+| `docs/` | [Guía visual](GUIA_VISUAL.md) |
+
+| `scenes/versus/` | Sala y resultado del duelo por red. `Net` gestiona ENet. |
+| `scenes/run/versus_table.tscn` | Presentación y apuesta en la campaña |
+| `src/cards/table_3d.gd` y `sphere_table.gd` | Presentación de la mesa y de la esfera final |
+| `scenes/meta/`, `avatar/`, `records/` dentro de `scenes/` | Mejoras permanentes, personaje y récords |
+
+## Datos locales
+
+En Windows, `user://` corresponde a `%APPDATA%\SuperParia`. Para probar sin tocar tu perfil, inicia una sesión de PowerShell y asigna `$env:APPDATA = "$PWD\.godot\pruebas"` antes de abrir el juego en esa sesión.
+
+| Archivo | Contenido |
+|---|---|
+| `settings.cfg` | Preferencias, idioma y avatar |
+| `progress.cfg` o `progress_demo.cfg` | Logros, desbloqueos e historial de hasta 20 runs |
+| `run.bin` o `run_demo.bin` y su `.bak` | Partida reanudable y respaldo |
+| `leaderboards.cfg` | Clasificaciones locales de Platform |
+| `scores.cfg` | Récords de Arcade y Run, identificador y cola de envío de Leaderboard |
+
+## Pruebas desde PowerShell
+
+En este equipo el ejecutable está junto a la carpeta del proyecto. Ajusta la primera línea si lo tienes en otra ruta. La importación prepara las clases, los recursos y las traducciones en una copia recién clonada.
+
+```powershell
+$godot = '..\Godot_v4.7.2-stable_win64_console.exe'
+& $godot --headless --path . --import
+python tools/check_i18n.py
+foreach ($test in 'run_tests','run_resume','check_locales','table_3d') {
+    & $godot --headless --path . -s "res://tests/$test.gd"
+    if ($LASTEXITCODE -ne 0) { throw "Falló $test" }
+}
+```
+
+La revisión con Godot 4.7.2 dio 1.695 comprobaciones del motor, reanudación correcta, 1.184 entradas por idioma y los cinco tipos de mesa de la prueba 3D. Repite la importación después de editar `i18n/strings.csv`. Comprueba en pantalla los símbolos que requieren una fuente de respaldo.
+
+### Pruebas con imagen
+
+```powershell
+$env:SHOTS_DIR = "$PWD\.godot\shots"
+& $godot --path . res://tests/screenshot_tour.tscn
+& $godot --path . --fixed-fps 60 res://tests/boss_tour.tscn
+$env:SP_MOBILE = '1'
+& $godot --path . --resolution 2400x1080 res://tests/perf_bench.tscn
+Remove-Item Env:SP_MOBILE
+```
+
+Revisa también `menu_tour`, `title_tour`, `versus_tour` y `tutorial_tour` en `tests/`. Para validar la red hacen falta dos instancias. La simulación móvil permite evaluar el diseño, pero el rendimiento final se mide en el dispositivo.
+
+## Exportación
+
+Los perfiles de `export_presets.cfg` son Windows, Windows Demo, Linux, Android e iOS. Instala las plantillas correspondientes a tu versión de Godot y revisa el destino y la firma de cada perfil. Para comprobar los límites de la demo en el editor, inicia Godot con `$env:SUPERPARIA_DEMO = '1'` y elimina la variable después de la prueba. El perfil Windows Demo incluye la característica `demo`.
+
+## Rendimiento en móvil
+
+- Por defecto el móvil usa el escalado **RENDIMIENTO (PIXEL)**: dibuja a la resolución del juego
+  (800x360 en un 20:9) y lo estira, en vez de a la nativa (2400x1080, 9 veces más píxeles).
+  Se puede volver a ALTA RESOLUCION en Opciones > Pantalla.
+- El bloom de móvil (`crt_mobile.gdshader`) lee la pantalla ya desenfocada por la GPU (mipmaps)
+  con 5 muestras, en vez de las 34 del de PC.
+- Los fondos (`BattleBackground`, `MistBackground`) se dibujan en un SubViewport a la resolución
+  del juego (`LowRes`): se ven igual y no dependen de la resolución de la pantalla.
+- Opciones > Pantalla > MOSTRAR FPS enseña los FPS reales en el dispositivo.
