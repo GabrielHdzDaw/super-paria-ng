@@ -93,7 +93,7 @@ func _count() -> void:
 	var steps: Array = []
 	if kind == "arcade":
 		if r["won"]:
-			steps.append([tr("TIEMPO %d x 1000") % r["time"], r["time"] * 1000, Palette.MINT])
+			steps.append([tr("TIEMPO %d x 10000") % r["time"], r["time"] * 1000, Palette.MINT])
 		if r.get("singles", 0) > 0:
 			steps.append([tr("PAREJAS"), r.singles, Palette.CYAN])
 		for c in r["combos"]:
@@ -101,13 +101,13 @@ func _count() -> void:
 	await get_tree().create_timer(0.4).timeout
 	Session.run = null if kind == "run" else Session.run
 	for s in steps:
-		_row(s[0], "+%d" % s[1], s[2])
+		_row(s[0], "+%d" % GameUnits.amount(s[1]), s[2])
 		await _count_to(total, total + s[1])
 		total += s[1]
 	if kind == "arcade":
 		_row("PRECISION", "%d%%" % int(r["accuracy"] * 100))
 		_row("MESA", r.get("size", "4x4"), Palette.CYAN)
-		_total.text = "%d" % r["score"]
+		_total.text = "%d" % GameUnits.amount(r["score"])
 	elif kind == "run":
 		if r.get("endless", false):
 			_row("BARRIO ALCANZADO", str(r["ante"]), Palette.GOLD)
@@ -126,10 +126,10 @@ func _count() -> void:
 			top.sort_custom(func(a, b): return _run.highlights[a] > _run.highlights[b])
 			for key in top.slice(0, 2):
 				var source: String = Catalog.JOKERS.get(key, {}).get("name", key)
-				_row(tr(source), "+%d" % _run.highlights[key], Palette.MINT)
+				_row(tr(source), "+%d" % GameUnits.amount(_run.highlights[key]), Palette.MINT)
 		_row("SEMILLA", str(r["seed"]), Palette.STONE)
 		if r.get("souls", 0) > 0:
-			_row("ALMAS", "+%d" % r["souls"], Palette.SKY)
+			_row("ALMAS", "+%d" % GameUnits.amount(r["souls"]), Palette.SKY)
 		await _count_to(0, r["score"])
 	else:
 		_row("MESAS", str(r["boards"]))
@@ -149,7 +149,7 @@ func _count() -> void:
 			UI.burst(self, Vector2(320, 180), [Palette.GOLD, Palette.MAGENTA, Palette.CYAN], 40)
 		else:
 			var key: String = Session.arcade_key(r.get("size", "4x4")) if kind == "arcade" else kind
-			_row("RECORD", str(Session.records.get(key, 0)), Palette.STONE)
+			_row("RECORD", str(GameUnits.amount(Session.records.get(key, 0))), Palette.STONE)
 
 
 ## Clic izquierdo: acelera el recuento. Clic derecho: menú.
@@ -174,7 +174,7 @@ func _go_endless() -> void:
 func _count_to(from: int, to: int) -> void:
 	var steps := 2 if _fast else 12
 	for i in range(1, steps + 1):
-		_total.text = "%d" % int(lerp(float(from), float(to), float(i) / steps))
+		_total.text = "%d" % int(lerp(float(GameUnits.amount(from)), float(GameUnits.amount(to)), float(i) / steps))
 		if i % 3 == 0:
 			Audio.play_sfx("score", -14.0, 1.0 + i * 0.03)
 		await get_tree().create_timer(0.03).timeout

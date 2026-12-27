@@ -275,7 +275,7 @@ func _mark() -> void:
 
 func _describe(kind: String) -> String:
 	if kind == "continue":
-		return tr(Districts.name_of(Session.run.ante)) + "  ·  " + tr("%d PTS") % Session.run.score
+		return tr(Districts.name_of(Session.run.ante)) + "  ·  " + tr("%d PTS") % GameUnits.amount(Session.run.score)
 	if kind.begins_with("size_"):
 		return tr("%d SEGUNDOS") % int(Session.ARCADE_SIZES[kind.trim_prefix("size_")])
 	return ModePicture.THEMES[kind]["desc"]

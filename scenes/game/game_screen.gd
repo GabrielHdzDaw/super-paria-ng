@@ -873,7 +873,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			views[d["b"]].seen_mark = _photo()
 		"bonus":
 			_update_score.call_deferred()
-			UI.float_text(fx_layer, "+%d %s" % [d["score"], tr(Catalog.JOKERS.get(d.source, {}).get("name", d.source)).to_upper()], Vector2(535, 170), Palette.ORCHID)
+			UI.float_text(fx_layer, "+%d %s" % [GameUnits.amount(d["score"]), tr(Catalog.JOKERS.get(d.source, {}).get("name", d.source)).to_upper()], Vector2(535, 170), Palette.ORCHID)
 		"combo_banked":
 			_add_banked(d)
 			if d.get("score", 0) > 0:
@@ -891,9 +891,9 @@ func _on_event(type: String, d: Dictionary) -> void:
 			_refresh_hud()
 			if type == "time_changed" and d["source"] != "pair":
 				var col := Palette.MINT if d["delta"] > 0 else Palette.RED
-				UI.float_text(fx_layer, "%+ds" % int(d["delta"]), Vector2(330, 40), col)
+				UI.float_text(fx_layer, ("+" if d.delta > 0 else "") + GameUnits.seconds(d.delta) + "s", Vector2(330, 40), col)
 			elif type == "time_changed":
-				UI.float_text(fx_layer, "+%ds" % int(d["delta"]), Vector2(372, 30), Palette.MINT, 20)
+				UI.float_text(fx_layer, "+" + GameUnits.seconds(d.delta) + "s", Vector2(392, 30), Palette.MINT, 20)
 		"chips":
 			if d.chips > 0 and Session.mode == Session.Mode.RUN:
 				_money += d.chips
@@ -993,16 +993,16 @@ func _flash(color: Color, alpha: float) -> void:
 
 func _target_score() -> int:
 	var base := Session.run.score if Session.mode == Session.Mode.RUN else 0
-	return base + engine.live_score()
+	return GameUnits.amount(base + engine.live_score())
 
 
 ## Mesa / mínimo, en verde cuando ya llegas.
 func _refresh_goal() -> void:
 	if _collecting or lbl_goal == null or engine == null or Session.run == null:
 		return
-	var target := Session.run.board_target()
-	var have := engine.combo_score()
-	var pending := engine.live_score() - have
+	var target := GameUnits.amount(Session.run.board_target())
+	var have := GameUnits.amount(engine.combo_score())
+	var pending := GameUnits.amount(engine.live_score()) - have
 	_pending_bar.size = Vector2(132 * minf(1, float(have + pending) / target), 5)
 	_bank_bar.size = Vector2(132 * minf(1, float(have) / target), 5)
 	lbl_goal.text = tr("MESA %d / %d") % [have + pending, target]
@@ -1334,14 +1334,14 @@ func _refresh_hud() -> void:
 			else:
 				lbl_left.text = tr("BARRIO %d · MESA %d") % [run.ante, run.board_in_ante]
 			if not _collecting:
-				lbl_chips.text = str(engine.wallet + engine.chips_earned)
+				lbl_chips.text = str(GameUnits.amount(engine.wallet + engine.chips_earned))
 			if _challenge:
 				_challenge.text = run.bet_label()
 				var met: bool = run.bet_met(engine)
 				_challenge.modulate = Palette.MINT if met else (Palette.RED if run.wager in [1, 3] else Palette.GOLD)
 	if engine.timed:
 		var t := int(ceil(engine.time_left))
-		lbl_time.text = "%d" % t
+		_refresh_clock()
 		var warn := t <= 10 and engine.status == GameEngine.Status.PLAYING and engine.freeze_ticks == 0
 		clock.warning = warn
 		if lbl_goal:
@@ -1381,7 +1381,7 @@ func _reset_combo_ui() -> void:
 
 
 func _add_banked(d: Dictionary) -> void:
-	var row := UI.text("%s  +%d" % [d["name"], d["score"]], Palette.COMBO_COLORS[mini(d["level"], 8) - 2])
+	var row := UI.text("%s  +%d" % [d["name"], GameUnits.amount(d["score"])], Palette.COMBO_COLORS[mini(d["level"], 8) - 2])
 	combo_list.add_child(row)
 	combo_list.move_child(row, 0)
 	# queue_free no quita el nodo hasta el final del fotograma: hay que sacarlo
@@ -1706,7 +1706,19 @@ func _build_rival_board() -> void:
 
 ## Con el reloj en rojo suena un tic tac que acelera y sube un poco de volumen
 ## según se acerca a 0 (de 1 golpe/s y -18 dB a 4 golpes/s y -6 dB).
+func _refresh_clock() -> void:
+	# Los modificadores y la repetición siguen avanzando por segundos enteros.
+	var remaining := engine.time_left
+	if not tick_timer.is_stopped() and engine.status == GameEngine.Status.PLAYING:
+		var elapsed := clampf(tick_timer.wait_time - tick_timer.time_left, 0.0, 1.0)
+		var rate := engine.next_clock_rate()
+		remaining -= elapsed * minf(rate, remaining)
+	lbl_time.text = GameUnits.seconds(maxf(remaining, 0.01) if remaining > 0 else 0.0)
+
+
 func _process(delta: float) -> void:
+	if engine and engine.timed and not tick_timer.is_stopped() and not tick_timer.paused:
+		_refresh_clock()
 	if engine == null or not engine.timed or engine.status != GameEngine.Status.PLAYING \
 			or engine.freeze_ticks > 0 or engine.time_left > TICK_FROM or engine.time_left <= 0.0 \
 			or _collecting or tick_timer.is_stopped():

@@ -7,28 +7,28 @@ const JOKERS := {
 	"burning_heart": {"name": "Burning Heart", "rarity": "common", "desc": "Parejas de ♥: +3 s", "tag": "tiempo"},
 	"royal_court": {"name": "Royal Court", "rarity": "common", "desc": "Parejas J/Q/K: +3 s", "tag": "tiempo"},
 	"small_change": {"name": "Small Change", "rarity": "common", "desc": "Parejas A–5: +2 s", "tag": "tiempo"},
-	"gold_rush": {"name": "Gold Rush", "rarity": "common", "desc": "Parejas de ♦: +1 ficha", "tag": "oro"},
+	"gold_rush": {"name": "Gold Rush", "rarity": "common", "desc": "Parejas de ♦: +10 fichas", "tag": "oro"},
 	"momentum": {"name": "Momentum", "rarity": "common", "desc": "+1 s por pareja con combo ≥ 3", "tag": "combo"},
 	"hourglass": {"name": "Hourglass", "rarity": "uncommon", "desc": "+10 s al empezar cada mesa", "tag": "tiempo"},
 	"calm_mind": {"name": "Calm Mind", "rarity": "uncommon", "desc": "1 de cada 2 fallos no resta tiempo", "tag": "guardia"},
-	"pickpocket": {"name": "Pickpocket", "rarity": "uncommon", "desc": "+1 ficha por combo cerrado", "tag": "oro"},
+	"pickpocket": {"name": "Pickpocket", "rarity": "uncommon", "desc": "+10 fichas por combo cerrado", "tag": "oro"},
 	"elephant_memory": {"name": "Elephant Memory", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no rompe el combo", "tag": "guardia"},
 	"clairvoyant": {"name": "Clairvoyant", "rarity": "uncommon", "desc": "Cada 3 parejas enseña dos cartas tapadas", "tag": "vista"},
 	"greed": {"name": "Greed", "rarity": "rare", "desc": "Combos ×1,5, pero cada mesa empieza con −8 s", "tag": "combo"},
-	"piggy_bank": {"name": "Piggy Bank", "rarity": "rare", "desc": "Tope de interés +3", "tag": "oro"},
+	"piggy_bank": {"name": "Piggy Bank", "rarity": "rare", "desc": "Tope de interés +30", "tag": "oro"},
 	"bargain_hunter": {"name": "Bargain Hunter", "rarity": "rare", "desc": "Tienda un 25 % más barata", "tag": "oro"},
 	"second_chance": {"name": "Second Chance", "rarity": "rare", "desc": "Una vez por run, al agotarse el tiempo, +15 s", "tag": "guardia"},
-	"four_leaf_clover": {"name": "Four-Leaf Clover", "rarity": "rare", "desc": "Parejas de ♣: +2 s y +1 ficha", "tag": "oro"},
+	"four_leaf_clover": {"name": "Four-Leaf Clover", "rarity": "rare", "desc": "Parejas de ♣: +2 s y +10 fichas", "tag": "oro"},
 	# desbloqueables (ver UNLOCKS)
 	"lucky_seven": {"name": "Lucky Seven", "rarity": "common", "desc": "Parejas de 7: 1 de cada 2 veces, +7 s", "tag": "tiempo"},
-	"night_owl": {"name": "Night Owl", "rarity": "common", "desc": "Parejas de ♠: +2 s y +1 ficha", "tag": "oro"},
+	"night_owl": {"name": "Night Owl", "rarity": "common", "desc": "Parejas de ♠: +2 s y +10 fichas", "tag": "oro"},
 	"twin_flames": {"name": "Twin Flames", "rarity": "uncommon", "desc": "Al cerrar un combo CRAZY o mayor: +4 s", "tag": "combo"},
 	"fortune_teller": {"name": "Fortune Teller", "rarity": "uncommon", "desc": "Al empezar cada mesa enseña 4 cartas", "tag": "vista"},
 	"insurance": {"name": "Insurance", "rarity": "uncommon", "desc": "El primer fallo de cada mesa no resta tiempo", "tag": "guardia"},
 	"pawn_shop": {"name": "Pawn Shop", "rarity": "uncommon", "desc": "Vender un comodín devuelve su precio entero", "tag": "oro"},
 	"alchemist": {"name": "Alchemist", "rarity": "rare", "desc": "Cartas de la tienda a mitad de precio", "tag": "oro"},
 	"snowball": {"name": "Snowball", "rarity": "rare", "desc": "Combos ×(1 + 0,1 por mesa ganada en la run)", "tag": "combo"},
-	"boss_hunter": {"name": "Boss Hunter", "rarity": "rare", "desc": "+8 fichas al derrotar a un jefe", "tag": "oro"},
+	"boss_hunter": {"name": "Boss Hunter", "rarity": "rare", "desc": "+80 fichas al derrotar a un jefe", "tag": "oro"},
 	"midas": {"name": "Midas", "rarity": "rare", "desc": "Las cartas Gold dan además +3 s", "tag": "tiempo"},
 	# v0.4: vista
 	"eagle_eye": {"name": "Eagle Eye", "rarity": "common", "desc": "La vista previa dura 1 s más", "tag": "vista"},
@@ -43,7 +43,7 @@ const JOKERS := {
 ## su bonus de set (los legendarios no forman set).
 const TAGS := {
 	"tiempo": {"name": "Tiempo", "bonus": "+5 s al empezar cada mesa"},
-	"oro": {"name": "Oro", "bonus": "+3 fichas por mesa superada"},
+	"oro": {"name": "Oro", "bonus": "+30 fichas por mesa superada"},
 	"combo": {"name": "Combo", "bonus": "Combos ×1,25"},
 	"vista": {"name": "Vista", "bonus": "Vista previa +1 s"},
 	"guardia": {"name": "Guardia", "bonus": "Los fallos cuestan 1 s menos"},
@@ -55,7 +55,7 @@ const SET_SIZE := 3
 const DECKS := {
 	"classic": {"name": "Clásico", "desc": "♥ y ♠. Sin trucos."},
 	"blind": {"name": "Ciego", "desc": "Sin previa salvo en multifase (0,5 s). Combos ×1,5"},
-	"miser": {"name": "Avaro", "desc": "+10 fichas al empezar; la tienda ofrece una carta menos"},
+	"miser": {"name": "Avaro", "desc": "+100 fichas al empezar; la tienda ofrece una carta menos"},
 	"arcane": {"name": "Arcano", "desc": "Empieza con 4 cartas especiales; −10 s iniciales"},
 }
 
@@ -63,28 +63,28 @@ const DECKS := {
 ## Ganar una run en el nivel N desbloquea el N+1.
 const ASCENSION := [
 	"Run normal",
-	"Empiezas con 2 fichas menos",
+	"Empiezas con 20 fichas menos",
 	"La tienda es un 20 % más cara",
 	"Los fallos cuestan 1 s más",
 	"El bonus de tiempo de cada barrio se reduce a la mitad",
 	"Cada jefe tiene un segundo efecto",
-	"Tope de interés −1",
+	"Tope de interés −10",
 	"Las parejas dan 1,5 s en vez de 2",
 	"Empiezas con 40 s",
 ]
 
 ## Acabados de carta: se suman a su efecto especial.
 const EDITIONS := {
-	"holo": {"name": "Holo", "desc": "+1000 puntos al emparejarla", "price": 6},
+	"holo": {"name": "Holo", "desc": "+10000 puntos al emparejarla", "price": 6},
 	"ghost": {"name": "Fantasma", "desc": "Fallar con ella no rompe el combo ni resta tiempo", "price": 6},
 	"marked": {"name": "Marcada", "desc": "Su dorso enseña el valor: siempre sabes dónde está", "price": 5},
 }
 
 ## Ediciones de comodín: salen a veces en la tienda (suplemento en el precio).
 const JOKER_EDITIONS := {
-	"holo": {"name": "Holo", "desc": "+1000 puntos por cada combo de 3 o más", "price": 3},
+	"holo": {"name": "Holo", "desc": "+10000 puntos por cada combo de 3 o más", "price": 3},
 	"ghost": {"name": "Fantasma", "desc": "+4 s al empezar cada mesa", "price": 3},
-	"gold": {"name": "Dorado", "desc": "+2 fichas por mesa superada y se vende por 3 más", "price": 3},
+	"gold": {"name": "Dorado", "desc": "+20 fichas por mesa superada y se vende por 30 más", "price": 3},
 }
 ## Probabilidad (%) de que un comodín de la tienda salga con edición.
 const JOKER_EDITION_CHANCE := 20
@@ -95,10 +95,10 @@ const BUFFS := {
 	"second_wind": {"name": "Second Wind", "desc": "Cada mesa empieza con +8 s"},
 	"sharp_eye": {"name": "Sharp Eye", "desc": "La vista previa dura 1 s más"},
 	"thick_skin": {"name": "Thick Skin", "desc": "Los fallos cuestan 1 s menos"},
-	"golden_touch": {"name": "Golden Touch", "desc": "+3 fichas por mesa"},
+	"golden_touch": {"name": "Golden Touch", "desc": "+30 fichas por mesa"},
 	"shopaholic": {"name": "Shopaholic", "desc": "Tienda un 20 % más barata"},
-	"compound_interest": {"name": "Compound Interest", "desc": "Tope de interés +2"},
-	"combo_master": {"name": "Combo Master", "desc": "+1 ficha por combo cerrado"},
+	"compound_interest": {"name": "Compound Interest", "desc": "Tope de interés +20"},
+	"combo_master": {"name": "Combo Master", "desc": "+10 fichas por combo cerrado"},
 }
 
 static func boss_icon(id: String) -> String:
@@ -110,7 +110,7 @@ const BOSSES := {
 	"watchmaker": {"name": "Relojero", "desc": "Cada 5 s alterna pausa y tiempo doble", "icon": "broken_clock"},
 	"looking_glass": {"name": "Espejo", "desc": "Cada fase invierte el orden de las cartas", "icon": "mirror"},
 	"gambler": {"name": "Tahúr", "desc": "Combos ×1,5 y fallos ×2", "icon": "taxman"},
-	"devourer": {"name": "Devorador", "desc": "Pierdes 1 ficha por fallo", "icon": "drought"},
+	"devourer": {"name": "Devorador", "desc": "Pierdes 10 fichas por fallo", "icon": "drought"},
 	"director": {"name": "Director", "desc": "Intercambio, espejo y doble penalización", "icon": "poltergeist"},
 	"shuffler": {"name": "The Shuffler", "desc": "Cada 8 s intercambia dos cartas tapadas"},
 	"broken_clock": {"name": "Broken Clock", "desc": "El tiempo corre 1,5×"},
@@ -129,11 +129,11 @@ const BOSSES := {
 ## cost[i] = almas para pasar del nivel i al i + 1.
 const META_UPGRADES := {
 	"start_time": {"name": "Reloj de bolsillo", "desc": "+4 s al empezar la run", "cost": [8, 16, 28, 45, 70]},
-	"start_chips": {"name": "Bolsa vieja", "desc": "+2 fichas al empezar la run", "cost": [10, 22, 40]},
+	"start_chips": {"name": "Bolsa vieja", "desc": "+20 fichas al empezar la run", "cost": [10, 22, 40]},
 	"pair_time": {"name": "Pulso firme", "desc": "+0,25 s por pareja", "cost": [25, 55]},
 	"miss_guard": {"name": "Sangre fría", "desc": "Los fallos cuestan un 10 % menos", "cost": [15, 35, 60]},
 	"shop_discount": {"name": "Cliente fiel", "desc": "Todo un 5 % más barato en la tienda", "cost": [20, 45, 80]},
-	"interest": {"name": "Hucha", "desc": "+1 al tope de interés", "cost": [30, 65]},
+	"interest": {"name": "Hucha", "desc": "+10 al tope de interés", "cost": [30, 65]},
 	"start_joker": {"name": "Amuleto", "desc": "Empiezas con un comodín común al azar", "cost": [50]},
 	"joker_slot": {"name": "Bolsillo extra", "desc": "+1 hueco de comodín", "cost": [120]},
 }
@@ -220,56 +220,56 @@ const EVENTS := {
 	"merchant": {"name": "El mercader", "text": "Un hombre con un abrigo lleno de bolsillos te ofrece algo raro.",
 		"options": [["Pagar 8 s", "Comodín raro al azar"], ["Seguir", "No pasa nada"]]},
 	"chest": {"name": "Cofre cerrado", "text": "Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.",
-		"options": [["Abrirlo", "50 %: +6 fichas. 50 %: −8 s"], ["Dejarlo", "No pasa nada"]]},
+		"options": [["Abrirlo", "50 %: +60 fichas. 50 %: −8 s"], ["Dejarlo", "No pasa nada"]]},
 	"altar": {"name": "Altar de cristal", "text": "Un altar que refleja las cartas en mil colores.",
-		"options": [["Ofrecer 4 fichas", "Una carta del mazo se vuelve Holo"], ["Rezar", "+5 s"]]},
+		"options": [["Ofrecer 40 fichas", "Una carta del mazo se vuelve Holo"], ["Rezar", "+5 s"]]},
 	"fountain": {"name": "Fuente de los deseos", "text": "El agua devuelve el reflejo de una carta que aún no has visto.",
-		"options": [["Lanzar 3 fichas", "Una carta del mazo se vuelve Marcada"], ["Beber", "+6 s"]]},
+		"options": [["Lanzar 30 fichas", "Una carta del mazo se vuelve Marcada"], ["Beber", "+6 s"]]},
 	"thief": {"name": "El ratero", "text": "Alguien te corta el paso con una sonrisa y una navaja de cartón.",
-		"options": [["Pagar 5 fichas", "Te deja en paz"], ["No pagar", "Se lleva un comodín al azar"]]},
+		"options": [["Pagar 50 fichas", "Te deja en paz"], ["No pagar", "Se lleva un comodín al azar"]]},
 	"spirit": {"name": "Espíritu errante", "text": "Un fantasma amable quiere viajar dentro de una de tus cartas.",
-		"options": [["Acogerlo", "Una carta se vuelve Fantasma; −4 s"], ["Espantarlo", "+2 fichas"]]},
+		"options": [["Acogerlo", "Una carta se vuelve Fantasma; −4 s"], ["Espantarlo", "+20 fichas"]]},
 	"gambler": {"name": "El tahúr", "text": "Doble o nada, dice, barajando con una sola mano.",
 		"options": [["Apostarlo todo", "50 %: dobla tus fichas. 50 %: pierdes la mitad"], ["No apostar", "No pasa nada"]]},
 }
 
 const SPECIAL_CARDS := {
-	"gold": {"name": "Gold", "desc": "+3 fichas al emparejarla", "price": 5, "weight": 2},
+	"gold": {"name": "Gold", "desc": "+30 fichas al emparejarla", "price": 5, "weight": 2},
 	"glass": {"name": "Glass", "desc": "+8 s; después se rompe y sale del mazo", "price": 3, "weight": 3},
 	"clock": {"name": "Clock", "desc": "+4 s cada vez", "price": 4, "weight": 3},
 	"bomb": {"name": "Bomb", "desc": "Enseña un momento las cartas tapadas vecinas", "price": 4, "weight": 2},
 	# desbloqueables
 	"steel": {"name": "Steel", "desc": "Su pareja suma +1 extra al combo", "price": 5, "weight": 2},
-	"lucky": {"name": "Lucky", "desc": "1 de cada 3 veces: +5 fichas", "price": 4, "weight": 2},
+	"lucky": {"name": "Lucky", "desc": "1 de cada 3 veces: +50 fichas", "price": 4, "weight": 2},
 	"frozen": {"name": "Frozen", "desc": "Congela el reloj 5 s", "price": 5, "weight": 2},
 	# solo en la modalidad ILUSTRADA (cartas cuadradas)
 	"magnet": {"name": "Imán", "desc": "Enseña un momento una pareja tapada", "price": 4, "weight": 3, "style": "square"},
-	"star": {"name": "Estrella", "desc": "+300 puntos por cada pareja del combo actual", "price": 4, "weight": 3, "style": "square"},
+	"star": {"name": "Estrella", "desc": "+3000 puntos por cada pareja del combo actual", "price": 4, "weight": 3, "style": "square"},
 	"shield": {"name": "Escudo", "desc": "El siguiente fallo de la mesa no resta tiempo ni rompe el combo", "price": 5, "weight": 2, "style": "square"},
 	"bolt": {"name": "Rayo", "desc": "Empareja sola otra pareja tapada al azar", "price": 6, "weight": 1, "style": "square"},
 	"lantern": {"name": "Linterna", "desc": "Enseña un momento su fila y su columna", "price": 4, "weight": 3, "style": "square"},
-	"chest": {"name": "Cofre", "desc": "+1 ficha por cada pareja hecha en la mesa (máx. 6)", "price": 5, "weight": 2, "style": "square"},
+	"chest": {"name": "Cofre", "desc": "+10 fichas por cada pareja hecha en la mesa (máx. 60)", "price": 5, "weight": 2, "style": "square"},
 	"rewind": {"name": "Rebobinar", "desc": "Devuelve 2 s por cada fallo de la mesa (máx. 8 s)", "price": 4, "weight": 3, "style": "square"},
 	"dice": {"name": "Dado", "desc": "Baraja las cartas tapadas y luego las enseña todas un momento", "price": 3, "weight": 2, "style": "square"},
 	# v0.9 ilustrada: cartas para construir el mazo. Combinan por palo, por
 	# valor, por combo, por cartas de efecto, por ediciones y por tiempo.
-	"bonfire": {"name": "Hoguera", "desc": "+250 puntos por cada pareja de su palo hecha en la mesa", "price": 4, "weight": 3, "style": "square"},
-	"court": {"name": "Corte", "desc": "+600 puntos por cada pareja de figuras (J, Q, K) hecha en la mesa", "price": 5, "weight": 2, "style": "square"},
-	"pennies": {"name": "Calderilla", "desc": "+400 puntos por cada pareja de A–5 hecha en la mesa", "price": 4, "weight": 3, "style": "square"},
-	"ladder": {"name": "Escalera", "desc": "+200 puntos por su valor (A = 1, J = 11, Q = 12, K = 13)", "price": 3, "weight": 3, "style": "square"},
+	"bonfire": {"name": "Hoguera", "desc": "+2500 puntos por cada pareja de su palo hecha en la mesa", "price": 4, "weight": 3, "style": "square"},
+	"court": {"name": "Corte", "desc": "+6000 puntos por cada pareja de figuras (J, Q, K) hecha en la mesa", "price": 5, "weight": 2, "style": "square"},
+	"pennies": {"name": "Calderilla", "desc": "+4000 puntos por cada pareja de A–5 hecha en la mesa", "price": 4, "weight": 3, "style": "square"},
+	"ladder": {"name": "Escalera", "desc": "+2000 puntos por su valor (A = 1, J = 11, Q = 12, K = 13)", "price": 3, "weight": 3, "style": "square"},
 	"megaphone": {"name": "Megáfono", "desc": "Los combos que cierres en la mesa valen un 50 % más (se acumula)", "price": 6, "weight": 2, "style": "square"},
-	"turbo": {"name": "Turbo", "desc": "Con combo x4 o más: +2000 puntos", "price": 4, "weight": 3, "style": "square"},
-	"collector": {"name": "Coleccionista", "desc": "+300 puntos por cada carta de efecto emparejada antes en la mesa", "price": 5, "weight": 2, "style": "square"},
-	"seed": {"name": "Semilla", "desc": "Cada pareja que hagas después en la mesa da +150 puntos (se acumula)", "price": 5, "weight": 2, "style": "square"},
-	"golden_sand": {"name": "Arena dorada", "desc": "Cambia 5 s del reloj por 2500 puntos", "price": 4, "weight": 3, "style": "square"},
-	"precision": {"name": "Precisión", "desc": "Si no has fallado en la mesa: +2500 puntos", "price": 4, "weight": 3, "style": "square"},
+	"turbo": {"name": "Turbo", "desc": "Con combo x4 o más: +20000 puntos", "price": 4, "weight": 3, "style": "square"},
+	"collector": {"name": "Coleccionista", "desc": "+3000 puntos por cada carta de efecto emparejada antes en la mesa", "price": 5, "weight": 2, "style": "square"},
+	"seed": {"name": "Semilla", "desc": "Cada pareja que hagas después en la mesa da +1500 puntos (se acumula)", "price": 5, "weight": 2, "style": "square"},
+	"golden_sand": {"name": "Arena dorada", "desc": "Cambia 5 s del reloj por 25000 puntos", "price": 4, "weight": 3, "style": "square"},
+	"precision": {"name": "Precisión", "desc": "Si no has fallado en la mesa: +25000 puntos", "price": 4, "weight": 3, "style": "square"},
 	"echo": {"name": "Eco", "desc": "Repite el efecto de la última carta de efecto emparejada en la mesa", "price": 5, "weight": 2, "style": "square"},
 	"catalyst": {"name": "Catalizador", "desc": "La siguiente carta de efecto que emparejes en la mesa actúa una vez más", "price": 5, "weight": 2, "style": "square"},
-	"prism": {"name": "Prisma", "desc": "+500 puntos por cada carta con edición emparejada en la mesa (contando esta)", "price": 5, "weight": 2, "style": "square"},
+	"prism": {"name": "Prisma", "desc": "+5000 puntos por cada carta con edición emparejada en la mesa (contando esta)", "price": 5, "weight": 2, "style": "square"},
 	"hologram": {"name": "Holograma", "desc": "Las cartas Holo de la mesa dan el doble desde ahora", "price": 5, "weight": 2, "style": "square"},
-	"calm": {"name": "Remanso", "desc": "+100 puntos por cada segundo que te quede (máx. 4000)", "price": 4, "weight": 2, "style": "square"},
-	"slot": {"name": "Tragaperras", "desc": "1 de cada 4 veces: +4000 puntos; si no, +1 ficha", "price": 4, "weight": 2, "style": "square"},
-	"grudge": {"name": "Rencor", "desc": "+500 puntos por cada fallo de la mesa (máx. 4000)", "price": 4, "weight": 2, "style": "square"},
+	"calm": {"name": "Remanso", "desc": "+1000 puntos por cada segundo que te quede (máx. 40000)", "price": 4, "weight": 2, "style": "square"},
+	"slot": {"name": "Tragaperras", "desc": "1 de cada 4 veces: +40000 puntos; si no, +10 fichas", "price": 4, "weight": 2, "style": "square"},
+	"grudge": {"name": "Rencor", "desc": "+5000 puntos por cada fallo de la mesa (máx. 40000)", "price": 4, "weight": 2, "style": "square"},
 }
 
 
@@ -290,29 +290,29 @@ const UNLOCKS := {
 	"boss_hunter": {"kind": "joker", "stat": "bosses_beaten", "goal": 5, "text": "Derrota a 5 jefes"},
 	"midas": {"kind": "joker", "stat": "gold_matched", "goal": 10, "text": "Empareja 10 cartas Gold"},
 	"steel": {"kind": "special", "stat": "max_combo", "goal": 8, "text": "Haz un combo GODLIKE (8 seguidas)"},
-	"lucky": {"kind": "special", "stat": "chips_total", "goal": 150, "text": "Gana 150 fichas en total"},
+	"lucky": {"kind": "special", "stat": "chips_total", "goal": 150, "text": "Gana 1500 fichas en total"},
 	"frozen": {"kind": "special", "stat": "boss_broken_clock", "goal": 1, "text": "Derrota a Broken Clock"},
 	# cartas de la modalidad ilustrada que se ganan con hitos
 	"echo": {"kind": "special", "stat": "combos_closed", "goal": 15, "text": "Cierra 15 combos"},
 	"catalyst": {"kind": "special", "stat": "specials_bought", "goal": 8, "text": "Compra 8 cartas en la tienda"},
-	"prism": {"kind": "special", "stat": "board_score", "goal": 20000, "text": "Haz 20000 puntos en una mesa"},
+	"prism": {"kind": "special", "stat": "board_score", "goal": 20000, "text": "Haz 200000 puntos en una mesa"},
 	"hologram": {"kind": "special", "stat": "max_tower", "goal": 3, "text": "Llega al barrio 3"},
 	"calm": {"kind": "special", "stat": "flawless_boards", "goal": 2, "text": "Limpia 2 mesas sin fallar"},
-	"slot": {"kind": "special", "stat": "chips_total", "goal": 200, "text": "Gana 200 fichas en total"},
+	"slot": {"kind": "special", "stat": "chips_total", "goal": 200, "text": "Gana 2000 fichas en total"},
 	"grudge": {"kind": "special", "stat": "runs_lost", "goal": 2, "text": "Pierde 2 runs"},
-	"bolt": {"kind": "special", "stat": "board_score", "goal": 12000, "text": "Haz 12000 puntos en una mesa"},
+	"bolt": {"kind": "special", "stat": "board_score", "goal": 12000, "text": "Haz 120000 puntos en una mesa"},
 	"megaphone": {"kind": "special", "stat": "max_combo", "goal": 6, "text": "Haz un combo INSANE (6 seguidas)"},
 	"seed": {"kind": "special", "stat": "bosses_beaten", "goal": 2, "text": "Derrota a 2 jefes"},
 	"lighthouse": {"kind": "joker", "stat": "events_seen", "goal": 5, "text": "Vive 5 eventos"},
 	"blind": {"kind": "deck", "stat": "max_combo", "goal": 6, "text": "Haz un combo INSANE (6 seguidas)"},
-	"miser": {"kind": "deck", "stat": "chips_total", "goal": 300, "text": "Gana 300 fichas en total"},
+	"miser": {"kind": "deck", "stat": "chips_total", "goal": 300, "text": "Gana 3000 fichas en total"},
 	"arcane": {"kind": "deck", "stat": "specials_bought", "goal": 15, "text": "Compra 15 cartas en la tienda"},
 	# llegar más alto en la run desbloquea comodines fuertes
 	"greed": {"kind": "joker", "stat": "max_tower", "goal": 2, "text": "Llega al barrio 2"},
 	"piggy_bank": {"kind": "joker", "stat": "max_tower", "goal": 3, "text": "Llega al barrio 3"},
 	"bargain_hunter": {"kind": "joker", "stat": "max_tower", "goal": 4, "text": "Llega al barrio 4"},
 	"four_leaf_clover": {"kind": "joker", "stat": "max_tower", "goal": 5, "text": "Llega al barrio 5"},
-	"second_chance": {"kind": "joker", "stat": "souls_total", "goal": 100, "text": "Consigue 100 almas en total"},
+	"second_chance": {"kind": "joker", "stat": "souls_total", "goal": 100, "text": "Consigue 1000 almas en total"},
 }
 
 ## Logros (Steam y locales). `stat`/`goal` como en UNLOCKS; "special" para los
@@ -332,7 +332,7 @@ const ACHIEVEMENTS := {
 	"ENDLESS_6": {"name": "Sin final", "desc": "Llega al barrio 6 en el modo infinito", "stat": "endless_best_ante", "goal": 6},
 	"DAILY": {"name": "Rutina", "desc": "Termina 7 runs diarias", "stat": "dailies_played", "goal": 7},
 	"WANDERER": {"name": "Trotamundos", "desc": "Vive 20 eventos", "stat": "events_seen", "goal": 20},
-	"TYCOON": {"name": "Magnate", "desc": "Gana 1000 fichas en total", "stat": "chips_total", "goal": 1000},
+	"TYCOON": {"name": "Magnate", "desc": "Gana 10000 fichas en total", "stat": "chips_total", "goal": 1000},
 	"JUGGLER": {"name": "Malabarista", "desc": "Haz un combo de 12 con las cartas del menú principal. Desbloquea la galería", "stat": "menu_combo", "goal": 12},
 }
 
@@ -559,7 +559,7 @@ class SpecialCards extends GameModifier:
 					e.add_score(300 * effects_matched, "Coleccionista")
 			"seed":
 				seed_bonus += 150
-				e.note(tr("+%d / PAREJA") % seed_bonus, "Semilla")
+				e.note(tr("+%d / PAREJA") % GameUnits.amount(seed_bonus), "Semilla")
 			"golden_sand":
 				if e.timed and e.time_left > 6.0:
 					e.add_time(-5.0, "Arena dorada")
@@ -825,7 +825,7 @@ class Challenge extends GameModifier:
 	func on_miss(e: GameEngine) -> void:
 		if id == "devourer" and e.wallet > 0:
 			e.wallet -= 1
-			e.note("−1", "Devorador")
+			e.note("−10", "Devorador")
 
 	func combo_multiplier() -> float:
 		return 1.5 if id == "gambler" else 1.0

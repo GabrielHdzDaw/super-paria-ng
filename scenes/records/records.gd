@@ -153,7 +153,7 @@ func _on_fetched(scope: String, mode: String, data: Dictionary) -> void:
 	var me: Dictionary = data.get("me", {})
 	if me.get("best", 0) > 0:
 		var rank: int = me.get("world" if scope == "world" else "local", 0)
-		_me.text = tr("TU PUESTO #%d  ·  %d") % [rank, int(me["best"])]
+		_me.text = tr("TU PUESTO #%d  ·  %d") % [rank, GameUnits.amount(me["best"])]
 	_scope_btns["country"].text = _scope_label("country")
 
 
@@ -176,7 +176,7 @@ func _row(rank: int, tag: String, who: String, score: int, mine: bool) -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sp)
-	h.add_child(UI.text(str(score), col))
+	h.add_child(UI.text(str(GameUnits.amount(score)), col))
 	_list.add_child(h)
 	UI.pop_in(h, 0.02 * rank)
 

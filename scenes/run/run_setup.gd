@@ -91,7 +91,7 @@ func _rebuild(confirm := "") -> void:
 		daily.add_child(UI.text("SOLO EN EL JUEGO COMPLETO", Palette.STONE))
 	elif Progress.daily_played(d["date"]):
 		var sc: int = Progress.daily[d["date"]]
-		daily.add_child(UI.text(tr("HOY: %s") % (str(sc) + tr(" PTS") if sc >= 0 else tr("SIN TERMINAR")), Palette.GOLD))
+		daily.add_child(UI.text(tr("HOY: %s") % (str(GameUnits.amount(sc)) + tr(" PTS") if sc >= 0 else tr("SIN TERMINAR")), Palette.GOLD))
 	else:
 		daily.add_child(UI.button("JUGAR DIARIA", _request_start.bind("daily")))
 		daily.visible = confirm == ""
@@ -142,7 +142,7 @@ func _start() -> void:
 
 func _unlock_text(id: String) -> String:
 	var u: Dictionary = Catalog.UNLOCKS[id]
-	return "%s (%d/%d)" % [tr(u["text"]), mini(Progress.stats.get(u["stat"], 0), u["goal"]), u["goal"]]
+	return "%s (%d/%d)" % [tr(u["text"]), GameUnits.stat(u.stat, mini(Progress.stats.get(u.stat, 0), u.goal)), GameUnits.stat(u.stat, u.goal)]
 
 
 func _asc(delta: int) -> void:

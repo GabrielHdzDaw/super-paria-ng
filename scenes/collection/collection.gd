@@ -245,7 +245,7 @@ func _build_ranking(grid: GridContainer) -> void:
 		var n := 1
 		for e in entries:
 			var row := HBoxContainer.new()
-			var cells := [["%d." % e.get("rank", n), 30, Palette.STONE], [tr(str(e.get("name", "?"))).to_upper(), 200, Palette.CREAM], [str(e["score"]), 90, Palette.GOLD]]
+			var cells := [["%d." % e.get("rank", n), 30, Palette.STONE], [tr(str(e.get("name", "?"))).to_upper(), 200, Palette.CREAM], [str(GameUnits.amount(e["score"])), 90, Palette.GOLD]]
 			for c in cells:
 				var l := UI.text(c[0], c[2])
 				l.custom_minimum_size = Vector2(c[1], 0)
@@ -272,7 +272,7 @@ func _build_history(grid: GridContainer) -> void:
 			[h["date"], 70, Palette.STONE],
 			[(tr("DIARIA ") if h.get("daily", false) else "") + tr(Catalog.DECKS.get(h["deck"], {"name": "?"})["name"]).to_upper() + " A%d" % h["ascension"], 110, Palette.PARCHMENT],
 			[res, 80, col],
-			[tr("%d PTS") % h["score"], 70, Palette.GOLD],
+			[tr("%d PTS") % GameUnits.amount(h["score"]), 85, Palette.GOLD],
 			[tr("%d MESAS") % h["boards"], 56, Palette.CREAM],
 		]
 		for c in cells:
@@ -320,7 +320,7 @@ func _show_info(kind: String, id: String) -> void:
 			_info_unlock.text = tr("DESBLOQUEADO: ") + tr(u["text"])
 			_info_unlock.add_theme_color_override("font_color", Palette.MINT)
 		else:
-			_info_unlock.text = "%s\n%d / %d" % [tr(u["text"]), have, u["goal"]]
+			_info_unlock.text = "%s\n%d / %d" % [tr(u["text"]), GameUnits.stat(u.stat, have), GameUnits.stat(u.stat, u.goal)]
 			_info_unlock.add_theme_color_override("font_color", Palette.PINK)
 			_info_desc.text = "???"
 		_bar.visible = true

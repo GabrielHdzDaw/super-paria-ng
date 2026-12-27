@@ -65,9 +65,11 @@ foreach ($test in 'run_tests','run_resume','check_locales','table_3d','combo_imp
 }
 ```
 
-La revisión con Godot 4.7.2 dio 1.723 comprobaciones del motor, reanudación correcta, 1.214 entradas por idioma y los cinco tipos de mesa de la prueba 3D. Repite la importación después de editar `i18n/strings.csv`. Comprueba en pantalla los símbolos que requieren una fuente de respaldo.
+La revisión con Godot 4.7.2 dio 1.734 comprobaciones del motor, reanudación correcta, 1.214 entradas por idioma y los cinco tipos de mesa de la prueba 3D. Repite la importación después de editar `i18n/strings.csv`. Comprueba en pantalla los símbolos que requieren una fuente de respaldo.
 
 ### Puntuación y animación
+
+`GameUnits.amount()` multiplica por diez los puntos, fichas y almas que ve el jugador. Guarda y transmite los valores base para poder comparar partidas de distintas versiones. Los porcentajes, las cantidades de cartas y los niveles de combo se mantienen. El reloj usa `GameUnits.seconds()` y el tiempo restante del temporizador para mostrar centésimas entre los pasos del motor sin modificar la repetición.
 
 `GameEngine.live_score()` incluye el combo abierto. `combo_score()` devuelve la puntuación ya consolidada para el resultado de la mesa. El motor calcula el incremento de Fiebre después de los modificadores. `RoguelikeRun` y `RunSave` conservan la activación y el fallo consumido.
 

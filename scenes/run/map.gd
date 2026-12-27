@@ -96,9 +96,9 @@ func _build() -> void:
 	chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	head.add_child(chip)
 	UI.display_3d(chip, [chip])
-	head.add_child(UI.title(str(run.chips), 20, Palette.GOLD))
+	head.add_child(UI.title(str(GameUnits.amount(run.chips)), 20, Palette.GOLD))
 	head.add_child(ClockIcon.new(2))
-	head.add_child(UI.title("%d s" % int(run.carried_time), 20, Palette.MINT))
+	head.add_child(UI.title(GameUnits.seconds(run.carried_time) + " s", 20, Palette.MINT))
 
 	# el mundo que se desplaza: la torre, los caminos y los destinos
 	var rows: int = run.map.size() - 1

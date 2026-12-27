@@ -480,7 +480,7 @@ func buy_tool(id: String) -> bool:
 	return true
 
 func bet_label(index := wager) -> String:
-	return ["×5  +3", tr("≤2 fallos") + "  +5", "GODLIKE  +8", tr("0 fallos") + "  + " + tr("Thick Skin")][index] if index >= 0 else ""
+	return ["×5  +%d" % GameUnits.amount(PRIZES[0]), tr("≤2 fallos") + "  +%d" % GameUnits.amount(PRIZES[1]), "GODLIKE  +%d" % GameUnits.amount(PRIZES[2]), tr("0 fallos") + "  + " + tr("Thick Skin")][index] if index >= 0 else ""
 
 func bet_met(e: GameEngine) -> bool:
 	return wager >= 0 and [e.best_combo >= 5, e.misses <= 2, e.best_combo >= 8, e.misses == 0][wager]
@@ -1128,7 +1128,7 @@ func resolve_event(i: int) -> bool:
 		["chest", 0]:
 			if rng.next_int(2) == 0:
 				chips += 6
-				r = tr("¡Fichas! +6.")
+				r = tr("¡Fichas! +60.")
 			else:
 				carried_time = maxf(1.0, carried_time - 8.0)
 				r = tr("¡Era una bomba! −8 s.")
@@ -1146,7 +1146,7 @@ func resolve_event(i: int) -> bool:
 			r = tr("+6 s.")
 		["thief", 0]:
 			chips -= 5
-			r = tr("Se va silbando con tus 5 fichas.")
+			r = tr("Se va silbando con tus 50 fichas.")
 		["thief", 1]:
 			if jokers.is_empty():
 				r = tr("No tienes comodines. Se va con las manos vacías.")
@@ -1159,13 +1159,13 @@ func resolve_event(i: int) -> bool:
 			r = _give_edition("ghost")
 		["spirit", 1]:
 			chips += 2
-			r = tr("+2 fichas.")
+			r = tr("+20 fichas.")
 		["gambler", 0]:
 			if rng.next_int(2) == 0:
-				r = tr("¡Doble! +%d fichas.") % chips
+				r = tr("¡Doble! +%d fichas.") % GameUnits.amount(chips)
 				chips *= 2
 			else:
-				r = tr("Pierdes %d fichas.") % (chips - chips / 2)
+				r = tr("Pierdes %d fichas.") % GameUnits.amount(chips - chips / 2)
 				chips /= 2
 	event_result = r
 	phase = Phase.MAP

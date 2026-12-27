@@ -526,6 +526,15 @@ func hide_miss() -> void:
 
 
 ## El host la llama una vez por segundo de juego.
+func next_clock_rate() -> float:
+	if freeze_ticks > 0:
+		return 0.0
+	for m in modifiers:
+		if m.id == "watchmaker":
+			return 2.0 if ticks % 10 < 5 else 0.0
+	return time_scale
+
+
 func tick(seconds := 1.0) -> void:
 	if status != Status.PLAYING:
 		return

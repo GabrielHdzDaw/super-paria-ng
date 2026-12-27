@@ -62,9 +62,9 @@ func _build() -> void:
 	chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	head.add_child(chip)
 	UI.display_3d(chip, [chip])
-	head.add_child(UI.title(str(run.chips), 20, Palette.GOLD))
+	head.add_child(UI.title(str(GameUnits.amount(run.chips)), 20, Palette.GOLD))
 	head.add_child(ClockIcon.new(2))
-	head.add_child(UI.title("%d s" % int(run.carried_time + run.bought_time), 20, Palette.MINT))
+	head.add_child(UI.title(GameUnits.seconds(run.carried_time + run.bought_time) + " s", 20, Palette.MINT))
 
 	# los dos personajes
 	me = Fighter.seat(Avatar.current(), false, FIGHTER_PX)
@@ -150,7 +150,7 @@ func _build_rules() -> void:
 	var facts := "%dx%d" % [dims.x, dims.y]
 	if run.board_waves() > 1:
 		facts += "  ·  " + tr("%d MESAS SEGUIDAS") % run.board_waves()
-	facts += "  ·  " + tr("MINIMO %d PUNTOS") % run.board_target()
+	facts += "  ·  " + tr("MINIMO %d PUNTOS") % GameUnits.amount(run.board_target())
 	v.add_child(UI.text(facts, Palette.GOLD))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -182,7 +182,7 @@ func _build_bets() -> void:
 	row.add_theme_constant_override("separation", 4)
 	v.add_child(row)
 	row.add_child(UI.text(tr("APOSTAR"), Palette.GOLD))
-	row.add_child(UI.text("2", Palette.GOLD))
+	row.add_child(UI.text(str(GameUnits.amount(2)), Palette.GOLD))
 	var chip := TextureRect.new()
 	chip.texture = CHIP
 	chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED

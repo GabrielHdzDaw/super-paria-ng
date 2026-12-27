@@ -1953,3 +1953,24 @@ func test_fever_modifiers() -> void:
 	eq(e.live_score(), total, "se mantienen los puntos ya ganados")
 	play_miss(e)
 	eq(e.combo_score(), total, "al cobrar no vuelve a sumar el bonus")
+
+
+func test_display_units() -> void:
+	eq(GameUnits.amount(10), 100)
+	eq(GameUnits.amount(GameEngine.COMBOS[8].score), 160000)
+	eq(GameUnits.stat("board_score", 4500), 45000)
+	eq(GameUnits.stat("souls_total", 100), 1000)
+	eq(GameUnits.stat("chips_total", 15), 150)
+	eq(GameUnits.stat("max_combo", 8), 8)
+	eq(GameUnits.seconds(89.75).replace(",", "."), "89.75")
+	var e := GameEngine.new({"modifiers": [Catalog.boss_modifier("watchmaker")]})
+	e.start()
+	eq(e.next_clock_rate(), 2.0)
+	for i in 5:
+		e.tick()
+	eq(e.next_clock_rate(), 0.0)
+	for i in 5:
+		e.tick()
+	eq(e.next_clock_rate(), 2.0)
+	e.freeze(1)
+	eq(e.next_clock_rate(), 0.0)

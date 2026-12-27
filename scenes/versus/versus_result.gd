@@ -93,7 +93,7 @@ func _column(who: String, d: Dictionary, col: Color) -> VBoxContainer:
 	var n := UI.title(who, 20, col)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
-	var s := UI.title(str(d.get("score", 0)), 20, Palette.CREAM)
+	var s := UI.title(str(GameUnits.amount(d.get("score", 0))), 20, Palette.CREAM)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(s)
 	var lines := tr("PAREJAS %d/8") % d.get("pairs", 0)

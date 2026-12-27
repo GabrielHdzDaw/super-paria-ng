@@ -81,7 +81,7 @@ la run en curso guarda la suya en `RoguelikeRun.style`.
 
 ## Puntos mínimos por mesa
 
-El objetivo base es el número de parejas de todas las oleadas multiplicado por **550 + 165 × (barrio − 1)**. Una mesa de ocho parejas en el primer barrio parte de 4.400 puntos. `RoguelikeRun.board_target()` aplica un factor según el encuentro.
+El objetivo base es el número de parejas de todas las oleadas multiplicado por **5.500 + 1.650 × (barrio − 1)**. Una mesa de ocho parejas en el primer barrio parte de 44.000 puntos. `RoguelikeRun.board_target()` aplica un factor según el encuentro.
 
 | Encuentro | Factor |
 |---|---|
@@ -93,11 +93,11 @@ El objetivo base es el número de parejas de todas las oleadas multiplicado por 
 
 El HUD muestra los puntos de la mesa y el mínimo. Limpiar todas las cartas por debajo del mínimo termina la partida.
 
-El mínimo se redondea al múltiplo de 500 más cercano. Por ejemplo, los 4.400 puntos del primer ejemplo se convierten en 4.500 si el encuentro no lleva otro ajuste.
+El mínimo se redondea al múltiplo de 5.000 más cercano. Por ejemplo, los 44.000 puntos del primer ejemplo se convierten en 45.000 si el encuentro no lleva otro ajuste.
 
 ## Combos y Fiebre
 
-La primera pareja vale 250 puntos. La segunda lleva el total base de la cadena a 2.000 y la octava a 16.000. Las gemas 3D muestran el incremento de cada acierto. Las fichas de dinero viajan a su propio contador. El reloj se detiene durante el cobro.
+La primera pareja vale 2.500 puntos. La segunda lleva el total base de la cadena a 20.000 y la octava a 160.000. Las gemas 3D muestran el incremento de cada acierto. Las fichas de dinero viajan a su propio contador. El reloj muestra segundos con centésimas y se detiene durante el cobro. En Arcade, al ganar se suman 10.000 puntos por segundo completo restante.
 
 Al llegar a **GODLIKE ×8** se activa **Fiebre**. Cambia el fondo, la música se acelera y las siguientes parejas dan el doble de puntos, incluidos sus efectos de puntuación. El tiempo y el dinero mantienen su valor. El combo vuelve a empezar al llegar a ocho, salvo con Infinity. El multiplicador de Fiebre sigue activo entre oleadas y entre mesas de la misma Run o sesión Zen.
 
@@ -117,7 +117,7 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 | El Casco Viejo | La Puerta de la Muralla → La Catedral | Ultramarinos Pepa / Los Soportales | Callejones: 25 % menos de vista previa |
 | El Centro | La Salida del Metro → La Estación Central | Las Galerías / El Andén | El Metro: cada 25 s enseña una pareja |
 | Los Rascacielos | El Vestíbulo → La Torre Paria | El Escaparate / La Azotea | Vértigo: los fallos cuestan un 25 % más |
-| La Feria | La Taquilla → La Noria | La Tómbola / El Tren de la Bruja | La Tómbola: 1 de cada 5 parejas da una ficha |
+| La Feria | La Taquilla → La Noria | La Tómbola / El Tren de la Bruja | La Tómbola: 1 de cada 5 parejas da 10 fichas |
 
 - **Rivales** (`src/engine/rival.gd`, 20 en total): en las mesas normales del mapa (no en la primera de la run) juega un rival en tu misma mesa. Cada pocos segundos, si no tienes una carta levantada, levanta dos: si son pareja se la lleva (sin puntos para ti), si no las enseña. Recuerda lo que ve según su atención y lo olvida; nunca se lleva la última pareja. El mínimo de puntos baja según el rival. Cada uno tiene carácter (despistado, fino, avaricioso, tramposo, nervioso, implacable...), biografía, frases y retrato (boceto por piezas).
 - Datos en `src/engine/districts.gd`; arte con `python3 tools/gen_districts.py` (boceto generado por código).
@@ -130,7 +130,7 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 
 ## Pantalla de VS y personajes en la mesa
 
-- Al elegir en el mapa una mesa, una mesa difícil o el jefe sale `scenes/run/versus_table.tscn`: tu personaje contra el enemigo, las reglas de la mesa y la apuesta (2 fichas, opcional; antes estaba en el mapa). La primera mesa de la run empieza sin ella.
+- Al elegir en el mapa una mesa, una mesa difícil o el jefe sale `scenes/run/versus_table.tscn`: tu personaje contra el enemigo, las reglas de la mesa y la apuesta (20 fichas, opcional; antes estaba en el mapa). La primera mesa de la run empieza sin ella.
 - Contra quién se juega y con qué reglas lo dicen `RoguelikeRun.table_enemy()` y `table_rules()`, que leen `Catalog.BOSSES`, `Catalog.BOSS_PHASES`, `Rival.ROSTER` y `Districts.RULES`. Un jefe nuevo aparece solo; su aspecto y su frase van en `src/ui/cast.gd` (sin ficha sale un encapuchado con su icono).
 - `Session.open_table(run, vuelta)` abre la pantalla con cualquier run en fase HALL, también fuera de una partida (con `vuelta` no guarda nada).
 - `src/ui/fighter.gd` dibuja a los personajes de medio cuerpo con brazos y 11 humores (`MOODS`). En la mesa, `_react()` de `game_screen.gd` les hace celebrar, enfadarse, reírse o hundirse según aciertos, fallos, rachas, poco tiempo y el final.

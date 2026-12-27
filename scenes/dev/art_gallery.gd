@@ -141,7 +141,7 @@ func _build_editions() -> void:
 			d.size = Vector2(140, 0)
 			d.position = Vector2(x, 240)
 			add_child_page(d)
-	var note := UI.text("CARTAS: HOLO +1000 AL EMPAREJARLA · FANTASMA NO ROMPE EL COMBO · MARCADA ENSEÑA SU VALOR BOCA ABAJO", Palette.STONE)
+	var note := UI.text("CARTAS: HOLO +10000 AL EMPAREJARLA · FANTASMA NO ROMPE EL COMBO · MARCADA ENSEÑA SU VALOR BOCA ABAJO", Palette.STONE)
 	note.position = Vector2(12, 296)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD
 	note.custom_minimum_size = Vector2(440, 0)

@@ -54,7 +54,7 @@ func _ready() -> void:
 		_box.add_child(b)
 		UI.pop_in(b, 0.1 * (i + 1))
 		i += 1
-	var info := UI.text(tr("FICHAS %d   TIEMPO %d s   COMODINES %d/%d") % [run.chips, int(run.carried_time), run.jokers.size(), run.slots()], Palette.PARCHMENT)
+	var info := UI.text(tr("FICHAS %d   TIEMPO %s s   COMODINES %d/%d") % [GameUnits.amount(run.chips), GameUnits.seconds(run.carried_time), run.jokers.size(), run.slots()], Palette.PARCHMENT)
 	_box.add_child(info)
 	UI.pop_in(panel)
 	Tutorial.step_later("event", _box)

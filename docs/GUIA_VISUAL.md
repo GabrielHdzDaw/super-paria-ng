@@ -133,7 +133,7 @@ al azar sobre el logo (`title.gd`), caída con estallido y destello blanco (resp
 | Ilustrada | `assets/art/square/`, cartas de 44 × 44 con motivos por valor y color por palo. Los boosts usan un anillo de rareza. | `square_tour` |
 | Barrios | `assets/art/districts/`, mapas de 1280 × 360, tiendas, eventos y retratos. Mantén libres los nodos y el HUD. | `districts_all_tour` |
 | Personajes | `Avatar` compone el retrato y la figura del mapa. `Cast` y `Fighter` definen el aspecto y los gestos en VS y en mesa. | `avatar_tour`, `versus_tour` |
-| Fiebre | Fondo en espiral, zoom sobre la pareja y remate al terminar la carga. Gemas y fichas comparten una cámara ortográfica en un visor 3D transparente. | `fever_hud.gd` (script) |
+| Fiebre | Fondo en espiral, zoom sobre la pareja y remate al terminar la carga. Las gemas y las fichas se superponen en dos montones compactos con profundidad y rotaciones independientes. Comparten una cámara ortográfica en un visor 3D transparente. | `fever_hud.gd` (script) |
 | Jefe final | `SphereTable` distribuye seis mesas alrededor de la cámara. Revisa las flechas, la carta retenida y la vuelta a la vista general. | `boss_tour` |
 
 Las escenas de prueba se encuentran en `tests/` con extensión `.tscn`. Comprueba la lectura con efectos CRT y sin ellos, la versión táctil y el uso de símbolos además del color.

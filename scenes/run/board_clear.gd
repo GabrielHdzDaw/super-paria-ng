@@ -63,7 +63,7 @@ func _ready() -> void:
 	var rl := UI.text("PUNTUACION DE LA RUN", Palette.PARCHMENT)
 	rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(rl)
-	_run_score = UI.title("%d" % r["score_before"], 40, Palette.CREAM, 6)
+	_run_score = UI.title("%d" % GameUnits.amount(r["score_before"]), 40, Palette.CREAM, 6)
 	foot.add_child(_run_score)
 
 	_next = UI.button("CONTINUAR", _continue)
@@ -129,7 +129,7 @@ func _count() -> void:
 	await _wait(0.45)
 	var pts := 0
 	for s in r["points"]:
-		_row(_points, tr(s[0]).to_upper(), "+%d" % s[1], s[2])
+		_row(_points, tr(s[0]).to_upper(), "+%d" % GameUnits.amount(s[1]), s[2])
 		await _tick(_pts_total, pts, pts + s[1], "+%d")
 		pts += s[1]
 	UI.bump(_pts_total)
@@ -140,7 +140,7 @@ func _count() -> void:
 		if s["chips"] == 0:
 			_row(_coins, tr(s["label"]).to_upper(), "+1", Palette.MINT)
 			continue
-		_row(_coins, tr(s["label"]).to_upper(), "+%d" % s["chips"], Palette.GOLD)
+		_row(_coins, tr(s["label"]).to_upper(), "+%d" % GameUnits.amount(s["chips"]), Palette.GOLD)
 		await _tick(_chip_total, ch, ch + s["chips"], "+%d", "deal")
 		ch += s["chips"]
 	UI.bump(_chip_total)
@@ -157,7 +157,7 @@ func _count() -> void:
 func _tick(label: Label, from: int, to: int, fmt: String, sfx := "score") -> void:
 	var steps := 2 if _fast else 10
 	for i in range(1, steps + 1):
-		label.text = fmt % int(lerp(float(from), float(to), float(i) / steps))
+		label.text = fmt % int(lerp(float(GameUnits.amount(from)), float(GameUnits.amount(to)), float(i) / steps))
 		if i % 3 == 0:
 			Audio.play_sfx(sfx, -14.0, 1.0 + i * 0.04)
 		await get_tree().create_timer(0.03).timeout

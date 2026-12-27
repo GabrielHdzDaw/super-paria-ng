@@ -48,7 +48,7 @@ func _ready() -> void:
 
 
 func _rebuild() -> void:
-	_souls.text = str(Progress.stats["souls"])
+	_souls.text = str(GameUnits.amount(Progress.stats["souls"]))
 	for c in _grid.get_children():
 		c.queue_free()
 	var first := true
@@ -85,7 +85,7 @@ func _cell(id: String) -> Control:
 		b = UI.button("MAX", func(): pass)
 		b.disabled = true
 	else:
-		b = UI.button(str(cost), _buy.bind(id))
+		b = UI.button(str(GameUnits.amount(cost)), _buy.bind(id))
 		b.disabled = Progress.stats["souls"] < cost
 	b.custom_minimum_size = Vector2(80, 0)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

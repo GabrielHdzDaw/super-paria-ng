@@ -30,10 +30,10 @@ const ILLUSTRATED_TEXT := {
 	"Parejas J/Q/K: +3 s": "Gato, fantasma o corona: +3 s",
 	"Parejas A–5: +2 s": "De estrella a pez: +2 s",
 	"Parejas de 7: 1 de cada 2 veces, +7 s": "Herradura: 50 % de ganar 7 s",
-	"+250 puntos por cada pareja de su palo hecha en la mesa": "+250 puntos por pareja de su color en la mesa",
-	"+600 puntos por cada pareja de figuras (J, Q, K) hecha en la mesa": "+600 por pareja de gatos, fantasmas o coronas",
-	"+400 puntos por cada pareja de A–5 hecha en la mesa": "+400 por pareja de estrella, cerezas, seta, llave o pez",
-	"+200 puntos por su valor (A = 1, J = 11, Q = 12, K = 13)": "+200 por posición del dibujo, de estrella (1) a corona (13)",
+	"+2500 puntos por cada pareja de su palo hecha en la mesa": "+2500 puntos por pareja de su color en la mesa",
+	"+6000 puntos por cada pareja de figuras (J, Q, K) hecha en la mesa": "+6000 por pareja de gatos, fantasmas o coronas",
+	"+4000 puntos por cada pareja de A–5 hecha en la mesa": "+4000 por pareja de estrella, cerezas, seta, llave o pez",
+	"+2000 puntos por su valor (A = 1, J = 11, Q = 12, K = 13)": "+2000 por posición del dibujo, de estrella (1) a corona (13)",
 }
 static var _locale := ""
 static var _rules := {}
