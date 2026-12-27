@@ -30,15 +30,16 @@ func _run() -> void:
 				e.flip(a)
 				e.flip(b)
 				break
+		assert(game.tick_timer.paused)
+		await game.rewards_done
 		assert(fx.chain == n % 8)
-		await create_timer(0.31).timeout
 		print("x", n, " impact ", fx._power)
 		if n < 8:
 			assert(fx._layers.any(func(layer): return layer.position != Vector2.ZERO))
 	# Una pareja nueva no debe anular el remate anterior.
 	fx.hit(1, Vector2(220, 140), "")
 	assert(fx.chain == 1)
-	await create_timer(0.59).timeout
+	await create_timer(0.55).timeout
 	assert(fx._finale and fx._power > 36.0)
 	await create_timer(0.96).timeout
 	assert(fx._layers.any(func(layer): return layer.position != Vector2.ZERO))

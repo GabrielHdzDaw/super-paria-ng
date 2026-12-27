@@ -93,8 +93,19 @@ El objetivo base es el número de parejas de todas las oleadas multiplicado por 
 
 El HUD muestra los puntos de la mesa y el mínimo. Limpiar todas las cartas por debajo del mínimo termina la partida.
 
-- GODLIKE (x8) es el tope del combo: al llegar se cobra y empieza otra cadena (salvo con Infinity), así
-  que jugar perfecto en tableros grandes siempre llega al mínimo.
+El mínimo se redondea al múltiplo de 500 más cercano. Por ejemplo, los 4.400 puntos del primer ejemplo se convierten en 4.500 si el encuentro no lleva otro ajuste.
+
+## Combos y Fiebre
+
+La primera pareja vale 250 puntos. La segunda lleva el total base de la cadena a 2.000 y la octava a 16.000. Las gemas 3D muestran el incremento de cada acierto. Las fichas de dinero viajan a su propio contador. El reloj se detiene durante el cobro.
+
+Al llegar a **GODLIKE ×8** se activa **Fiebre**. Cambia el fondo, la música se acelera y las siguientes parejas dan el doble de puntos, incluidos sus efectos de puntuación. El tiempo y el dinero mantienen su valor. El combo vuelve a empezar al llegar a ocho, salvo con Infinity. El multiplicador de Fiebre sigue activo entre oleadas y entre mesas de la misma Run o sesión Zen.
+
+Un fallo apaga la Fiebre. La mejora **Fiebre persistente** permite un fallo por activación. El segundo la apaga aunque hayas acertado otras parejas entre ambos. El escudo de combo solo protege la cadena.
+
+## Mazo ilustrado
+
+El mazo, las cartas marcadas y la tienda identifican las cartas por dibujo y color. La marca de la esquina permite distinguir familias sin depender del color. La correspondencia interna con la baraja clásica conserva los efectos y las partidas guardadas.
 
 ## Barrios de Paria
 

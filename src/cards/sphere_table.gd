@@ -451,6 +451,7 @@ func _update_cards(delta: float) -> void:
 		var rise := absf(sin(flip))
 		p.body.position = p.home + Vector3(0, 0, 2.0 + rise * 26.0 + p.lift * 10.0)
 		p.body.rotation.y = flip
+		p.body.rotation.z = -p.view.rotation
 		p.shade.scale.x = 1.0 - rise * 0.65
 		p.paper.set_shader_parameter("lift", maxf(rise, p.lift))
 		p.contact.set_shader_parameter("lift", maxf(rise, p.lift))

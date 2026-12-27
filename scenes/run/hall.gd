@@ -322,7 +322,7 @@ func _build_deck() -> void:
 	# quemar se descubre al pulsar una carta; solo se confirma
 	var msg := ""
 	if _burn_target:
-		msg = tr("¿QUEMAR %s? · %d FICHAS") % [_burn_target.key(), run.burn_price()]
+		msg = tr("¿QUEMAR %s? · %d FICHAS") % [_burn_target.pretty(run.style == CardStyle.SQUARE), run.burn_price()]
 	var ml := UI.text(msg, Palette.ORANGE)
 	ml.custom_minimum_size = Vector2(0, 12)
 	v.add_child(ml)
@@ -340,6 +340,7 @@ func _build_deck() -> void:
 		return CardData.VALUES.find(a.value) < CardData.VALUES.find(b.value))
 	for c: CardData in sorted:
 		var cv := CardView.from_data(c, true)
+		cv.square = run.style == CardStyle.SQUARE
 		cv.mini = true
 		InfoPopup.attach(cv, InfoPopup.deck_card_info.bind(c))
 		if c == _burn_target:
@@ -399,7 +400,7 @@ func _build_jokers() -> void:
 	brow.visible = not run.buffs.is_empty()
 	brow.add_child(UI.text("MEJORAS:", Palette.PARCHMENT))
 	for b in run.buffs:
-		var icon := _icon(load("res://assets/art/placeholder/jokers/icons/%s.png" % b), 0)
+		var icon := _icon(load("res://assets/art/placeholder/jokers/icons/%s.png" % Catalog.BUFFS[b].get("icon", b)), 0)
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
 		InfoPopup.attach(icon, InfoPopup.buff_info.bind(b))
 		brow.add_child(icon)

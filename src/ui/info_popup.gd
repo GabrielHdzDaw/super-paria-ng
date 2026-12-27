@@ -201,17 +201,17 @@ static func shop_card_info(item: Dictionary) -> Array:
 	var c: CardData = item["card"]
 	if item["kind"] == "edition":
 		var e: Dictionary = Catalog.EDITIONS[item["edition"]]
-		return [[_t(e["name"]).to_upper() + " " + c.pretty(), Palette.ORCHID],
+		return [[_t(e["name"]).to_upper() + " " + c.pretty(CardStyle.square()), Palette.ORCHID],
 			[_t("EDICION PARA UNA CARTA DE TU MAZO"), Palette.STONE], [_t(e["desc"]), Palette.CREAM]]
 	var s: Dictionary = Catalog.SPECIAL_CARDS[item["special"]]
 	var head := _t("NUEVA ") if item["kind"] == "new" else _t("MEJORA ")
-	var sub := _t("CARTA NUEVA PARA EL MAZO: ") + c.pretty() if item["kind"] == "new" else _t("CONVIERTE TU ") + c.pretty()
+	var sub := _t("CARTA NUEVA PARA EL MAZO: ") + c.pretty(CardStyle.square()) if item["kind"] == "new" else _t("CONVIERTE TU ") + c.pretty(CardStyle.square())
 	return [[head + _t(s["name"]).to_upper(), Palette.CYAN], [sub, Palette.STONE], [_t(s["desc"]), Palette.CREAM]]
 
 
 ## Carta del mazo (pestaña Mazo): especial y edición si las tiene.
 static func deck_card_info(c: CardData) -> Array:
-	var lines: Array = [[c.pretty(), Palette.CREAM]]
+	var lines: Array = [[c.pretty(CardStyle.square()), Palette.CREAM]]
 	if c.special != "":
 		var s: Dictionary = Catalog.SPECIAL_CARDS[c.special]
 		lines.append([_t(s["name"]).to_upper() + ": " + _t(s["desc"]), Palette.CYAN])

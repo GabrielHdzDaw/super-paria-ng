@@ -139,6 +139,11 @@ func play_combo_voice(level: int) -> void:
 
 ## Cambia a la música `key` con un fundido cruzado. Si ya suena, no hace nada.
 ## Nunca hay más de una pista activa: cualquier otra se corta con fundido.
+func set_fever(active: bool) -> void:
+	for player in [_music_a, _music_b]:
+		player.pitch_scale = 1.18 if active else 1.0
+
+
 func play_music(key: String) -> void:
 	if key == _current_music:
 		return

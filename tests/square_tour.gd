@@ -12,7 +12,7 @@ func _flip_pairs(e: GameEngine, n: int) -> void:
 				e.flip(t0)
 				e.flip(p)
 				break
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().current_scene.rewards_done
 
 
 func _tour() -> void:
@@ -55,7 +55,7 @@ func _tour() -> void:
 		if at >= 0 and not e.matched[at]:
 			e.flip(at)
 			e.flip(_pair_of(e, at))
-			await get_tree().create_timer(0.3).timeout
+			await get_tree().current_scene.rewards_done
 	await _flip_pairs(e, 3)
 	await _shot("sq_03_run_6x5", 0.4)
 

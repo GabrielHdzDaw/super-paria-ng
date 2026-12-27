@@ -94,6 +94,8 @@ func _count() -> void:
 	if kind == "arcade":
 		if r["won"]:
 			steps.append([tr("TIEMPO %d x 1000") % r["time"], r["time"] * 1000, Palette.MINT])
+		if r.get("singles", 0) > 0:
+			steps.append([tr("PAREJAS"), r.singles, Palette.CYAN])
 		for c in r["combos"]:
 			steps.append([c["name"], c["score"], Palette.COMBO_COLORS[c["level"] - 2]])
 	await get_tree().create_timer(0.4).timeout

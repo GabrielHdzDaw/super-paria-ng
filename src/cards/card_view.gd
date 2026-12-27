@@ -306,9 +306,13 @@ func _draw_back_marks() -> void:
 		var o := ((sz - Vector2(20, 20)) / 2).floor()
 		draw_rect(Rect2(o, Vector2(20, 20)), Palette.INK)
 		draw_rect(Rect2(o + Vector2(1, 1), Vector2(18, 18)), Palette.CREAM)
-		var w := FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		draw_string(FONT, o + Vector2(10 - w / 2, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _ink())
-		draw_texture(_pip(), o + Vector2(8, 11))
+		if square:
+			var fam := "X" if hide_suit else suit
+			draw_texture_rect(_tex_sq("motif_%s_%s.png" % [value, fam]), Rect2(o + Vector2.ONE, Vector2(18, 18)), false)
+		else:
+			var w := FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+			draw_string(FONT, o + Vector2(10 - w / 2, 9), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _ink())
+			draw_texture(_pip(), o + Vector2(8, 11))
 	elif edition == "holo":
 		draw_rect(Rect2(Vector2(1, 1), sz - Vector2(2, 2)), Color(Palette.ORCHID, 0.9), false, 1.0)
 	if seen_mark:
@@ -342,12 +346,16 @@ func _draw_mini() -> void:
 	draw_rect(Rect2(Vector2(0, 1), s - Vector2(0, 2)), Palette.INK)
 	var hov := _hover and interactive
 	draw_rect(Rect2(Vector2(1, 1), s - Vector2(2, 2)), Palette.PINK if hov else Palette.CREAM)
-	var ink := _ink()
-	draw_string(FONT, Vector2(3, 10), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, ink)
 	if square:
-		draw_rect(Rect2(Vector2(1, 1), Vector2(s.x - 2, 1)), Palette.named(FAMILY_COLOR[suit]))
-		draw_texture(_pip(), Vector2(s.x - 8, s.y - 8))
+		var fam := "X" if hide_suit else suit
+		draw_texture_rect(_tex_sq("face_%s.png" % fam), Rect2(Vector2.ZERO, s), false)
+		draw_texture_rect(_tex_sq("motif_%s_%s.png" % [value, fam]), Rect2(3, 3, 18, 18), false)
+		if not hide_suit:
+			_family_mark(s - Vector2(4, 4))
+		if hov:
+			draw_rect(Rect2(Vector2.ZERO, s), Palette.PINK, false, 2)
 	else:
+		draw_string(FONT, Vector2(3, 10), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _ink())
 		draw_texture(_tex(_suits() + "%s_7.png" % suit), Vector2(s.x - 9, s.y - 9))
 	if special != "":
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(2, s.y - 11))
@@ -372,12 +380,24 @@ func _ink() -> Color:
 
 
 func _pip() -> Texture2D:
-	if square:
-		return _tex_sq("pip_%s.png" % suit)
 	return _tex(_suits() + "%s_5.png" % suit)
 
 
 ## Carta cuadrada: marco de la familia, dibujo del valor, índice y palo.
+# Marca geométrica para distinguir familias sin depender solo del color.
+func _family_mark(at: Vector2) -> void:
+	var ink := _ink()
+	match suit:
+		"H": draw_circle(at, 2.5, ink)
+		"D": draw_rect(Rect2(at - Vector2(2, 2), Vector2(5, 5)), ink)
+		"S":
+			for i in 3:
+				draw_rect(Rect2(at + Vector2(-i, i - 1), Vector2(i * 2 + 1, 1)), ink)
+		"C":
+			draw_rect(Rect2(at - Vector2(2, 0), Vector2(5, 1)), ink)
+			draw_rect(Rect2(at - Vector2(0, 2), Vector2(1, 5)), ink)
+
+
 func _draw_square() -> void:
 	var s := SQUARE_SIZE
 	if not face_up:
@@ -390,12 +410,8 @@ func _draw_square() -> void:
 	if special != "":
 		draw_texture(_tex_sq("special_%s.png" % special), Vector2.ZERO)
 	draw_texture(_tex_sq("motif_%s_%s.png" % [value, fam]), Vector2(9, 10))
-	if hide_suit:
-		draw_string(FONT, Vector2(4, 11), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.DUSK)
-		draw_string(FONT, Vector2(s.x - 9, s.y - 3), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Palette.STONE)
-	else:
-		draw_string(FONT, Vector2(4, 11), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, _ink())
-		draw_texture(_pip(), Vector2(s.x - 9, s.y - 9))
+	if not hide_suit:
+		_family_mark(s - Vector2(6, 6))
 	if special != "":
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(s.x - 12, 3))
 	_draw_edition()

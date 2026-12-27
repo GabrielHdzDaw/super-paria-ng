@@ -90,6 +90,7 @@ const JOKER_EDITIONS := {
 const JOKER_EDITION_CHANCE := 20
 
 const BUFFS := {
+	"fever_guard": {"name": "Fiebre persistente", "desc": "El primer fallo de cada Fiebre conserva el doble de puntos.", "icon": "thick_skin"},
 	"extra_pocket": {"name": "Extra Pocket", "desc": "+1 hueco de comodín"},
 	"second_wind": {"name": "Second Wind", "desc": "Cada mesa empieza con +8 s"},
 	"sharp_eye": {"name": "Sharp Eye", "desc": "La vista previa dura 1 s más"},

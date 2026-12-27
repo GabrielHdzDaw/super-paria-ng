@@ -48,7 +48,7 @@ func reset() -> void:
 	chain = 0
 
 
-func hit(count: int, at: Vector2, caption: String) -> void:
+func hit(count: int, at: Vector2, caption: String, speak := true) -> void:
 	chain = count
 	var level := mini(count, 8)
 	_rumble(30 + level * level * 2, 0.25 + 0.75 * level / 8.0)
@@ -71,7 +71,8 @@ func hit(count: int, at: Vector2, caption: String) -> void:
 		return
 	if is_instance_valid(_title):
 		_title.queue_free()
-	Audio.play_combo_voice(_level)
+	if speak:
+		Audio.play_combo_voice(_level)
 	if _level >= 5:
 		Audio.play_sfx("woosh", -20.0 + _level, 1.65 - _level * 0.1)
 	_title = ComboText.spawn(get_parent(), _level, caption, at)

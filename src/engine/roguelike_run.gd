@@ -78,6 +78,8 @@ var wager := -1
 var highlights := {}
 var chips := START_CHIPS
 var carried_time := START_TIME
+var fever := false
+var fever_saved := false
 var score := 0
 ## Por qué terminó la run: "time" (sin tiempo) o "score" (sin los puntos mínimos).
 var lost_reason := ""
@@ -623,6 +625,9 @@ func start_board() -> GameEngine:
 		options["phase_rules"] = pr
 	bought_time = 0.0
 	engine = GameEngine.new(options)
+	engine.fever_guard = buffs.has("fever_guard")
+	engine.fever = fever
+	engine.fever_saved = fever_saved
 	engine.tools.assign(stock)
 	engine.wallet = chips
 	engine.ranks = ranks.duplicate()
@@ -633,6 +638,8 @@ func start_board() -> GameEngine:
 ## Cierra la mesa jugada. Devuelve la fase siguiente.
 func finish_board() -> Phase:
 	var e := engine
+	fever = e.fever
+	fever_saved = e.fever_saved
 	_log(["board", e.inputs.duplicate()])
 	stats["pairs"] += e.pairs
 	stats["attempts"] += e.attempts
@@ -923,8 +930,8 @@ func _enter(kind: String) -> void:
 					_offer_legendary()
 					phase = Phase.PICK_JOKER
 				"legend_buff":
-					_offer_buffs()
 					buff_double = true
+					_offer_buffs()
 					phase = Phase.PICK_BUFF
 				_:
 					_enter(k)
@@ -957,7 +964,7 @@ func _surprise_card() -> void:
 		var ed: String = rng.pick(["holo", "ghost", "marked"])
 		var c: CardData = rng.pick(plain)
 		c.edition = ed
-		reveal = {"card": c, "kind": "edition", "text": tr("%s ahora es %s.") % [c.pretty(), tr(Catalog.EDITIONS[ed]["name"])]}
+		reveal = {"card": c, "kind": "edition", "text": tr("%s ahora es %s.") % [c.pretty(style == CardStyle.SQUARE), tr(Catalog.EDITIONS[ed]["name"])]}
 
 
 ## Comodines legendarios de la ?: casi siempre con edición. Si ya tienes uno
@@ -1035,6 +1042,8 @@ func _offer_jokers() -> void:
 func _offer_buffs() -> void:
 	offer.clear()
 	var keys: Array = Catalog.BUFFS.keys()
+	if buff_double or buffs.has("fever_guard"):
+		keys.erase("fever_guard")
 	keys.sort()
 	for b in rng.shuffled(keys).slice(0, 3):
 		offer.append(b)
@@ -1166,7 +1175,7 @@ func resolve_event(i: int) -> bool:
 func _give_edition(edition: String) -> String:
 	var c: CardData = rng.pick(_cards_without_edition())
 	c.edition = edition
-	return tr("%s ahora es %s.") % [c.pretty(), tr(Catalog.EDITIONS[edition]["name"])]
+	return tr("%s ahora es %s.") % [c.pretty(style == CardStyle.SQUARE), tr(Catalog.EDITIONS[edition]["name"])]
 
 
 func _cards_without_edition() -> Array:

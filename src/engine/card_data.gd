@@ -25,7 +25,13 @@ func key() -> String:
 
 
 ## Valor y símbolo del palo, para textos: "5♠".
-func pretty() -> String:
+const MOTIFS := ["Estrella", "Cerezas", "Seta", "Llave", "Pez", "Luna", "Herradura", "Ojo", "Gema", "Calavera", "Gato", "Fantasma", "Corona"]
+const FAMILIES := {"H": "Rojo", "D": "Naranja", "S": "Azul", "C": "Turquesa"}
+
+
+func pretty(illustrated := false) -> String:
+	if illustrated:
+		return "%s · %s" % [tr(MOTIFS[VALUES.find(value)]), tr(FAMILIES[suit])]
 	return value + {"H": "♥", "D": "♦", "S": "♠", "C": "♣"}[suit]
 
 

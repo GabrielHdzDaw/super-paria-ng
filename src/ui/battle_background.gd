@@ -12,6 +12,7 @@ const SHADER: Shader = preload("res://src/ui/battle_background.gdshader")
 
 ## Rampas de 4 colores de la paleta, de oscuro a claro.
 const PALETTES := {
+	"fever": ["INK", "PLUM", "MAROON", "MAGENTA"],
 	"purple": ["INK", "NIGHT", "PLUM", "VIOLET"],
 	"orchid": ["INK", "PLUM", "ORCHID", "PINK"],
 	"neon": ["NIGHT", "VIOLET", "MAGENTA", "PINK"],
@@ -73,6 +74,7 @@ const ALL_DISTORTIONS := [0, 1, 2, 3, 4, 5]
 ## crea un fondo se combina al azar dentro de su familia (paleta, dos
 ## patrones, distorsión, escalas, velocidad), así casi nunca se repite.
 const FAMILIES := {
+	"fever": {"palettes": ["fever"], "patterns": [5, 7, 9], "dist": [1, 3], "speed": [1.9, 2.2], "amp": [6.0, 9.0]},
 	"menu": {"palettes": [],  # [] = todas
 		"patterns": ALL_PATTERNS, "dist": ALL_DISTORTIONS, "speed": [0.6, 1.1], "amp": [4.0, 8.0]},
 	# Arcade: neón y geometría rápida
@@ -134,6 +136,9 @@ func shader_material() -> ShaderMaterial:
 ## Combinación al azar dentro de una familia, distinta de la anterior en
 ## paleta y patrón principal.
 func random_preset(fam: String) -> Dictionary:
+	if fam == "fever":
+		return {"pal": fam, "colors": PALETTES[fam], "a": 5, "b": 1,
+			"sa": 56.0, "sb": 64.0, "dist": 3, "amp": 7.0, "mix": 0.25, "speed": 1.95}
 	var f: Dictionary = FAMILIES.get(fam, FAMILIES["menu"])
 	var pals: Array = f["palettes"] if not f["palettes"].is_empty() else PALETTES.keys()
 	var pal: String = pals.pick_random()

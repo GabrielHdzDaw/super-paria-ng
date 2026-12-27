@@ -689,7 +689,7 @@ func test_infinity_uncapped() -> void:
 	for i in 10:
 		play_pair(f)
 	eq(f.banked[0]["name"], "GODLIKE+2", "sin tope")
-	eq(f.banked[0]["score"], int(round(16000 * 1.25 * 1.25)), "×1,25 por pareja extra")
+	eq(f.banked[0]["score"], 34000, "Fiebre solo duplica el incremento tras GODLIKE")
 
 
 func test_twins_double_specials() -> void:
@@ -1119,7 +1119,7 @@ func test_waves() -> void:
 		play_pair(e)
 	eq(e.status, GameEngine.Status.WON, "tres mesas: ganado")
 	eq(e.pairs, 24, "24 parejas en total")
-	eq(e.combo_score(), 3 * 16000, "jugar perfecto: tres GODLIKE")
+	eq(e.combo_score(), 5 * 16000, "Fiebre se mantiene entre oleadas")
 	var inf := GameEngine.new({"seed": 5, "time": 200.0, "waves": 2, "modifiers": [Catalog.joker_modifier("infinity", null)]})
 	inf.start()
 	for i in 8:
@@ -1891,3 +1891,65 @@ func test_versus_table() -> void:
 	check(not r.bet(1), "con la mesa empezada ya no")
 	r.finish_board()
 	check(Replay.verify(r.header(), r.actions, r.score), "la repetición admite la apuesta")
+
+
+func test_fever() -> void:
+	for guard in [false, true]:
+		var e := GameEngine.new({"seed": 24, "pairs": 15, "deck": CardData.full_deck()})
+		e.fever_guard = guard
+		e.start()
+		play_pair(e)
+		eq(e.live_score(), 250, "primera pareja")
+		for i in 7:
+			play_pair(e)
+		check(e.fever, "GODLIKE inicia Fiebre")
+		eq(e.live_score(), 16000, "sin multiplicar retroactivamente")
+		play_pair(e)
+		eq(e.live_score(), 16500, "primera pareja en Fiebre")
+		play_pair(e)
+		eq(e.live_score(), 20000, "GREAT doble")
+		play_miss(e)
+		eq(e.fever, guard, "un fallo solo con mejora")
+		play_pair(e)
+		eq(e.live_score(), 20000 + (500 if guard else 250))
+		play_miss(e)
+		check(not e.fever, "segundo fallo")
+		play_pair(e)
+		eq(e.live_score(), 20500 + (250 if guard else 0))
+	var run := RoguelikeRun.new(50)
+	run.buffs.append("fever_guard")
+	check(run.start_board().fever_guard, "la mejora se aplica en Run")
+
+	const Save = preload("res://src/engine/run_save.gd")
+	var path := "user://fever_test_%d.bin" % OS.get_process_id()
+	var next := RoguelikeRun.new(432)
+	var board := next.start_board()
+	board.start()
+	for i in 8:
+		play_pair(board)
+	next.finish_board()
+	check(next.fever, "se conserva entre mesas")
+	next.fever_saved = true
+	check(Save.save(path, next), "guardar Fiebre")
+	var loaded := Save.restore(path)
+	check(loaded != null and loaded.fever and loaded.fever_saved, "cargar protección ya gastada")
+	Save.clear(path)
+
+
+func test_fever_modifiers() -> void:
+	var e := _sc(_deck_with({"A": "gold", "2": "megaphone", "3": "ladder"}))
+	e.fever = true
+	e.start()
+	_play_value(e, "A")
+	eq(e.chips_earned, 3, "la Fiebre no duplica el dinero")
+	_play_value(e, "2")
+	eq(e.live_score(), 6000, "Fiebre y Megáfono")
+	_play_value(e, "3")
+	eq(e.bonus_score, 1200, "Fiebre duplica también el efecto de Escalera")
+	var total := e.live_score()
+	e.shield = true
+	play_miss(e)
+	check(not e.fever, "el escudo de combo no protege la Fiebre")
+	eq(e.live_score(), total, "se mantienen los puntos ya ganados")
+	play_miss(e)
+	eq(e.combo_score(), total, "al cobrar no vuelve a sumar el bonus")

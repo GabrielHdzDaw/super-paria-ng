@@ -12,7 +12,7 @@ const FIELDS := [
 ]
 
 
-const EXTRAS := ["wager", "ranks", "reserved", "stock", "highlights"]
+const EXTRAS := ["fever", "fever_saved", "wager", "ranks", "reserved", "stock", "highlights"]
 
 static func _pack(run: RoguelikeRun) -> PackedByteArray:
 	var data := {"version": 1, "rng": run.rng._state, "count": run.deck.size()}

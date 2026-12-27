@@ -50,7 +50,7 @@ static func make(p_kind: String, p_id: String) -> JokerView:
 			v._art_tex = load(art)
 	else:
 		v._frame_tex = load(ART + "jokers/buff.png")
-	v._icon_tex = load(ART + "jokers/icons/%s.png" % p_id)
+	v._icon_tex = load(ART + "jokers/icons/%s.png" % data.get("icon", p_id))
 	return v
 
 

@@ -655,11 +655,9 @@ TUS COMODINES,TUS COMODINES,YOUR JOKERS,SEUS CURINGAS,I TUOI JOLLY
 LA MESA,LA MESA,THE BOARD,A MESA,IL TAVOLO
 LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA. AL EMPEZAR LAS VERAS UN MOMENTO: MEMORIZA TODO LO QUE PUEDAS.,MEMORIZA LAS CARTAS. LEVANTA DOS DEL MISMO VALOR Y PALO PARA HACER PAREJA.,MEMORIZE THE CARDS. FLIP TWO OF THE SAME RANK AND SUIT TO MATCH.,MEMORIZE AS CARTAS. VIRE DUAS DO MESMO VALOR E NAIPE PARA FORMAR UM PAR.,MEMORIZZA LE CARTE. GIRANE DUE DELLO STESSO VALORE E SEME PER FARE COPPIA.
 ¡PAREJA!,¡PAREJA!,PAIR!,PAR!,COPPIA!
-"CADA PAREJA SUMA TIEMPO AL RELOJ. SI ENCADENAS PAREJAS SIN FALLAR HACES UN COMBO, Y LOS COMBOS SON LOS QUE DAN PUNTOS.",CADA PAREJA SUMA TIEMPO. ENCADENA PAREJAS PARA HACER COMBOS Y PUNTUAR.,MATCH TO GAIN TIME. CHAIN MATCHES FOR COMBOS AND POINTS.,CADA PAR DÁ TEMPO. PARES SEGUIDOS FAZEM COMBOS E DÃO PONTOS.,OGNI COPPIA DÀ TEMPO. LE COPPIE DI FILA DANNO COMBO E PUNTI.
 FALLO,FALLO,MISS,ERRO,ERRORE
 "LAS CARTAS SE TAPAN, PIERDES TIEMPO Y SE CIERRA EL COMBO. FIJATE BIEN EN DONDE ESTABAN: ESE ES TODO EL JUEGO.","LAS CARTAS SE TAPAN, PIERDES TIEMPO Y TERMINA EL COMBO. RECUERDA SU POSICIÓN.",CARDS FLIP BACK. YOU LOSE TIME AND END THE COMBO. REMEMBER THEIR POSITIONS.,AS CARTAS VIRAM. VOCÊ PERDE TEMPO E O COMBO TERMINA. LEMBRE ONDE ELAS ESTAVAM.,LE CARTE SI COPRONO. PERDI TEMPO E LA COMBO FINISCE. RICORDA LE POSIZIONI.
 COMBO COBRADO,COMBO COBRADO,COMBO CASHED IN,COMBO PAGO,COMBO INCASSATA
-"AL CERRAR UN COMBO SUMAS SUS PUNTOS: GREAT, COOL, CRAZY... HASTA GODLIKE (x8), QUE SE COBRA SOLO Y EMPIEZA OTRO. LOS COMBOS LARGOS TAMBIEN DAN FICHAS.",COBRAS AL CERRAR EL COMBO. GODLIKE (x8) SE COBRA SOLO. LOS COMBOS LARGOS DAN FICHAS.,SCORE WHEN A COMBO ENDS. GODLIKE (x8) SCORES AUTOMATICALLY. LONG COMBOS EARN CHIPS.,"AO FECHAR O COMBO, VOCÊ GANHA PONTOS. GODLIKE (x8) FECHA SOZINHO. COMBOS LONGOS TAMBÉM DÃO FICHAS.",INCASSI I PUNTI A FINE COMBO. GODLIKE (x8) SI CHIUDE DA SOLA. LE COMBO LUNGHE DANNO ANCHE GETTONI.
 CARTA DE EFECTO,CARTA DE EFECTO,EFFECT CARD,CARTA DE EFEITO,CARTA EFFETTO
 ESTA CARTA TENIA UN EFECTO Y SE HA ACTIVADO AL EMPAREJARLA. LAS COMPRARAS EN LA TIENDA: SON LA BASE DE TU MAZO.,LA PAREJA ACTIVÓ SU EFECTO. COMPRA MÁS CARTAS EN LA TIENDA.,THE MATCH TRIGGERED THIS EFFECT. BUY MORE CARDS IN THE SHOP.,O PAR ATIVOU O EFEITO. COMPRE MAIS CARTAS NA LOJA.,LA COPPIA HA ATTIVATO L'EFFETTO. COMPRA ALTRE CARTE IN NEGOZIO.
 MESA SUPERADA,MESA SUPERADA,BOARD CLEARED,MESA VENCIDA,TAVOLO SUPERATO
@@ -1218,3 +1216,35 @@ EL GRAN CRUPIER DESDE LA MESA %d DE %d,EL GRAN CRUPIER DESDE LA MESA %d DE %d,GR
 MESA %d DE %d,MESA %d DE %d,TABLE %d OF %d,MESA %d DE %d,TAVOLO %d DI %d
 ARRASTRA PARA GIRAR,ARRASTRA PARA GIRAR,DRAG TO SPIN,ARRASTE PARA GIRAR,TRASCINA PER GIRARE
 ¡BUSCA SU PAREJA!,¡BUSCA SU PAREJA!,FIND ITS PAIR!,ACHE O PAR!,TROVA LA COPPIA!
+FIEBRE,FIEBRE,FEVER,FEBRE,FEBBRE
+Fiebre persistente,Fiebre persistente,Lingering Fever,Febre persistente,Febbre persistente
+El primer fallo de cada Fiebre conserva el doble de puntos.,El primer fallo de cada Fiebre conserva el doble de puntos.,Keep double points on the first miss of each Fever.,Mantenha os pontos em dobro no primeiro erro de cada Febre.,Mantieni i punti doppi al primo errore di ogni Febbre.
+¡FIEBRE SALVADA!,¡FIEBRE SALVADA!,FEVER SAVED!,FEBRE SALVA!,FEBBRE SALVATA!
+Cerezas,Cerezas,Cherries,Cerejas,Ciliegie
+Seta,Seta,Mushroom,Cogumelo,Fungo
+Llave,Llave,Key,Chave,Chiave
+Pez,Pez,Fish,Peixe,Pesce
+Luna,Luna,Moon,Lua,Luna
+Herradura,Herradura,Horseshoe,Ferradura,Ferro di cavallo
+Gema,Gema,Gem,Gema,Gemma
+Calavera,Calavera,Skull,Crânio,Teschio
+Gato,Gato,Cat,Gato,Gatto
+Corona,Corona,Crown,Coroa,Corona
+Rojo,Rojo,Red,Vermelho,Rosso
+Naranja,Naranja,Orange,Laranja,Arancione
+Azul,Azul,Blue,Azul,Blu
+Turquesa,Turquesa,Turquoise,Turquesa,Turchese
+OK,OK,OK,OK,OK
+CADA PAREJA SUMA PUNTOS Y TIEMPO. LAS GEMAS VAN AL MARCADOR Y LAS FICHAS A TU SALDO. ENCADENA PAREJAS PARA GANAR MAS.,CADA PAREJA SUMA PUNTOS Y TIEMPO. LAS GEMAS VAN AL MARCADOR Y LAS FICHAS A TU SALDO. ENCADENA PAREJAS PARA GANAR MAS.,EACH PAIR EARNS POINTS AND TIME. GEMS FLY TO YOUR SCORE AND CHIPS TO YOUR WALLET. CHAIN PAIRS TO EARN MORE.,CADA PAR RENDE PONTOS E TEMPO. AS GEMAS VÃO PARA O PLACAR E AS FICHAS PARA O SALDO. FAÇA COMBOS PARA GANHAR MAIS.,OGNI COPPIA DÀ PUNTI E TEMPO. LE GEMME VANNO AL PUNTEGGIO E LE FICHE AL SALDO. CONCATENA LE COPPIE PER GUADAGNARE DI PIÙ.
+AL LLEGAR A GODLIKE (x8) ENTRAS EN FIEBRE. LAS SIGUIENTES PAREJAS DAN EL DOBLE DE PUNTOS HASTA QUE FALLES.,AL LLEGAR A GODLIKE (x8) ENTRAS EN FIEBRE. LAS SIGUIENTES PAREJAS DAN EL DOBLE DE PUNTOS HASTA QUE FALLES.,REACH GODLIKE (x8) TO ENTER FEVER. YOUR NEXT PAIRS EARN DOUBLE POINTS UNTIL YOU MISS.,ALCANCE GODLIKE (x8) PARA ENTRAR EM FEBRE. OS PRÓXIMOS PARES VALEM PONTOS EM DOBRO ATÉ VOCÊ ERRAR.,RAGGIUNGI GODLIKE (x8) PER ENTRARE IN FEBBRE. LE COPPIE SUCCESSIVE VALGONO IL DOPPIO FINO AL PRIMO ERRORE.
+BUSCA DOS DIBUJOS IGUALES DEL MISMO COLOR. FIJATE EN LA MARCA DE LA ESQUINA PARA DISTINGUIR LOS COLORES.,BUSCA DOS DIBUJOS IGUALES DEL MISMO COLOR. FIJATE EN LA MARCA DE LA ESQUINA PARA DISTINGUIR LOS COLORES.,MATCH TWO IDENTICAL PICTURES OF THE SAME COLOR. CHECK THE CORNER MARK TO TELL COLORS APART.,ENCONTRE DUAS FIGURAS IGUAIS DA MESMA COR. A MARCA NO CANTO AJUDA A DISTINGUIR AS CORES.,ABBINA DUE DISEGNI UGUALI DELLO STESSO COLORE. IL SIMBOLO IN UN ANGOLO AIUTA A DISTINGUERE I COLORI.
+Mismo dibujo. Combina rojo o naranja con azul o turquesa.,Mismo dibujo. Combina rojo o naranja con azul o turquesa.,Same picture. Pair red or orange with blue or turquoise.,Mesma figura. Combine vermelho ou laranja com azul ou turquesa.,Stesso disegno. Abbina rosso o arancione a blu o turchese.
+Sin colores. Solo ves el dibujo.,Sin colores. Solo ves el dibujo.,No colors. Only the picture is visible.,Sem cores. Só a figura aparece.,Senza colori. Vedi solo il disegno.
+El dorso muestra el dibujo.,El dorso muestra el dibujo.,The back shows the picture.,O verso mostra a figura.,Il retro mostra il disegno.
+"Gato, fantasma o corona: +3 s","Gato, fantasma o corona: +3 s","Cat, ghost or crown: +3 s","Gato, fantasma ou coroa: +3 s","Gatto, fantasma o corona: +3 s"
+De estrella a pez: +2 s,De estrella a pez: +2 s,Star through fish: +2 s,Da estrela ao peixe: +2 s,Da stella a pesce: +2 s
+Herradura: 50 % de ganar 7 s,Herradura: 50 % de ganar 7 s,Horseshoe: 50% chance of +7 s,Ferradura: 50% de chance de +7 s,Ferro di cavallo: 50% di probabilità di +7 s
++250 puntos por pareja de su color en la mesa,+250 puntos por pareja de su color en la mesa,+250 points per pair of its color on the board,+250 pontos por par da mesma cor na mesa,+250 punti per coppia dello stesso colore sul tavolo
+"+600 por pareja de gatos, fantasmas o coronas","+600 por pareja de gatos, fantasmas o coronas","+600 per pair of cats, ghosts or crowns","+600 por par de gatos, fantasmas ou coroas","+600 per coppia di gatti, fantasmi o corone"
+"+400 por pareja de estrella, cerezas, seta, llave o pez","+400 por pareja de estrella, cerezas, seta, llave o pez","+400 per star, cherries, mushroom, key or fish pair","+400 por par de estrela, cerejas, cogumelo, chave ou peixe","+400 per coppia di stelle, ciliegie, funghi, chiavi o pesci"
+"+200 por posición del dibujo, de estrella (1) a corona (13)","+200 por posición del dibujo, de estrella (1) a corona (13)","+200 per picture rank, from star (1) to crown (13)","+200 por posição da figura, da estrela (1) à coroa (13)","+200 per posizione del disegno, da stella (1) a corona (13)"

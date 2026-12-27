@@ -59,7 +59,7 @@ func use_tool(index: int) -> bool:
 		"magnet": peek([partner], id)
 		"bolt": double_next = true
 		"rewind":
-			rewind_credit = int(banked.back().score) if rewind_level >= 2 else 0
+			rewind_credit = int(banked.back().score) if rewind_level >= 2 else 250
 			_restored_level = rewind_level
 			boost_combo(rewind_level, id)
 			rewind_level = 0
@@ -90,6 +90,13 @@ var locked := true
 var status := Status.READY
 
 var combo := 0
+var fever := false
+var fever_guard := false
+var fever_saved := false
+# Solo se duplica el incremento ganado después de alcanzar GODLIKE.
+var _fever_points := 0
+var _pair_fever := false
+var _fever_base := 0
 var best_combo := 0
 var banked: Array[Dictionary] = []
 var pairs := 0
@@ -115,6 +122,7 @@ var uncapped := false
 var hide_suits := false
 ## Puntos extra fuera de los combos (edición Holo).
 var bonus_score := 0
+var singles_score := 0
 
 var chips_earned := 0
 var chip_log: Array[Dictionary] = []
@@ -293,18 +301,43 @@ func flip(i: int) -> bool:
 	return true
 
 
+# Se evalúa al terminar los modificadores para incluir cambios como Megáfono.
+func _settle_fever() -> void:
+	if _pair_fever:
+		var current := _raw_pending()
+		_fever_points += maxi(0, current - _fever_base)
+		_fever_base = current
+
+
+func _advance_combo(n: int) -> void:
+	var previous := combo
+	combo += n
+	best_combo = maxi(best_combo, combo)
+	if not fever and previous < COMBO_CAP and combo >= COMBO_CAP:
+		fever = true
+		fever_saved = false
+		_emit("fever", {"active": true})
+
+
+func live_score() -> int:
+	return combo_score() + (pending_score() if status == Status.PLAYING else 0)
+
+
 func _on_match(a: int, b: int) -> void:
+	var outer := _pair_fever
+	_settle_fever()  # una pareja automática puede interrumpir a otra
+	_pair_fever = fever
+	_fever_base = _raw_pending()
 	rewind_level = 0
 	_restored_level = 0
 	matched[a] = true
 	matched[b] = true
 	pairs += 1
 	board_pairs += 1
-	combo += 1
-	best_combo = maxi(best_combo, combo)
+	_advance_combo(1)
 	first = -1
 	second = -1
-	_emit("match", {"a": a, "b": b, "combo": combo, "card": cards[a]})
+	_emit("match", {"fever": _pair_fever, "left": built_pairs - board_pairs, "a": a, "b": b, "combo": combo, "card": cards[a]})
 	if time_per_pair != 0.0:
 		add_time(time_per_pair, "pair")
 	for m in modifiers:
@@ -330,6 +363,7 @@ func _on_match(a: int, b: int) -> void:
 				"vista": peek(hidden_indices().slice(0, 2), id)
 				"guardia": shield = true
 				_: add_score(750, id)
+	_settle_fever()
 	if status == Status.PLAYING and not uncapped and combo >= COMBO_CAP:
 		_bank_combo()
 		combo = 0
@@ -341,6 +375,8 @@ func _on_match(a: int, b: int) -> void:
 		status = Status.WON
 		locked = true
 		_emit("won", {})
+	_pair_fever = outer
+	_fever_base = _raw_pending()
 	_call_card()
 
 
@@ -429,6 +465,13 @@ func resume_wave() -> void:
 
 
 func _on_miss() -> void:
+	if fever:
+		if fever_guard and not fever_saved:
+			fever_saved = true
+			_emit("fever_saved", {})
+		else:
+			fever = false
+			_emit("fever", {"active": false})
 	misses += 1
 	board_misses += 1
 	locked = true
@@ -528,6 +571,12 @@ func award_chips(n: int, source: String) -> void:
 
 
 func pending_score() -> int:
+	return _raw_pending() + _fever_points
+
+
+func _raw_pending() -> int:
+	if combo == 1 and _restored_level != 1:
+		return 250 * (2 if double_next else 1)
 	if combo < 2:
 		return 0
 	var level := combo if uncapped else mini(combo, 8)
@@ -540,14 +589,20 @@ func pending_score() -> int:
 	return maxi(0, roundi(combo_base_score(level) * mult) - rewind_credit) * (2 if double_next else 1)
 
 func _bank_combo() -> void:
+	_settle_fever()
+	var points := pending_score()
+	_fever_points = 0
 	if combo < 2:
+		if points > 0:
+			singles_score += points
+			double_next = false
+			_emit("single", {"score": points})
 		return
 	var level := combo if uncapped else mini(combo, 8)
 	if _restored_level == combo:
 		rewind_credit = 0
 		_restored_level = 0
 		return
-	var points := pending_score()
 	for m in modifiers:
 		var factor: float = m.combo_multiplier()
 		if factor > 1 and owned.has(m.id):
@@ -583,13 +638,15 @@ func _track(source: String, n: int) -> void:
 		contributions[source] = contributions.get(source, 0) + n
 
 func add_score(n: int, source := "") -> void:
+	if _pair_fever and n > 0:
+		n *= 2
 	_track(source, n)
 	bonus_score += n
 	_emit("bonus", {"score": n, "source": source})
 
 
 func combo_score() -> int:
-	var total := bonus_score
+	var total := bonus_score + singles_score
 	for b in banked:
 		total += b["score"]
 	return total
@@ -713,8 +770,7 @@ func freeze(seconds: int, source := "") -> void:
 
 ## Sube el combo sin pareja nueva (carta Steel).
 func boost_combo(n: int, source := "") -> void:
-	combo += n
-	best_combo = maxi(best_combo, combo)
+	_advance_combo(n)
 	_emit("combo_boost", {"combo": combo, "source": source})
 
 
