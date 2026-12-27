@@ -71,6 +71,8 @@ Cada palo tiene una pareja de acento (oscuro, claro) que usan sus figuras e insi
 | Titulares, nombres de combo, números grandes | Jersey 10 | múltiplos de 20 (20, 40, 80) | OFL |
 | Texto, botones, HUD | Silkscreen | 8 (y 16 para destacar) | OFL |
 
+Las variantes de `assets/fonts/numbers/` engrosan únicamente los dígitos del 0 al 9. Mantienen los anchos y las licencias OFL de las fuentes originales. Para regenerarlas, instala FontTools y ejecuta `python tools/gen_bold_digits.py` desde la raíz.
+
 Jersey 15 se usa también en `UI.BIG_FONT`. Conserva las licencias de `assets/fonts/` y comprueba los palos, los signos matemáticos y los acentos en los cuatro idiomas.
 
 ## Tamaños de los assets

@@ -17,7 +17,7 @@ func _check() -> void:
 		if row.size() > 1:
 			rows.append(row)
 	for family in ["Jersey10", "Silkscreen", "Jersey15"]:
-		var font := load("res://assets/fonts/%s-Regular.ttf" % family) as FontFile
+		var font := load("res://assets/fonts/numbers/%s-Regular.ttf" % family) as FontFile
 		var missing := ""
 		for row in rows:
 			for value in row:

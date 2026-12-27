@@ -3,10 +3,10 @@ extends RefCounted
 ## Utilidades de interfaz: etiquetas con las fuentes del juego, textos
 ## flotantes, shake y animaciones de entrada.
 
-const TITLE_FONT: FontFile = preload("res://assets/fonts/Jersey10-Regular.ttf")
-const BODY_FONT: FontFile = preload("res://assets/fonts/Silkscreen-Regular.ttf")
+const TITLE_FONT: FontFile = preload("res://assets/fonts/numbers/Jersey10-Regular.ttf")
+const BODY_FONT: FontFile = preload("res://assets/fonts/numbers/Silkscreen-Regular.ttf")
 ## Texto grande (por defecto): Jersey 15, de la misma familia que los títulos.
-const BIG_FONT: FontFile = preload("res://assets/fonts/Jersey15-Regular.ttf")
+const BIG_FONT: FontFile = preload("res://assets/fonts/numbers/Jersey15-Regular.ttf")
 const BIG_SIZE := 15
 
 static var big_text := true

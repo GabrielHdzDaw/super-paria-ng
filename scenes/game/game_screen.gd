@@ -740,9 +740,9 @@ func _collect_rewards() -> void:
 	var level := mini(8, hit.get("combo", 1))
 	var finale: bool = level >= 8 or hit.get("fever", false)
 	var intensity := 1.0 - clampf(float(hit.get("left", 0)) / maxf(1, engine.built_pairs), 0, 1)
-	var hold := 0.14 + 0.006 * level * level
+	var hold := 0.32 + 0.006 * level * level
 	if finale:
-		hold = 0.62 + 0.43 * intensity
+		hold = 0.80 + 0.43 * intensity
 		_charge(origin, hold, intensity)
 	var points := _target_score() - _credited_score
 	var target := lbl_goal if lbl_goal else lbl_score
@@ -801,12 +801,14 @@ func _charge(mid: Vector2, hold: float, intensity: float) -> void:
 		surface.pivot_offset = old_pivot
 		surface.position = old_pos)
 	for h in _hits:
+		if h.combo < 2:
+			continue
 		for i in [h.a, h.b]:
 			var v := views[i]
 			var initial := v.rotation
 			var shake := v.create_tween()
 			shake.tween_method(func(t: float):
-				v.rotation = initial + sin(t * 85.0) * t * gain * 0.085, 0.0, 1.0, hold)
+				v.rotation = initial + sin(t * 85.0) * t * gain * 0.085 * ComboImpact.SHAKE_GAIN, 0.0, 1.0, hold)
 			shake.tween_property(v, "rotation", initial, 0.04)
 
 
@@ -1364,7 +1366,7 @@ func _update_combo_ui(combo: int, mid := Vector2.ZERO, fever_hit := false) -> vo
 	if fever_hit:
 		caption = tr("FIEBRE") + " ×2"
 		lvl = 8
-	_impact.hit(8 if fever_hit else combo, at, caption, not fever_hit)
+	_impact.hit(combo, at, caption, fever_hit)
 	if _table_3d:
 		var local := board.get_global_transform().affine_inverse() * (fx_layer.get_global_transform() * at)
 		_table_3d.pulse(lvl, local)

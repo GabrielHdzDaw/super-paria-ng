@@ -4,8 +4,10 @@ extends Control
 
 ## Recorrido visual independiente del ritmo y la vibración física.
 const TRAVEL := 0.55
-const SUSTAIN := [0.0, 0.64, 0.8, 1.2, 2.0, 3.2, 4.8, 6.8, 9.0]
-const IMPACT := [0.0, 3.0, 5.0, 8.0, 12.0, 16.0, 21.0, 27.0, 36.0]
+const SHAKE_GAIN := 0.85
+var _shake_hit := false
+const SUSTAIN := [0.0, 0.0, 0.8, 1.2, 2.0, 3.2, 4.8, 6.8, 9.0]
+const IMPACT := [0.0, 0.0, 5.0, 8.0, 12.0, 16.0, 21.0, 27.0, 36.0]
 var chain := 0
 var _level := 0
 var _origin := Vector2.ZERO
@@ -48,10 +50,11 @@ func reset() -> void:
 	chain = 0
 
 
-func hit(count: int, at: Vector2, caption: String, speak := true) -> void:
+func hit(count: int, at: Vector2, caption: String, fever_hit := false) -> void:
 	chain = count
-	var level := mini(count, 8)
-	_rumble(30 + level * level * 2, 0.25 + 0.75 * level / 8.0)
+	var level := 8 if fever_hit else mini(count, 8)
+	if count >= 2:
+		_rumble(30 + level * level * 2, 0.25 + 0.75 * level / 8.0)
 	# Una reacción en cadena puede iniciar la siguiente racha antes de que
 	# caiga la última letra. Mantén el remate sin perder el nuevo contador.
 	if _charging:
@@ -59,6 +62,7 @@ func hit(count: int, at: Vector2, caption: String, speak := true) -> void:
 			_power = 36.0 + minf(count - 8, 8.0)
 			_age = 0.0
 		return
+	_shake_hit = count >= 2
 	_level = level
 	_origin = at
 	_age = 0.0
@@ -71,7 +75,7 @@ func hit(count: int, at: Vector2, caption: String, speak := true) -> void:
 		return
 	if is_instance_valid(_title):
 		_title.queue_free()
-	if speak:
+	if not fever_hit:
 		Audio.play_combo_voice(_level)
 	if _level >= 5:
 		Audio.play_sfx("woosh", -20.0 + _level, 1.65 - _level * 0.1)
@@ -91,12 +95,14 @@ func _detonate() -> void:
 	set_process(true)
 	Audio.play_sfx("woah", -6.0, 0.68)
 	Audio.play_sfx("match", -5.0, 0.55)
+	if not _shake_hit:
+		return
 	_rumble(240, 1.0)
 	var pulse := _pulse
 	var echo := create_tween()
 	echo.tween_interval(0.31)
 	echo.tween_callback(func():
-		if pulse == _pulse:
+		if pulse == _pulse and _shake_hit:
 			_rumble(100, 0.65))
 
 
@@ -115,14 +121,14 @@ func _process(delta: float) -> void:
 		sustained += 3.0 * (1.0 - exp(-0.2 * (chain - 8)))
 	# Conserva los movimientos de un píxel en las rachas cortas.
 	var travel := lerpf(minf(sustained, 0.7), sustained + _power * decay * decay, TRAVEL)
-	var amplitude := travel * Session.fx("shake")
+	var amplitude := travel * Session.fx("shake") * SHAKE_GAIN if _shake_hit else 0.0
 	_phase += delta * (30.0 + 5.0 * maxf(n, _level * decay))
 	for i in _layers.size():
 		var t := _phase + i * 1.9
 		var drift := Vector2(sin(t) + 0.33 * sin(2.7 * t), cos(1.37 * t))
 		_layers[i].position = (drift * amplitude * _weights[i]).round()
 	queue_redraw()
-	if decay == 0.0 and chain == 0 and not _charging:
+	if decay == 0.0 and chain < 2 and not _charging:
 		set_process(false)
 
 

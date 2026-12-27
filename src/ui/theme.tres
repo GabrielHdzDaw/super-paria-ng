@@ -1,6 +1,6 @@
 [gd_resource type="Theme" load_steps=12 format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/Silkscreen-Regular.ttf" id="1_body"]
+[ext_resource type="FontFile" path="res://assets/fonts/numbers/Silkscreen-Regular.ttf" id="1_body"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ui/button_normal.png" id="2_bn"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ui/button_hover.png" id="3_bh"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ui/button_pressed.png" id="4_bp"]

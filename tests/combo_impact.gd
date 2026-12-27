@@ -34,7 +34,9 @@ func _run() -> void:
 		await game.rewards_done
 		assert(fx.chain == n % 8)
 		print("x", n, " impact ", fx._power)
-		if n < 8:
+		if n == 1:
+			assert(fx._power == 0 and fx._layers.all(func(layer): return layer.position == Vector2.ZERO))
+		elif n < 8:
 			assert(fx._layers.any(func(layer): return layer.position != Vector2.ZERO))
 	# Una pareja nueva no debe anular el remate anterior.
 	fx.hit(1, Vector2(220, 140), "")
@@ -42,7 +44,7 @@ func _run() -> void:
 	await create_timer(0.55).timeout
 	assert(fx._finale and fx._power > 36.0)
 	await create_timer(0.96).timeout
-	assert(fx._layers.any(func(layer): return layer.position != Vector2.ZERO))
+	assert(fx._layers.all(func(layer): return layer.position == Vector2.ZERO))
 	game._reset_combo_ui()
 	await process_frame
 	await process_frame

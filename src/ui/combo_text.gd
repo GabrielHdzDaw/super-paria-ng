@@ -14,7 +14,7 @@ extends Control
 
 signal slammed
 
-const FONT: FontFile = preload("res://assets/fonts/PressStart2P-Regular.ttf")
+const FONT: FontFile = preload("res://assets/fonts/numbers/PressStart2P-Regular.ttf")
 const GRADIENT: Shader = preload("res://src/ui/combo_gradient.gdshader")
 
 ## size, colores (arriba, abajo), contorno, sombra/relieve (capas), extras

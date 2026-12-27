@@ -29,7 +29,8 @@ func _run() -> void:
 		var timer: float = game.tick_timer.time_left
 		await create_timer(0.06).timeout
 		assert(game._flight.visible)
-		assert(game._flight._tokens.size() > 0)
+		assert(game._flight._tokens.size() == 2 + mini(n, 8))
+		assert(game._flight._hold >= 0.32)
 		if n in [3, 8, 9] and DisplayServer.get_name() != "headless":
 			await create_timer(0.06 if n == 3 else 0.4).timeout
 			await RenderingServer.frame_post_draw

@@ -12,7 +12,7 @@ const SQUARE_SIZE := Vector2(44, 44)
 const SQUARE_MINI := Vector2(24, 24)
 const SQUARE_ART := "res://assets/art/square/"
 const ART := "res://assets/art/placeholder/"
-const FONT: FontFile = preload("res://assets/fonts/Silkscreen-Regular.ttf")
+const FONT: FontFile = preload("res://assets/fonts/numbers/Silkscreen-Regular.ttf")
 
 ## Posiciones de pips en una rejilla de 3 x 5 (columna, fila), igual que card.ts.
 const PIP_POSITIONS := {
