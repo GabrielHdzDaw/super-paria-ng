@@ -108,7 +108,7 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var skip := UI.button("SALTAR  +10 FICHAS", func():
+	var skip := UI.button("SALTAR  +10 GEMAS", func():
 		run.skip_joker()
 		Session.checkpoint()
 		Audio.play_sfx("score")
@@ -131,7 +131,7 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 		jv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		InfoPopup.attach(jv, InfoPopup.joker_info.bind(id, ed, run, true))
 		col.add_child(jv)
-		var sell := UI.button(tr("VENDER +%d") % GameUnits.amount(run.sell_price(id)), func():
+		var sell := UI.button((tr("VENDER +%d") % run.sell_price(id)) + " s", func():
 			if run.sell_joker(id):
 				Session.checkpoint()
 				Progress.add("jokers_sold")

@@ -31,7 +31,7 @@ NIVEL %d/%d,NIVEL %d/%d,LEVEL %d/%d,NÍVEL %d/%d,LIVELLO %d/%d
 Reloj de bolsillo,Reloj de bolsillo,Pocket watch,Relógio de bolso,Orologio da tasca
 +4 s al empezar la run,+4 s al empezar la run,+4 s at the start of the run,+4 s no início da partida,+4 s a inizio partita
 Bolsa vieja,Bolsa vieja,Old purse,Bolsa velha,Vecchia borsa
-+20 fichas al empezar la run,+20 fichas al empezar la run,+20 chips at the start of the run,+20 fichas no início da partida,+20 gettoni a inizio partita
++20 gemas al empezar la run,+20 gemas al empezar la run,+20 gems at the start of the run,+20 gemas no início da partida,+20 gemme a inizio partita
 Pulso firme,Pulso firme,Steady hand,Mão firme,Mano ferma
 "+0,25 s por pareja","+0,25 s por pareja",+0.25 s per pair,"+0,25 s por par","+0,25 s per coppia"
 Sangre fría,Sangre fría,Cold blood,Sangue frio,Sangue freddo
@@ -44,10 +44,10 @@ Amuleto,Amuleto,Amulet,Amuleto,Amuleto
 Empiezas con un comodín común al azar,Empiezas con un comodín común al azar,Start with a random common joker,Comece com um curinga comum aleatório,Inizi con un jolly comune casuale
 Bolsillo extra,Bolsillo extra,Extra pocket,Bolso extra,Tasca extra
 +1 hueco de comodín,+1 hueco de comodín,+1 joker slot,+1 espaço de curinga,+1 spazio jolly
-LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS FICHAS.,LLEVA UN EFECTO DE JEFE. DA MUCHAS MÁS FICHAS.,HAS A BOSS EFFECT. PAYS MANY MORE CHIPS.,EFEITO DE CHEFE. MUITO MAIS FICHAS.,EFFETTO BOSS. MOLTI PIÙ GETTONI.
+LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS GEMAS.,LLEVA UN EFECTO DE JEFE. DA MUCHAS MÁS GEMAS.,HAS A BOSS EFFECT. PAYS MANY MORE GEMS.,EFEITO DE CHEFE. MUITO MAIS GEMAS.,EFFETTO BOSS. MOLTE PIÙ GEMME.
 "UN EVENTO, UNA MESA DIFICIL O UN COMODIN. A VECES, ALGO LEGENDARIO.","UN EVENTO, UNA MESA DIFÍCIL O UN COMODÍN. A VECES, ALGO LEGENDARIO.","AN EVENT, A HARD BOARD OR A JOKER. SOMETIMES, SOMETHING LEGENDARY.","EVENTO, MESA DIFÍCIL OU CURINGA. ÀS VEZES, ALGO LENDÁRIO.","EVENTO, TAVOLO DIFFICILE O JOLLY. A VOLTE UN PREMIO LEGGENDARIO."
-SALTAR  +10 FICHAS,SALTAR  +10 FICHAS,SKIP  +10 CHIPS,PULAR  +10 FICHAS,SALTA  +10 GETTONI
-¡Fichas! +60.,¡Fichas! +60.,Chips! +60.,+60 fichas!,+60 gettoni!
+SALTAR  +10 GEMAS,SALTAR  +10 GEMAS,SKIP  +10 GEMS,PULAR  +10 GEMAS,SALTA  +10 GEMME
+¡Gemas! +60.,¡Gemas! +60.,Gems! +60.,+60 gemas!,+60 gemme!
 VISUAL,VISUAL,VISUAL,VISUAL,GRAFICA
 BLOOM,BLOOM,BLOOM,BRILHO,BAGLIORE
 PARALLAX,PARALLAX,PARALLAX,PARALAXE,PARALLASSE
@@ -61,7 +61,7 @@ TU PUESTO #%d  ·  %d,TU PUESTO #%d  ·  %d,YOUR RANK #%d  ·  %d,POSIÇÃO #%d 
 RECORDS,RÉCORDS,RECORDS,RECORDES,RECORD
 BARRIO %d/%d,BARRIO %d/%d,DISTRICT %d/%d,BAIRRO %d/%d,QUARTIERE %d/%d
 BARRIO %d · %s,BARRIO %d · %s,DISTRICT %d · %s,BAIRRO %d · %s,QUARTIERE %d · %s
-¿QUEMAR %s? · %d FICHAS,¿QUEMAR %s? · %d FICHAS,BURN %s? · %d CHIPS,QUEIMAR %s? · %d FICHAS,BRUCIARE %s? · %d GETTONI
+¿QUEMAR %s? · %d s,¿QUEMAR %s? · %d s,BURN %s? · %d s,QUEIMAR %s? · %d s,BRUCIARE %s? · %d s
 TODAVIA NO HAY PUNTUACIONES.,TODAVÍA NO HAY PUNTUACIONES.,NO SCORES YET.,SEM PONTUAÇÕES.,NESSUN PUNTEGGIO.
 SE HA IDO,SE HA IDO,LEFT,SAIU,HA LASCIATO
 VERSUS,VERSUS,VERSUS,VERSUS,SFIDA
@@ -123,15 +123,15 @@ ELIGE TU CAMINO,ELIGE TU CAMINO,CHOOSE YOUR PATH,ESCOLHA O CAMINHO,SCEGLI LA STR
 INICIO,INICIO,START,INÍCIO,INIZIO
 JEFE DEL BARRIO: ,JEFE DEL BARRIO: ,DISTRICT BOSS: ,CHEFE DO BAIRRO: ,BOSS DEL QUARTIERE: 
 LA ? ERA ,LA ? ERA ,THE ? WAS ,A ? ERA ,IL ? ERA 
-LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +10 FICHAS.,TESORO OCULTO. SALTA PARA GANAR +10 FICHAS.,HIDDEN TREASURE. SKIP FOR +10 CHIPS.,TESOURO ESCONDIDO. OU PULE POR +10 FICHAS.,TESORO NASCOSTO. O SALTA PER +10 GETTONI.
+LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +10 GEMAS.,TESORO OCULTO. SALTA PARA GANAR +10 GEMAS.,HIDDEN TREASURE. SKIP FOR +10 GEMS.,TESOURO ESCONDIDO. OU PULE POR +10 GEMAS.,TESORO NASCOSTO. O SALTA PER +10 GEMME.
 LA MEJORA ES PERMANENTE,LA MEJORA ES PERMANENTE,THE UPGRADE IS PERMANENT,MELHORIA PERMANENTE,POTENZIAMENTO PERMANENTE
 LA QUE ELIJAS CUENTA DOBLE.,LA QUE ELIJAS CUENTA DOBLE.,THE ONE YOU PICK COUNTS TWICE.,SUA ESCOLHA VALE EM DOBRO.,LA SCELTA VALE DOPPIO.
-LLEVA UN EFECTO DE JEFE. MAS FICHAS Y ELIGES UN COMODIN.,LLEVA UN EFECTO DE JEFE. MÁS FICHAS Y ELIGES UN COMODÍN.,HAS A BOSS EFFECT. MORE CHIPS AND YOU PICK A JOKER.,EFEITO DE CHEFE. MAIS FICHAS E UM CURINGA À ESCOLHA.,EFFETTO BOSS. PIÙ GETTONI E UN JOLLY A SCELTA.
+LLEVA UN EFECTO DE JEFE. MAS GEMAS Y ELIGES UN COMODIN.,LLEVA UN EFECTO DE JEFE. MÁS GEMAS Y ELIGES UN COMODÍN.,HAS A BOSS EFFECT. MORE GEMS AND YOU PICK A JOKER.,EFEITO DE CHEFE. MAIS GEMAS E UM CURINGA À ESCOLHA.,EFFETTO BOSS. PIÙ GEMME E UN JOLLY A SCELTA.
 MAZO Y COMODINES,MAZO Y COMODINES,DECK & JOKERS,BARALHO E CURINGAS,MAZZO E JOLLY
 MEJORA,MEJORA,UPGRADE,MELHORIA,POTENZIAMENTO
 MESA,MESA,BOARD,MESA,TAVOLO
 MESA DIFICIL,MESA DIFÍCIL,HARD BOARD,MESA DIFÍCIL,TAVOLO DIFFICILE
-MESA DIFICIL SUPERADA. O SALTA Y COBRA +10 FICHAS.,MESA DIFÍCIL SUPERADA. SALTA POR +10 FICHAS.,HARD BOARD CLEARED. SKIP FOR +10 CHIPS.,MESA DIFÍCIL VENCIDA. OU PULE POR +10 FICHAS.,TAVOLO DIFFICILE SUPERATO. O SALTA PER +10 GETTONI.
+MESA DIFICIL SUPERADA. O SALTA Y COBRA +10 GEMAS.,MESA DIFÍCIL SUPERADA. SALTA POR +10 GEMAS.,HARD BOARD CLEARED. SKIP FOR +10 GEMS.,MESA DIFÍCIL VENCIDA. OU PULE POR +10 GEMAS.,TAVOLO DIFFICILE SUPERATO. O SALTA PER +10 GEMME.
 MESA DIFICIL: ,MESA DIFÍCIL: ,HARD BOARD: ,MESA DIFÍCIL: ,TAVOLO DIFFICILE: 
 MISTERIO,MISTERIO,MYSTERY,MISTÉRIO,MISTERO
 SALIR DE LA TIENDA,SALIR DE LA TIENDA,LEAVE THE SHOP,SAIR DA LOJA,ESCI DAL NEGOZIO
@@ -140,7 +140,7 @@ TU MAZO Y TUS COMODINES,TU MAZO Y TUS COMODINES,YOUR DECK AND JOKERS,SEU BARALHO
 UN EVENTO,UN EVENTO,AN EVENT,UM EVENTO,UN EVENTO
 UNA CARTA ESPECIAL NUEVA O UNA EDICION PARA TU MAZO.,UNA CARTA ESPECIAL NUEVA O UNA EDICIÓN PARA TU MAZO.,A NEW SPECIAL CARD OR AN EDITION FOR YOUR DECK.,NOVA CARTA ESPECIAL OU EDIÇÃO PARA O BARALHO.,NUOVA CARTA SPECIALE O EDIZIONE PER IL MAZZO.
 UNA MESA DIFICIL,UNA MESA DIFÍCIL,A HARD BOARD,UMA MESA DIFÍCIL,UN TAVOLO DIFFICILE
-UNA MESA NORMAL. FICHAS AL GANARLA.,UNA MESA NORMAL. FICHAS AL GANARLA.,A NORMAL BOARD. CHIPS WHEN YOU WIN.,MESA NORMAL. VENÇA PARA GANHAR FICHAS.,TAVOLO NORMALE. VINCI GETTONI.
+UNA MESA NORMAL. GEMAS AL GANARLA.,UNA MESA NORMAL. GEMAS AL GANARLA.,A NORMAL BOARD. GEMS WHEN YOU WIN.,MESA NORMAL. VENÇA PARA GANHAR GEMAS.,TAVOLO NORMALE. VINCI GEMME.
 VOLVER AL MAPA,VOLVER AL MAPA,BACK TO MAP,VOLTAR AO MAPA,ALLA MAPPA
 ¡CARTA SORPRESA!,¡CARTA SORPRESA!,SURPRISE CARD!,CARTA SURPRESA!,CARTA A SORPRESA!
 ¡COMODIN LEGENDARIO!,¡COMODÍN LEGENDARIO!,LEGENDARY JOKER!,CURINGA LENDÁRIO!,JOLLY LEGGENDARIO!
@@ -155,7 +155,7 @@ QUIETOS,QUIETOS,STILL,ESTÁTICOS,FISSI
 II  PAUSA,II  PAUSA,II  PAUSE,II  PAUSA,II  PAUSA
 TOCA UNA CARTA PARA VER QUE HACE,TOCA UNA CARTA PARA VER QUÉ HACE,TAP A CARD TO SEE WHAT IT DOES,TOQUE NA CARTA PARA VER O EFEITO,TOCCA UNA CARTA PER VEDERE L'EFFETTO
 TOCA UNA CARTA,TOCA UNA CARTA,TAP A CARD,TOQUE NUMA CARTA,TOCCA UNA CARTA
-TOCA UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.,TOCA UNA CARTA PARA QUEMARLA (%d FICHAS). MÍNIMO %d CARTAS.,TAP A CARD TO BURN IT (%d CHIPS). MINIMUM %d CARDS.,TOQUE PARA QUEIMAR (%d FICHAS). MÍNIMO %d CARTAS.,TOCCA PER BRUCIARE (%d GETTONI). MINIMO %d CARTE.
+TOCA UNA CARTA PARA QUEMARLA (%d s). MINIMO %d CARTAS.,TOCA UNA CARTA PARA QUEMARLA (%d s). MÍNIMO %d CARTAS.,TAP A CARD TO BURN IT (%d s). MINIMUM %d CARDS.,TOQUE PARA QUEIMAR (%d s). MÍNIMO %d CARTAS.,TOCCA PER BRUCIARE (%d s). MINIMO %d CARTE.
 TOCA OTRA VEZ %s PARA QUEMARLA,TOCA OTRA VEZ %s PARA QUEMARLA,TAP %s AGAIN TO BURN IT,TOQUE DE NOVO EM %s PARA QUEIMAR,RITOCCA %s PER BRUCIARLA
 VIBRACION DEL MOVIL,VIBRACIÓN DEL MÓVIL,PHONE VIBRATION,VIBRAÇÃO,VIBRAZIONE
 ALTA RESOLUCION,ALTA RESOLUCIÓN,HIGH RESOLUTION,ALTA RESOLUÇÃO,ALTA RISOLUZIONE
@@ -186,7 +186,7 @@ EDICION ,EDICIÓN ,EDITION ,EDIÇÃO ,EDIZIONE
 Dorado,Dorado,Gold,Dourado,Dorato
 +10000 puntos por cada combo de 3 o más,+10000 puntos por cada combo de 3 o más,+10000 points for every combo of 3 or more,+10000 pontos por combo de 3 ou mais,+10000 punti per combo da 3 in su
 +4 s al empezar cada mesa,+4 s al empezar cada mesa,+4 s at the start of each board,+4 s por mesa,+4 s a inizio tavolo
-+20 fichas por mesa superada y se vende por 30 más,+20 fichas por mesa superada y se vende por 30 más,+20 chips per cleared board and sells for 30 more,+20 fichas por mesa vencida e +30 na venda,+20 gettoni per tavolo vinto e +30 alla vendita
++20 gemas por mesa superada y se vende por 3 s más,+20 gemas por mesa superada y se vende por 3 s más,+20 gems per cleared board and sells for 3 s more,+20 gemas por mesa vencida e +3 s na venda,+20 gemme per tavolo vinto e +3 s alla vendita
 Comodín dorado,Comodín dorado,Gold joker,Curinga dourado,Jolly dorato
 SONIDO,SONIDO,SOUND,SOM,AUDIO
 PANTALLA,PANTALLA,DISPLAY,TELA,SCHERMO
@@ -215,7 +215,7 @@ PRESENTA,PRESENTA,PRESENTS,APRESENTA,PRESENTA
 BARRIO %d · MESA %d/%d,BARRIO %d · MESA %d/%d,DISTRICT %d · BOARD %d/%d,BAIRRO %d · MESA %d/%d,QUARTIERE %d · TAVOLO %d/%d
 JEFE DERROTADO!,JEFE DERROTADO!,BOSS DEFEATED!,CHEFE DERROTADO!,BOSS SCONFITTO!
 MESA SUPERADA!,MESA SUPERADA!,BOARD CLEARED!,MESA VENCIDA!,TAVOLO SUPERATO!
-FICHAS,FICHAS,CHIPS,FICHAS,GETTONI
+GEMAS,GEMAS,GEMS,GEMAS,GEMME
 PUNTUACION DE LA RUN,PUNTUACIÓN DE LA RUN,RUN SCORE,PONTOS DA PARTIDA,PUNTI PARTITA
 Bonus,Bonus,Bonus,Bônus,Bonus
 Tiempo final,Tiempo final,Final time,Tempo final,Tempo finale
@@ -253,8 +253,8 @@ LOGRO: ,LOGRO: ,ACHIEVEMENT: ,CONQUISTA: ,OBIETTIVO:
 LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.,LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA Y SE QUEDAN BOCA ARRIBA.,FLIP TWO CARDS. IF THEY MATCH (SAME VALUE AND SUIT) THEY'RE A PAIR AND STAY FACE UP.,VIRE DUAS CARTAS. MESMO VALOR E NAIPE? O PAR FICA ABERTO.,GIRA DUE CARTE. STESSO VALORE E SEME? LA COPPIA RESTA SCOPERTA.
 PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.,PAREJA! CADA UNA DA +2 S DE RELOJ. ENCADENA PAREJAS SIN FALLAR PARA HACER COMBOS.,PAIR! EACH ONE ADDS +2 S TO THE CLOCK. CHAIN PAIRS WITHOUT MISSING TO BUILD COMBOS.,PAR! +2 S. ACERTE EM SEQUÊNCIA PARA FAZER COMBOS.,COPPIA! +2 S. TROVA ALTRE COPPIE DI FILA PER LE COMBO.
 FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.,FALLO: SE TAPAN Y PIERDES TIEMPO. FIJATE EN DONDE ESTABAN: ESE ES TODO EL JUEGO.,MISS: THEY FLIP BACK AND YOU LOSE TIME. REMEMBER WHERE THEY WERE: THAT'S THE WHOLE GAME.,ERRO! AS CARTAS VIRAM E VOCÊ PERDE TEMPO. LEMBRE ONDE ESTAVAM.,ERRORE! LE CARTE SI COPRONO E PERDI TEMPO. RICORDA DOVE SONO.
-"COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS FICHAS.","COMBO! CUANTO MÁS LARGO, MÁS PUNTOS. AL CERRARLO TAMBIÉN GANAS FICHAS.","COMBO! THE LONGER IT IS, THE MORE POINTS. CLOSING IT ALSO EARNS CHIPS.","COMBO! QUANTO MAIOR, MAIS PONTOS. AO FINAL VOCÊ GANHA FICHAS.","COMBO! PIÙ È LUNGA, PIÙ PUNTI FAI. ALLA FINE OTTIENI GETTONI."
-MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.,MESA SUPERADA. CON LAS FICHAS COMPRARAS COMODINES Y CARTAS EN LA TIENDA.,BOARD CLEARED. SPEND YOUR CHIPS ON JOKERS AND CARDS IN THE SHOP.,MESA VENCIDA! COMPRE CURINGAS E CARTAS COM AS FICHAS.,TAVOLO SUPERATO! USA I GETTONI PER COMPRARE JOLLY E CARTE.
+"COMBO! CUANTO MAS LARGO, MAS PUNTOS. AL CERRARLO TAMBIEN GANAS GEMAS.","COMBO! CUANTO MÁS LARGO, MÁS PUNTOS. AL CERRARLO TAMBIÉN GANAS GEMAS.","COMBO! THE LONGER IT IS, THE MORE POINTS. CLOSING IT ALSO EARNS GEMS.","COMBO! QUANTO MAIOR, MAIS PONTOS. AO FINAL VOCÊ GANHA GEMAS.","COMBO! PIÙ È LUNGA, PIÙ PUNTI FAI. ALLA FINE OTTIENI GEMME."
+PAGA CON SEGUNDOS EN LA TIENDA. COMPRA TIEMPO CON GEMAS.,PAGA CON SEGUNDOS EN LA TIENDA. COMPRA TIEMPO CON GEMAS.,SPEND SECONDS IN THE SHOP. BUY TIME WITH GEMS.,GASTE SEGUNDOS NA LOJA. COMPRE TEMPO COM GEMAS.,SPENDI SECONDI NEL NEGOZIO. COMPRA TEMPO CON LE GEMME.
 (NINGUNO),(NINGUNO),(NONE),(NENHUM),(NESSUNO)
 CLIC DERECHO: PAUSA,CLIC DERECHO: PAUSA,RIGHT CLICK: PAUSE,BOTÃO DIREITO: PAUSA,TASTO DESTRO: PAUSA
 JEFE: ,JEFE: ,BOSS: ,CHEFE: ,BOSS: 
@@ -309,7 +309,7 @@ SALIR,SALIR,QUIT,SAIR,ESCI
 GALERIA,GALERÍA,GALLERY,GALERIA,GALLERIA
 ARTE,ARTE,ART,ARTE,ARTE
 EVENTO,EVENTO,EVENT,EVENTO,EVENTO
-FICHAS %d   TIEMPO %s s   COMODINES %d/%d,FICHAS %d   TIEMPO %s s   COMODINES %d/%d,CHIPS %d   TIME %s s   JOKERS %d/%d,FICHAS %d   TEMPO %s s   CURINGAS %d/%d,GETTONI %d   TEMPO %s s   JOLLY %d/%d
+GEMAS %d   TIEMPO %s s   COMODINES %d/%d,GEMAS %d   TIEMPO %s s   COMODINES %d/%d,GEMS %d   TIME %s s   JOKERS %d/%d,GEMAS %d   TEMPO %s s   CURINGAS %d/%d,GEMME %d   TEMPO %s s   JOLLY %d/%d
 BARRIO %d · INFINITO,BARRIO %d · INFINITO,DISTRICT %d · ENDLESS,BAIRRO %d · INFINITO,QUARTIERE %d · INFINITO
 MESA %d/%d,MESA %d/%d,BOARD %d/%d,MESA %d/%d,TAVOLO %d/%d
 DIARIA,DIARIA,DAILY,DIÁRIA,GIORNALIERA
@@ -331,7 +331,7 @@ MEJORA ,MEJORA ,UPGRADE ,MELHORIA ,POTENZIA
 DESCUENTO -%d%%,DESCUENTO -%d%%,DISCOUNT -%d%%,DESCONTO -%d%%,SCONTO -%d%%
 Sin huecos de comodín,Sin huecos de comodín,No joker slots left,Sem espaço para curinga,Nessuno spazio jolly
 VENDIDO,VENDIDO,SOLD,VENDIDO,VENDUTO
-CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MINIMO %d CARTAS.,CLIC EN UNA CARTA PARA QUEMARLA (%d FICHAS). MÍNIMO %d CARTAS.,CLICK A CARD TO BURN IT (%d CHIPS). MINIMUM %d CARDS.,CLIQUE PARA QUEIMAR (%d FICHAS). MÍNIMO %d CARTAS.,CLIC PER BRUCIARE (%d GETTONI). MINIMO %d CARTE.
+CLIC EN UNA CARTA PARA QUEMARLA (%d s). MINIMO %d CARTAS.,CLIC EN UNA CARTA PARA QUEMARLA (%d s). MÍNIMO %d CARTAS.,CLICK A CARD TO BURN IT (%d s). MINIMUM %d CARDS.,CLIQUE PARA QUEIMAR (%d s). MÍNIMO %d CARTAS.,CLIC PER BRUCIARE (%d s). MINIMO %d CARTE.
 CLIC OTRA VEZ EN %s PARA QUEMARLA,CLIC OTRA VEZ EN %s PARA QUEMARLA,CLICK %s AGAIN TO BURN IT,CLIQUE DE NOVO EM %s PARA QUEIMAR,RICLICCA SU %s PER BRUCIARLA
 TUS COMODINES (%d/%d),TUS COMODINES (%d/%d),YOUR JOKERS (%d/%d),SEUS CURINGAS (%d/%d),JOLLY (%d/%d)
 VENDER +%d,VENDER +%d,SELL +%d,VENDER +%d,VENDI +%d
@@ -342,9 +342,9 @@ SE CONSIGUEN AL DERROTAR A UN JEFE.,SE CONSIGUEN AL DERROTAR A UN JEFE.,EARNED B
 ELIGE UNA MEJORA,ELIGE UNA MEJORA,PICK AN UPGRADE,ESCOLHA UMA MELHORIA,SCEGLI UN POTENZIAMENTO
 ELIGE UN COMODIN,ELIGE UN COMODÍN,PICK A JOKER,ESCOLHA UM CURINGA,SCEGLI UN JOLLY
 JEFE DERROTADO: LA MEJORA ES PERMANENTE,JEFE DERROTADO: LA MEJORA ES PERMANENTE,BOSS DEFEATED: THE UPGRADE IS PERMANENT,CHEFE VENCIDO: MELHORIA PERMANENTE,BOSS SCONFITTO: POTENZIAMENTO PERMANENTE
-GRATIS. O SALTA Y COBRA +10 FICHAS.,GRATIS. O SALTA POR +10 FICHAS.,FREE. OR SKIP FOR +10 CHIPS.,GRÁTIS. OU PULE POR +10 FICHAS.,GRATIS. O SALTA PER +10 GETTONI.
+GRATIS. O SALTA Y COBRA +10 GEMAS.,GRATIS. O SALTA POR +10 GEMAS.,FREE. OR SKIP FOR +10 GEMS.,GRÁTIS. OU PULE POR +10 GEMAS.,GRATIS. O SALTA PER +10 GEMME.
 NO TE QUEDAN HUECOS DE COMODIN,NO TE QUEDAN HUECOS DE COMODÍN,NO JOKER SLOTS LEFT,SEM ESPAÇO PARA CURINGAS,SPAZI JOLLY ESAURITI
-SALTAR  +2 FICHAS,SALTAR  +10 FICHAS,SKIP  +10 CHIPS,PULAR  +10 FICHAS,SALTA  +10 GETTONI
+SALTAR  +2 GEMAS,SALTAR  +10 GEMAS,SKIP  +10 GEMS,PULAR  +10 GEMAS,SALTA  +10 GEMME
 ELEGIR,ELEGIR,PICK,ESCOLHER,SCEGLI
 LEGENDARIO · SOLO UNO,LEGENDARIO · SOLO UNO,LEGENDARY · ONE ONLY,LENDÁRIO · SÓ UM,LEGGENDARIO · UNO SOLO
 ELIGE TU MAZO,ELIGE TU MAZO,PICK YOUR DECK,ESCOLHA O BARALHO,SCEGLI IL MAZZO
@@ -384,27 +384,27 @@ DESBLOQUEADA,DESBLOQUEADA,UNLOCKED,LIBERADA,SBLOCCATA
 Parejas de ♥: +3 s,Parejas de ♥: +3 s,♥ pairs: +3 s,Pares de ♥: +3 s,Coppie di ♥: +3 s
 Parejas J/Q/K: +3 s,Parejas J/Q/K: +3 s,J/Q/K pairs: +3 s,Pares J/Q/K: +3 s,Coppie J/Q/K: +3 s
 Parejas A–5: +2 s,Parejas A–5: +2 s,A–5 pairs: +2 s,Pares A–5: +2 s,Coppie A–5: +2 s
-Parejas de ♦: +10 fichas,Parejas de ♦: +10 fichas,♦ pairs: +10 chips,Pares de ♦: +10 fichas,Coppie di ♦: +10 gettoni
+Parejas de ♦: +10 gemas,Parejas de ♦: +10 gemas,♦ pairs: +10 gems,Pares de ♦: +10 gemas,Coppie di ♦: +10 gemme
 +1 s por pareja con combo ≥ 3,+1 s por pareja con combo ≥ 3,+1 s per pair at combo ≥ 3,+1 s por par com combo ≥ 3,+1 s per coppia con combo ≥ 3
 +10 s al empezar cada mesa,+10 s al empezar cada mesa,+10 s at the start of each board,+10 s por mesa,+10 s a inizio tavolo
 1 de cada 2 fallos no resta tiempo,1 de cada 2 fallos no resta tiempo,1 in 2 misses cost no time,1 em 2 erros não custa tempo,1 errore su 2 non costa tempo
-+10 fichas por combo cerrado,+10 fichas por combo cerrado,+10 chips per closed combo,+10 fichas por combo finalizado,+10 gettoni per combo chiusa
++10 gemas por combo cerrado,+10 gemas por combo cerrado,+10 gems per closed combo,+10 gemas por combo finalizado,+10 gemme per combo chiusa
 El primer fallo de cada mesa no rompe el combo,El primer fallo de cada mesa no rompe el combo,The first miss each board doesn't break your combo,O primeiro erro da mesa mantém o combo,Il primo errore al tavolo salva la combo
 Cada 3 parejas enseña dos cartas tapadas,Cada 3 parejas enseña dos cartas tapadas,"Every 3 pairs, reveals two hidden cards",A cada 3 pares revela duas cartas,Ogni 3 coppie rivela due carte
 "Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1.5, but each board starts at −8 s","Combos ×1,5, mas −8 s por mesa","Combo ×1,5 ma −8 s a tavolo"
 Tope de interés +20,Tope de interés +20,Interest cap +20,Limite de juros +20,Limite interessi +20
 Tienda un 25 % más barata,Tienda un 25 % más barata,Shop 25% cheaper,25 % de desconto na loja,Sconto del 25 % in negozio
 "Una vez por run, al agotarse el tiempo, +15 s","Una vez por run, al agotarse el tiempo, +15 s","Once per run, when time runs out, +15 s","Uma vez por partida, +15 s ao zerar o tempo","Una volta a partita, +15 s allo scadere"
-Parejas de ♣: +2 s y +10 fichas,Parejas de ♣: +2 s y +10 fichas,♣ pairs: +2 s and +10 chips,Pares de ♣: +2 s e +10 fichas,Coppie di ♣: +2 s e +10 gettoni
+Parejas de ♣: +2 s y +10 gemas,Parejas de ♣: +2 s y +10 gemas,♣ pairs: +2 s and +10 gems,Pares de ♣: +2 s e +10 gemas,Coppie di ♣: +2 s e +10 gemme
 "Parejas de 7: 1 de cada 2 veces, +7 s","Parejas de 7: 1 de cada 2 veces, +7 s",Pairs of 7s: 1 in 2 chance of +7 s,Pares de 7: +7 s em 1 de 2 vezes,Coppie di 7: +7 s 1 volta su 2
-Parejas de ♠: +2 s y +10 fichas,Parejas de ♠: +2 s y +10 fichas,♠ pairs: +2 s and +10 chips,Pares de ♠: +2 s e +10 fichas,Coppie di ♠: +2 s e +10 gettoni
+Parejas de ♠: +2 s y +10 gemas,Parejas de ♠: +2 s y +10 gemas,♠ pairs: +2 s and +10 gems,Pares de ♠: +2 s e +10 gemas,Coppie di ♠: +2 s e +10 gemme
 Al cerrar un combo CRAZY o mayor: +4 s,Al cerrar un combo CRAZY o mayor: +4 s,Closing a CRAZY combo or better: +4 s,Ao fechar combo CRAZY ou maior: +4 s,Chiudi una combo CRAZY o superiore: +4 s
 Al empezar cada mesa enseña 4 cartas,Al empezar cada mesa enseña 4 cartas,Reveals 4 cards at the start of each board,Revela 4 cartas no início da mesa,Mostra 4 carte a inizio tavolo
 El primer fallo de cada mesa no resta tiempo,El primer fallo de cada mesa no resta tiempo,The first miss each board costs no time,Primeiro erro da mesa sem custo de tempo,Il primo errore al tavolo non costa tempo
 Vender un comodín devuelve su precio entero,Vender un comodín devuelve su precio entero,Selling a joker refunds its full price,Venda curingas pelo preço total,Rivendi i jolly a prezzo pieno
 Cartas de la tienda a mitad de precio,Cartas de la tienda a mitad de precio,Shop cards at half price,Cartas pela metade do preço,Carte a metà prezzo
 "Combos ×(1 + 0,1 por mesa ganada en la run)","Combos ×(1 + 0,1 por mesa ganada en la run)",Combos ×(1 + 0.1 per board won this run),"Combos ×(1 + 0,1 por mesa vencida)","Combo ×(1 + 0,1 per tavolo vinto)"
-+80 fichas al derrotar a un jefe,+80 fichas al derrotar a un jefe,+80 chips when you defeat a boss,+80 fichas por chefe derrotado,+80 gettoni per boss sconfitto
++80 gemas al derrotar a un jefe,+80 gemas al derrotar a un jefe,+80 gems when you defeat a boss,+80 gemas por chefe derrotado,+80 gemme per boss sconfitto
 Las cartas Gold dan además +3 s,Las cartas de oro dan además +3 s,Gold cards also give +3 s,Cartas de Ouro também dão +3 s,Le carte Oro danno anche +3 s
 La vista previa dura 1 s más,La vista previa dura 1 s más,The preview lasts 1 s longer,Prévia +1 s,Anteprima +1 s
 "Tras un fallo, 1 de cada 2 veces enseña una carta tapada","Tras un fallo, 1 de cada 2 veces enseña una carta tapada",After a miss: 1 in 2 chance to reveal a card,"Após 1 em 2 erros, revela uma carta",Dopo 1 errore su 2 rivela una carta
@@ -418,7 +418,7 @@ Vista,Vista,Sight,Visão,Vista
 Guardia,Guardia,Guard,Guarda,Guardia
 Leyenda,Leyenda,Legend,Lenda,Leggenda
 +5 s al empezar cada mesa,+5 s al empezar cada mesa,+5 s at the start of each board,+5 s por mesa,+5 s a inizio tavolo
-+30 fichas por mesa superada,+30 fichas por mesa superada,+30 chips per board cleared,+30 fichas por mesa vencida,+30 gettoni per tavolo vinto
++30 gemas por mesa superada,+30 gemas por mesa superada,+30 gems per board cleared,+30 gemas por mesa vencida,+30 gemme per tavolo vinto
 "Combos ×1,25","Combos ×1,25",Combos ×1.25,"Combos ×1,25","Combo ×1,25"
 Vista previa +1 s,Vista previa +1 s,Preview +1 s,Prévia +1 s,Anteprima +1 s
 Los fallos cuestan 1 s menos,Los fallos cuestan 1 s menos,Misses cost 1 s less,Erros custam 1 s a menos,Errori: 1 s in meno
@@ -427,11 +427,11 @@ Clásico,Clásico,Classic,Clássico,Classico
 Ciego,Ciego,Blind,Cego,Cieco
 "Sin vista previa, pero los combos valen ×1,5","Sin vista previa, pero los combos valen ×1,5","No preview, but combos are worth ×1.5","Sem prévia. Combos ×1,5","Niente anteprima. Combo ×1,5"
 Avaro,Avaro,Miser,Avarento,Avaro
-+100 fichas al empezar; la tienda ofrece una carta menos,+100 fichas al empezar; la tienda ofrece una carta menos,+100 chips to start; the shop offers one card less,+100 fichas iniciais. Uma carta a menos na loja,+100 gettoni iniziali. Una carta in meno in negozio
++100 gemas al empezar; la tienda ofrece una carta menos,+100 gemas al empezar; la tienda ofrece una carta menos,+100 gems to start; the shop offers one card less,+100 gemas iniciais. Uma carta a menos na loja,+100 gemme iniziali. Una carta in meno in negozio
 Arcano,Arcano,Arcane,Arcano,Arcano
 Empieza con 4 cartas especiales; −10 s iniciales,Empieza con 4 cartas especiales; −10 s iniciales,Starts with 4 special cards; −10 s at the start,Comece com 4 cartas especiais e −10 s,Inizi con 4 carte speciali e −10 s
 Run normal,Run normal,Normal run,Partida normal,Partita normale
-Empiezas con 20 fichas menos,Empiezas con 20 fichas menos,Start with 20 fewer chips,Comece com 20 fichas a menos,Inizi con 20 gettoni in meno
+Empiezas con 20 gemas menos,Empiezas con 20 gemas menos,Start with 20 fewer gems,Comece com 20 gemas a menos,Inizi con 20 gemme in meno
 La tienda es un 20 % más cara,La tienda es un 20 % más cara,The shop is 20% more expensive,Loja 20 % mais cara,Prezzi aumentati del 20 %
 Los fallos cuestan 1 s más,Los fallos cuestan 1 s más,Misses cost 1 s more,Erros custam 1 s a mais,Errori: 1 s in più
 El bonus de tiempo de cada barrio se reduce a la mitad,El bonus de tiempo de cada barrio se reduce a la mitad,Each district's time bonus is halved,Bônus de tempo por bairro reduzido à metade,Bonus tempo di quartiere dimezzato
@@ -446,7 +446,7 @@ Fallar con ella no rompe el combo ni resta tiempo,Fallar con ella no rompe el co
 Marcada,Marcada,Marked,Marcada,Segnata
 Su dorso enseña el valor: siempre sabes dónde está,Su dorso enseña el valor: siempre sabes dónde está,Its back shows its value: you always know where it is,Mostra o valor no verso,Valore visibile sul retro
 Cada mesa empieza con +8 s,Cada mesa empieza con +8 s,Each board starts with +8 s,+8 s por mesa,+8 s a inizio tavolo
-+30 fichas por mesa,+30 fichas por mesa,+30 chips per board,+30 fichas por mesa,+30 gettoni a tavolo
++30 gemas por mesa,+30 gemas por mesa,+30 gems per board,+30 gemas por mesa,+30 gemme a tavolo
 Tienda un 20 % más barata,Tienda un 20 % más barata,Shop 20% cheaper,20 % de desconto na loja,Sconto del 20 % in negozio
 Tope de interés +30,Tope de interés +30,Interest cap +30,Limite de juros +30,Limite interessi +30
 Cada 8 s intercambia dos cartas tapadas,Cada 8 s intercambia dos cartas tapadas,"Every 8 s, swaps two hidden cards",Troca duas cartas ocultas a cada 8 s,Scambia due carte coperte ogni 8 s
@@ -467,21 +467,21 @@ No pasa nada,No pasa nada,Nothing happens,Nada acontece,Non succede nulla
 Cofre cerrado,Cofre cerrado,Locked chest,Baú trancado,Baule chiuso
 Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,A chest with a rusty lock. Something inside is ticking.,Fechadura enferrujada. Algo faz tique-taque lá dentro.,Serratura arrugginita. Dentro qualcosa fa tic tac.
 Abrirlo,Abrirlo,Open it,Abrir,Apri
-50 %: +60 fichas. 50 %: −8 s,50 %: +60 fichas. 50 %: −8 s,50%: +60 chips. 50%: −8 s,50 %: +60 fichas. 50 %: −8 s,50 %: +60 gettoni. 50 %: −8 s
+50 %: +60 gemas. 50 %: −8 s,50 %: +60 gemas. 50 %: −8 s,50%: +60 gems. 50%: −8 s,50 %: +60 gemas. 50 %: −8 s,50 %: +60 gemme. 50 %: −8 s
 Dejarlo,Dejarlo,Leave it,Deixar,Lascia
 Altar de cristal,Altar de cristal,Crystal altar,Altar de cristal,Altare di cristallo
 Un altar que refleja las cartas en mil colores.,Un altar que refleja las cartas en mil colores.,An altar that reflects cards in a thousand colors.,Um altar reflete as cartas em mil cores.,Un altare riflette le carte in mille colori.
-Ofrecer 40 fichas,Ofrecer 40 fichas,Offer 40 chips,Oferecer 40 fichas,Offri 40 gettoni
+Ofrecer 4 s,Ofrecer 4 s,Offer 4 s,Oferecer 4 s,Offri 4 s
 Una carta del mazo se vuelve Holo,Una carta del mazo se vuelve Holo,A card in your deck turns Holo,Uma carta vira Holo,Una carta diventa Olo
 Rezar,Rezar,Pray,Rezar,Prega
 Fuente de los deseos,Fuente de los deseos,Wishing well,Fonte dos desejos,Fontana dei desideri
 El agua devuelve el reflejo de una carta que aún no has visto.,El agua devuelve el reflejo de una carta que aún no has visto.,The water reflects a card you haven't seen yet.,A água reflete uma carta que você nunca viu.,L'acqua riflette una carta che non hai mai visto.
-Lanzar 30 fichas,Lanzar 30 fichas,Toss 30 chips,Jogar 30 fichas,Lancia 30 gettoni
+Dar 3 s,Dar 3 s,Give 3 s,Dar 3 s,Dona 3 s
 Una carta del mazo se vuelve Marcada,Una carta del mazo se vuelve Marcada,A card in your deck turns Marked,Uma carta vira Marcada,Una carta diventa Segnata
 Beber,Beber,Drink,Beber,Bevi
 El ratero,El ratero,The pickpocket,O ladrão,Il ladro
 Alguien te corta el paso con una sonrisa y una navaja de cartón.,Alguien te corta el paso con una sonrisa y una navaja de cartón.,Someone blocks your way with a grin and a cardboard knife.,Alguém bloqueia o caminho com um sorriso e uma faca de papelão.,Qualcuno ti ferma con un sorriso e un coltello di cartone.
-Pagar 50 fichas,Pagar 50 fichas,Pay 50 chips,Pagar 50 fichas,Paga 50 gettoni
+Pagar 5 s,Pagar 5 s,Pay 5 s,Pagar 5 s,Paga 5 s
 Te deja en paz,Te deja en paz,They leave you alone,Ele deixa você em paz,Ti lascia in pace
 No pagar,No pagar,Don't pay,Não pagar,Non pagare
 Se lleva un comodín al azar,Se lleva un comodín al azar,They take a random joker,Leva um curinga aleatório,Ruba un jolly casuale
@@ -493,14 +493,14 @@ Espantarlo,Espantarlo,Shoo it away,Espantar,Scaccia
 El tahúr,El tahúr,The cardsharp,O apostador,Il baro
 "Doble o nada, dice, barajando con una sola mano.","Doble o nada, dice, barajando con una sola mano.","Double or nothing, he says, shuffling one-handed.","Tudo ou nada, diz ele, embaralhando com uma mão.","Raddoppi o perdi, dice mescolando con una mano."
 Apostarlo todo,Apostarlo todo,Bet it all,Apostar tudo,Punta tutto
-50 %: dobla tus fichas. 50 %: pierdes la mitad,50 %: dobla tus fichas. 50 %: pierdes la mitad,50%: double your chips. 50%: lose half,50 %: dobra as fichas. 50 %: perde metade,50 %: raddoppi i gettoni. 50 %: perdi metà
+50 %: dobla tus gemas. 50 %: pierdes la mitad,50 %: dobla tus gemas. 50 %: pierdes la mitad,50%: double your gems. 50%: lose half,50 %: dobra as gemas. 50 %: perde metade,50 %: raddoppi i gemme. 50 %: perdi metà
 No apostar,No apostar,Don't bet,Não apostar,Non puntare
-+30 fichas al emparejarla,+30 fichas al emparejarla,+30 chips when matched,+30 fichas por par,+30 gettoni per coppia
++30 gemas al emparejarla,+30 gemas al emparejarla,+30 gems when matched,+30 gemas por par,+30 gemme per coppia
 +8 s; después se rompe y sale del mazo,+8 s; después se rompe y sale del mazo,+8 s; then it breaks and leaves the deck,"+8 s, depois quebra e sai do baralho","+8 s, poi si rompe ed esce dal mazzo"
 +4 s cada vez,+4 s cada vez,+4 s every time,+4 s por vez,+4 s ogni volta
 Enseña un momento las cartas tapadas vecinas,Enseña un momento las cartas tapadas vecinas,Briefly reveals the hidden cards next to it,Revela brevemente as cartas vizinhas,Rivela per poco le carte vicine
 Su pareja suma +1 extra al combo,Su pareja suma +1 extra al combo,Its pair adds +1 extra to the combo,O par dá +1 extra ao combo,La coppia dà +1 extra alla combo
-1 de cada 3 veces: +50 fichas,1 de cada 3 veces: +50 fichas,1 time in 3: +50 chips,1 em 3 vezes: +50 fichas,1 volta su 3: +50 gettoni
+1 de cada 3 veces: +50 gemas,1 de cada 3 veces: +50 gemas,1 time in 3: +50 gems,1 em 3 vezes: +50 gemas,1 volta su 3: +50 gemme
 Congela el reloj 5 s,Congela el reloj 5 s,Freezes the clock for 5 s,Congela o tempo por 5 s,Ferma il tempo per 5 s
 Haz un combo SEER (7 parejas seguidas),Haz un combo SEER (7 parejas seguidas),Make a SEER combo (7 pairs in a row),Faça um combo SEER (7 pares seguidos),Fai una combo SEER (7 coppie di fila)
 Limpia una mesa sin fallar,Limpia una mesa sin fallar,Clear a board without missing,Limpe uma mesa sem errar,Completa un tavolo senza errori
@@ -513,11 +513,11 @@ Gana una run,Gana una run,Win a run,Vença uma partida,Vinci una partita
 Derrota a 5 jefes,Derrota a 5 jefes,Defeat 5 bosses,Derrote 5 chefes,Sconfiggi 5 boss
 Empareja 10 cartas Gold,Empareja 10 cartas de oro,Match 10 Gold cards,Forme 10 pares de Ouro,Trova 10 coppie Oro
 Haz un combo GODLIKE (8 seguidas),Haz un combo GODLIKE (8 seguidas),Make a GODLIKE combo (8 in a row),Faça um combo GODLIKE (8 seguidos),Fai una combo GODLIKE (8 di fila)
-Gana 1500 fichas en total,Gana 1500 fichas en total,Earn 1500 chips in total,Ganhe 1500 fichas no total,Ottieni 1500 gettoni in totale
+Gana 1500 gemas en total,Gana 1500 gemas en total,Earn 1500 gems in total,Ganhe 1500 gemas no total,Ottieni 1500 gemme in totale
 Derrota a Broken Clock,Derrota a Reloj roto,Defeat Broken Clock,Derrote o Relógio quebrado,Sconfiggi l'Orologio rotto
 Vive 5 eventos,Vive 5 eventos,Live through 5 events,Viva 5 eventos,Vivi 5 eventi
 Haz un combo INSANE (6 seguidas),Haz un combo INSANE (6 seguidas),Make an INSANE combo (6 in a row),Faça um combo INSANE (6 seguidos),Fai una combo INSANE (6 di fila)
-Gana 3000 fichas en total,Gana 3000 fichas en total,Earn 3000 chips in total,Ganhe 3000 fichas no total,Ottieni 3000 gettoni in totale
+Gana 3000 gemas en total,Gana 3000 gemas en total,Earn 3000 gems in total,Ganhe 3000 gemas no total,Ottieni 3000 gemme in totale
 Compra 15 cartas en la tienda,Compra 15 cartas en la tienda,Buy 15 cards in the shop,Compre 15 cartas na loja,Compra 15 carte in negozio
 Primera victoria,Primera victoria,First win,Primeira vitória,Prima vittoria
 Ascendido,Ascendido,Ascended,Ascensão,Ascesa
@@ -545,7 +545,7 @@ Termina 7 runs diarias,Termina 7 runs diarias,Finish 7 daily runs,Termine 7 part
 Trotamundos,Trotamundos,Globetrotter,Viajante,Giramondo
 Vive 20 eventos,Vive 20 eventos,Live through 20 events,Viva 20 eventos,Vivi 20 eventi
 Magnate,Magnate,Tycoon,Magnata,Magnate
-Gana 10000 fichas en total,Gana 10000 fichas en total,Earn 10000 chips in total,Ganhe 10000 fichas no total,Ottieni 10000 gettoni in totale
+Gana 10000 gemas en total,Gana 10000 gemas en total,Earn 10000 gems in total,Ganhe 10000 gemas no total,Ottieni 10000 gemme in totale
 Mesa superada,Mesa superada,Board cleared,Mesa vencida,Tavolo superato
 Jefe derrotado,Jefe derrotado,Boss defeated,Chefe derrotado,Boss sconfitto
 Tiempo sobrante,Tiempo sobrante,Time left,Tempo restante,Tempo rimasto
@@ -554,16 +554,16 @@ Set Oro,Set Oro,Gold set,Conjunto Ouro,Set Oro
 Interés,Interés,Interest,Juros,Interessi
 No pasa nada.,No pasa nada.,Nothing happens.,Nada aconteceu.,Non succede nulla.
 Te llevas %s.,Te llevas %s.,You get %s.,Você recebe %s.,Ottieni %s.
-¡Fichas! +100.,¡Fichas! +100.,Chips! +100.,+100 fichas!,+100 gettoni!
+¡Gemas! +100.,¡Gemas! +100.,Gems! +100.,+100 gemas!,+100 gemme!
 ¡Era una bomba! −8 s.,¡Era una bomba! −8 s.,It was a bomb! −8 s.,Era uma bomba! −8 s.,Era una bomba! −8 s.
 +5 s.,+5 s.,+5 s.,+5 s.,+5 s.
 +6 s.,+6 s.,+6 s.,+6 s.,+6 s.
-Se va silbando con tus 50 fichas.,Se va silbando con tus 50 fichas.,They walk off whistling with your 50 chips.,Ele sai assobiando com suas 50 fichas.,Se ne va fischiettando con i tuoi 50 gettoni.
+Se va silbando con tus 5 s.,Se va silbando con tus 5 s.,They walk off whistling with your 5 s.,Ele sai assobiando com suas 5 s.,Se ne va fischiettando con i tuoi 5 s.
 No tienes comodines. Se va con las manos vacías.,No tienes comodines. Se va con las manos vacías.,You have no jokers. They leave empty-handed.,Sem curingas. Ele sai de mãos vazias.,Niente jolly. Se ne va a mani vuote.
 Se lleva %s.,Se lleva %s.,They take %s.,Ele leva %s.,Si prende %s.
-+20 fichas.,+20 fichas.,+20 chips.,+20 fichas.,+20 gettoni.
-¡Doble! +%d fichas.,¡Doble! +%d fichas.,Double! +%d chips.,Dobrou! +%d fichas.,Raddoppio! +%d gettoni.
-Pierdes %d fichas.,Pierdes %d fichas.,You lose %d chips.,Você perde %d fichas.,Perdi %d gettoni.
++20 gemas.,+20 gemas.,+20 gems.,+20 gemas.,+20 gemme.
+¡Doble! +%d gemas.,¡Doble! +%d gemas.,Double! +%d gems.,Dobrou! +%d gemas.,Raddoppio! +%d gemme.
+Pierdes %d gemas.,Pierdes %d gemas.,You lose %d gems.,Você perde %d gemas.,Perdi %d gemme.
 %s ahora es %s.,%s ahora es %s.,%s is now %s.,%s agora é %s.,%s ora è %s.
 MOSTRAR FPS,MOSTRAR FPS,SHOW FPS,MOSTRAR FPS,MOSTRA FPS
 RENDIMIENTO (PIXEL),RENDIMIENTO (PIXEL),PERFORMANCE (PIXEL),DESEMPENHO (PIXEL),PRESTAZIONI (PIXEL)
@@ -579,7 +579,7 @@ Dado,Dado,Dice,Dado,Dado
 ¡RAYO!,¡RAYO!,BOLT!,RAIO!,FULMINE!
 Empareja sola otra pareja tapada al azar,Empareja sola otra pareja tapada al azar,Matches another random hidden pair by itself,Forma outro par oculto ao acaso,Trova un'altra coppia coperta a caso
 Enseña un momento su fila y su columna,Enseña un momento su fila y su columna,Briefly reveals its row and column,Revela brevemente a linha e a coluna,Rivela per poco riga e colonna
-+10 fichas por cada pareja hecha en la mesa (máx. 60),+10 fichas por cada pareja hecha en la mesa (máx. 60),+10 chips per pair made on this board (max 60),+10 fichas por par na mesa (máx. 60),+10 gettoni per coppia al tavolo (max 60)
++10 gemas por cada pareja hecha en la mesa (máx. 60),+10 gemas por cada pareja hecha en la mesa (máx. 60),+10 gems per pair made on this board (max 60),+10 gemas por par na mesa (máx. 60),+10 gemme per coppia al tavolo (max 60)
 Devuelve 2 s por cada fallo de la mesa (máx. 8 s),Devuelve 2 s por cada fallo de la mesa (máx. 8 s),Gives back 2 s per miss on this board (max 8 s),Recupera 2 s por erro na mesa (máx. 8 s),Recupera 2 s per errore al tavolo (max 8 s)
 Baraja las cartas tapadas y luego las enseña todas un momento,Baraja las cartas tapadas y luego las enseña todas un momento,"Shuffles the hidden cards, then briefly shows them all",Embaralha as cartas ocultas e revela todas por um instante,Mescola le carte coperte e le mostra per un istante
 Hoguera,Hoguera,Bonfire,Fogueira,Falò
@@ -613,17 +613,17 @@ La siguiente carta de efecto que emparejes en la mesa actúa una vez más,La sig
 +5000 puntos por cada carta con edición emparejada en la mesa (contando esta),+5000 puntos por cada carta con edición emparejada en la mesa (contando esta),+5000 points for each card with an edition matched on this board (this one included),+5000 pontos por carta com edição combinada na mesa (inclui esta),+5000 punti per carta con edizione abbinata al tavolo (inclusa questa)
 Las cartas Holo de la mesa dan el doble desde ahora,Las cartas Holo de la mesa dan el doble desde ahora,Holo cards on this board give double from now on,Cartas Holo valem o dobro até o fim da mesa,Le carte Olo valgono doppio fino a fine tavolo
 +1000 puntos por cada segundo que te quede (máx. 40000),+1000 puntos por cada segundo que te quede (máx. 40000),+1000 points per second left on the clock (max 40000),+1000 pontos por segundo restante (máx. 40000),+1000 punti per secondo rimasto (max 40000)
-"1 de cada 4 veces: +40000 puntos; si no, +10 fichas","1 de cada 4 veces: +40000 puntos; si no, +10 fichas",1 time in 4: +40000 points; otherwise +10 chips,"1 em 4 vezes: +40000 pontos. Senão, +10 fichas","1 volta su 4: +40000 punti, altrimenti +10 gettoni"
+"1 de cada 4 veces: +40000 puntos; si no, +10 gemas","1 de cada 4 veces: +40000 puntos; si no, +10 gemas",1 time in 4: +40000 points; otherwise +10 gems,"1 em 4 vezes: +40000 pontos. Senão, +10 gemas","1 volta su 4: +40000 punti, altrimenti +10 gemme"
 +5000 puntos por cada fallo de la mesa (máx. 40000),+5000 puntos por cada fallo de la mesa (máx. 40000),+5000 points per miss on this board (max 40000),+5000 pontos por erro na mesa (máx. 40000),+5000 punti per errore al tavolo (max 40000)
 Cierra 15 combos,Cierra 15 combos,Close 15 combos,Feche 15 combos,Chiudi 15 combo
 Compra 8 cartas en la tienda,Compra 8 cartas en la tienda,Buy 8 cards in the shop,Compre 8 cartas na loja,Compra 8 carte in negozio
 Haz 200000 puntos en una mesa,Haz 200000 puntos en una mesa,Score 200000 points on one board,Faça 200000 pontos numa mesa,Fai 200000 punti in un tavolo
 Limpia 2 mesas sin fallar,Limpia 2 mesas sin fallar,Clear 2 boards without missing,Limpe 2 mesas sem errar,Completa 2 tavoli senza errori
-Gana 2000 fichas en total,Gana 2000 fichas en total,Earn 2000 chips in total,Ganhe 2000 fichas no total,Ottieni 2000 gettoni in totale
+Gana 2000 gemas en total,Gana 2000 gemas en total,Earn 2000 gems in total,Ganhe 2000 gemas no total,Ottieni 2000 gemme in totale
 Pierde 2 runs,Pierde 2 runs,Lose 2 runs,Perca 2 partidas,Perdi 2 partite
 Haz 120000 puntos en una mesa,Haz 120000 puntos en una mesa,Score 120000 points on one board,Faça 120000 pontos numa mesa,Fai 120000 punti in un tavolo
 Derrota a 2 jefes,Derrota a 2 jefes,Defeat 2 bosses,Derrote 2 chefes,Sconfiggi 2 boss
-MESA %d / %d,MESA %d / %d,BOARD %d / %d,MESA %d / %d,TAVOLO %d / %d
+META %d,META %d,GOAL %d,META %d,META %d
 MESA %s,MESA %s,BOARD %s,MESA %s,TAVOLO %s
 "PAREJAS  %d/%d
 INTENTOS %d
@@ -649,9 +649,9 @@ BIENVENIDO A LA RUN,BIENVENIDO A LA RUN,WELCOME TO THE RUN,BOAS-VINDAS,BENVENUTO
 EL RELOJ,EL RELOJ,THE CLOCK,RELÓGIO,IL TEMPO
 "ES TU VIDA. CORRE TODA LA RUN: EL TIEMPO QUE TE SOBRA DE UNA MESA PASA A LA SIGUIENTE. SI LLEGA A CERO, PIERDES.","EL TIEMPO SOBRANTE PASA A LA SIGUIENTE MESA. SI LLEGA A CERO, PIERDES.","TIME CARRIES OVER TO THE NEXT BOARD. AT ZERO, YOU LOSE.","O TEMPO QUE SOBRA PASSA PARA A PRÓXIMA MESA. SE ZERAR, VOCÊ PERDE.",IL TEMPO RIMASTO PASSA AL TAVOLO SUCCESSIVO. A ZERO PERDI.
 PUNTOS MINIMOS,PUNTOS MÍNIMOS,MINIMUM POINTS,PONTOS MÍNIMOS,PUNTI MINIMI
-"CADA MESA PIDE UN MINIMO DE PUNTOS. SI LIMPIAS LA MESA SIN LLEGAR, TAMBIEN PIERDES. LOS PUNTOS SALEN DE LOS COMBOS Y DE LAS CARTAS DE EFECTO.",ALCANZA LA META ANTES DE LIMPIAR LA MESA. SUMA PUNTOS CON COMBOS Y CARTAS DE EFECTO.,HIT THE TARGET BEFORE CLEARING THE BOARD. SCORE WITH COMBOS AND EFFECT CARDS.,ALCANCE A META ANTES DE LIMPAR A MESA. FAÇA COMBOS E USE CARTAS DE EFEITO PARA PONTUAR.,RAGGIUNGI LA SOGLIA PRIMA DI FINIRE IL TAVOLO. FAI PUNTI CON COMBO E CARTE EFFETTO.
+AL LIMPIAR LA MESA NECESITAS EL MÍNIMO DE GEMAS ACUMULADAS. GASTARLAS EN TIEMPO TE ALEJA DE LA META.,AL LIMPIAR LA MESA NECESITAS EL MÍNIMO DE GEMAS ACUMULADAS. GASTARLAS EN TIEMPO TE ALEJA DE LA META.,CLEAR THE BOARD WITH ENOUGH TOTAL GEMS. BUYING TIME LOWERS YOUR SCORE.,TERMINE A MESA COM GEMAS SUFICIENTES. COMPRAR TEMPO REDUZ SUA PONTUAÇÃO.,COMPLETA IL TAVOLO CON ABBASTANZA GEMME. COMPRARE TEMPO RIDUCE IL PUNTEGGIO.
 TUS COMODINES,TUS COMODINES,YOUR JOKERS,SEUS CURINGAS,I TUOI JOLLY
-"AQUI SALEN LOS COMODINES QUE CONSIGAS. TIENEN EFECTOS FIJOS TODA LA RUN: MAS TIEMPO, MAS FICHAS, COMBOS MAS GORDOS...","DURAN TODA LA RUN. DAN TIEMPO, FICHAS O MEJORES COMBOS.","THEY LAST THE WHOLE RUN. GET MORE TIME, CHIPS OR BIGGER COMBOS.","OS CURINGAS VALEM A PARTIDA TODA. DÃO TEMPO, FICHAS OU COMBOS MAIORES.","I JOLLY DURANO TUTTA LA PARTITA. DANNO TEMPO, GETTONI O COMBO PIÙ FORTI."
+"AQUI SALEN LOS COMODINES QUE CONSIGAS. TIENEN EFECTOS FIJOS TODA LA RUN: MAS TIEMPO, MAS GEMAS, COMBOS MAS GORDOS...","DURAN TODA LA RUN. DAN TIEMPO, GEMAS O MEJORES COMBOS.","THEY LAST THE WHOLE RUN. GET MORE TIME, GEMS OR BIGGER COMBOS.","OS CURINGAS VALEM A PARTIDA TODA. DÃO TEMPO, GEMAS OU COMBOS MAIORES.","I JOLLY DURANO TUTTA LA PARTITA. DANNO TEMPO, GEMME O COMBO PIÙ FORTI."
 LA MESA,LA MESA,THE BOARD,A MESA,IL TAVOLO
 LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA. AL EMPEZAR LAS VERAS UN MOMENTO: MEMORIZA TODO LO QUE PUEDAS.,MEMORIZA LAS CARTAS. LEVANTA DOS DEL MISMO VALOR Y PALO PARA HACER PAREJA.,MEMORIZE THE CARDS. FLIP TWO OF THE SAME RANK AND SUIT TO MATCH.,MEMORIZE AS CARTAS. VIRE DUAS DO MESMO VALOR E NAIPE PARA FORMAR UM PAR.,MEMORIZZA LE CARTE. GIRANE DUE DELLO STESSO VALORE E SEME PER FARE COPPIA.
 ¡PAREJA!,¡PAREJA!,PAIR!,PAR!,COPPIA!
@@ -661,20 +661,20 @@ COMBO COBRADO,COMBO COBRADO,COMBO CASHED IN,COMBO PAGO,COMBO INCASSATA
 CARTA DE EFECTO,CARTA DE EFECTO,EFFECT CARD,CARTA DE EFEITO,CARTA EFFETTO
 ESTA CARTA TENIA UN EFECTO Y SE HA ACTIVADO AL EMPAREJARLA. LAS COMPRARAS EN LA TIENDA: SON LA BASE DE TU MAZO.,LA PAREJA ACTIVÓ SU EFECTO. COMPRA MÁS CARTAS EN LA TIENDA.,THE MATCH TRIGGERED THIS EFFECT. BUY MORE CARDS IN THE SHOP.,O PAR ATIVOU O EFEITO. COMPRE MAIS CARTAS NA LOJA.,LA COPPIA HA ATTIVATO L'EFFETTO. COMPRA ALTRE CARTE IN NEGOZIO.
 MESA SUPERADA,MESA SUPERADA,BOARD CLEARED,MESA VENCIDA,TAVOLO SUPERATO
-HAS LIMPIADO LA MESA CON LOS PUNTOS NECESARIOS. AHORA VERAS CUANTAS FICHAS GANAS.,¡META ALCANZADA! MIRA CUÁNTAS FICHAS HAS GANADO.,TARGET REACHED! CHECK YOUR EARNINGS.,META ATINGIDA! VEJA QUANTAS FICHAS GANHOU.,OBIETTIVO RAGGIUNTO! SCOPRI QUANTI GETTONI HAI VINTO.
+HAS LIMPIADO LA MESA CON LOS PUNTOS NECESARIOS. AHORA VERAS CUANTAS GEMAS GANAS.,¡META ALCANZADA! MIRA CUÁNTAS GEMAS HAS GANADO.,TARGET REACHED! CHECK YOUR EARNINGS.,META ATINGIDA! VEJA QUANTAS GEMAS GANHOU.,OBIETTIVO RAGGIUNTO! SCOPRI QUANTI GEMME HAI VINTO.
 EL RECUENTO,EL RECUENTO,THE TALLY,CONTAGEM,CONTEGGIO
-"GANAS FICHAS POR SUPERAR LA MESA, POR EL TIEMPO QUE TE SOBRA Y POR LOS COMBOS LARGOS. ADEMAS, CADA 150 FICHAS QUE GUARDES TE DAN 10 DE INTERES (CON UN TOPE).","GANAS FICHAS POR VICTORIA, TIEMPO SOBRANTE Y COMBOS LARGOS. CADA 150 FICHAS AHORRADAS DAN 10 DE INTERÉS HASTA EL TOPE.","EARN CHIPS FOR WINS, SPARE TIME AND LONG COMBOS. EVERY 150 CHIPS SAVED EARN 10 INTEREST UP TO THE CAP.","GANHE FICHAS POR VITÓRIA, TEMPO RESTANTE E COMBOS LONGOS. CADA 150 FICHAS GUARDADAS DÃO 10 DE JUROS ATÉ O LIMITE.","GUADAGNI GETTONI PER VITTORIA, TEMPO RIMASTO E COMBO LUNGHE. OGNI 150 GETTONI RISPARMIATI NE FRUTTANO 10 FINO AL LIMITE."
+"GANAS GEMAS POR SUPERAR LA MESA, POR EL TIEMPO QUE TE SOBRA Y POR LOS COMBOS LARGOS. ADEMAS, CADA 150 GEMAS QUE GUARDES TE DAN 10 DE INTERES (CON UN TOPE).","GANAS GEMAS POR VICTORIA, TIEMPO SOBRANTE Y COMBOS LARGOS. CADA 150 GEMAS AHORRADAS DAN 10 DE INTERÉS HASTA EL TOPE.","EARN GEMS FOR WINS, SPARE TIME AND LONG COMBOS. EVERY 150 GEMS SAVED EARN 10 INTEREST UP TO THE CAP.","GANHE GEMAS POR VITÓRIA, TEMPO RESTANTE E COMBOS LONGOS. CADA 150 GEMAS GUARDADAS DÃO 10 DE JUROS ATÉ O LIMITE.","GUADAGNI GEMME PER VITTORIA, TEMPO RIMASTO E COMBO LUNGHE. OGNI 150 GEMME RISPARMIATI NE FRUTTANO 10 FINO AL LIMITE."
 EL MAPA,EL MAPA,THE MAP,MAPA,MAPPA
-"CADA PUNTO ES UN SITIO DEL BARRIO. ELIGE CAMINO. MESA: FICHAS. ?: UN EVENTO, UNA MESA DIFICIL O UN PREMIO. TIENDA: GASTA LAS FICHAS. AL FINAL ESPERA EL JEFE DEL BARRIO. PASA EL RATON POR UN SITIO PARA VER QUE ES.","ELIGE TU RUTA AL JEFE. GANA FICHAS EN LAS MESAS Y GÁSTALAS EN LA TIENDA. LA ? OCULTA UN EVENTO, UN RETO O UN PREMIO.","PICK A PATH TO THE BOSS. WIN CHIPS AT BOARDS AND SPEND THEM AT SHOPS. THE ? HIDES AN EVENT, CHALLENGE OR REWARD.","ESCOLHA UM CAMINHO ATÉ O CHEFE. MESA: FICHAS. ?: EVENTO, MESA DIFÍCIL OU PRÊMIO. LOJA: COMPRAS. SELECIONE UM LOCAL PARA VER DETALHES.","SCEGLI LA STRADA PER IL BOSS. TAVOLO: GETTONI. ?: EVENTO, TAVOLO DIFFICILE O PREMIO. NEGOZIO: ACQUISTI. SELEZIONA UN LUOGO PER I DETTAGLI."
+"ELIGE TU RUTA AL JEFE. LA ? OCULTA UN EVENTO, UN RETO O UN PREMIO.","ELIGE TU RUTA AL JEFE. LA ? OCULTA UN EVENTO, UN RETO O UN PREMIO.","CHOOSE A PATH TO THE BOSS. THE ? HIDES AN EVENT, CHALLENGE OR REWARD.","ESCOLHA A ROTA ATÉ O CHEFE. A ? ESCONDE UM EVENTO, DESAFIO OU PRÊMIO.","SCEGLI LA STRADA PER IL BOSS. IL ? NASCONDE UN EVENTO, UNA SFIDA O UN PREMIO."
 LA TIENDA,LA TIENDA,THE SHOP,LOJA,NEGOZIO
 "AQUI SE CONSTRUYE LA RUN. A LA IZQUIERDA, COMODINES; A LA DERECHA, CARTAS PARA TU MAZO. PASA EL RATON POR ENCIMA PARA LEER QUE HACE CADA UNA.","COMODINES A LA IZQUIERDA, CARTAS A LA DERECHA. SELECCIONA PARA VER EL EFECTO.","JOKERS ON THE LEFT, CARDS ON THE RIGHT. SELECT TO SEE EFFECTS.","CURINGAS À ESQUERDA, CARTAS À DIREITA. SELECIONE PARA VER OS EFEITOS.","JOLLY A SINISTRA, CARTE A DESTRA. SELEZIONA PER VEDERE GLI EFFETTI."
 CONSTRUYE TU MAZO,CONSTRUYE TU MAZO,BUILD YOUR DECK,MONTE SEU BARALHO,CREA IL MAZZO
 "LAS CARTAS DE EFECTO ENTRAN EN TU MAZO Y SALEN EN LAS MESAS. MUCHAS COMBINAN ENTRE SI (POR PALO, POR COMBO, POR EDICIONES...). LAS EDICIONES (HOLO, FANTASMA, MARCADA) MEJORAN UNA CARTA QUE YA TIENES.","COMBINA CARTAS POR PALO, COMBO O EDICIÓN. HOLO, FANTASMA Y MARCADA MEJORAN CARTAS DEL MAZO.","COMBINE CARDS BY SUIT, COMBO OR EDITION. HOLO, GHOST AND MARKED UPGRADE CARDS IN YOUR DECK.","COMBINE CARTAS POR NAIPE, COMBO OU EDIÇÃO. HOLO, FANTASMA E MARCADA MELHORAM CARTAS DO BARALHO.","ABBINA LE CARTE PER SEME, COMBO O EDIZIONE. OLO, FANTASMA E SEGNATA MIGLIORANO LE CARTE DEL MAZZO."
 MAS OPCIONES,MÁS OPCIONES,MORE OPTIONS,MAIS OPÇÕES,ALTRE OPZIONI
-+10 S COMPRA TIEMPO. REROLL CAMBIA LO QUE SE VENDE. EN LA PESTAÑA MAZO PUEDES QUEMAR CARTAS QUE NO QUIERAS. LOS COMODINES SE PUEDEN VENDER PARA HACER HUECO.,+10 S COMPRA TIEMPO. RENOVAR CAMBIA LA OFERTA. QUEMA CARTAS EN MAZO O VENDE COMODINES PARA HACER HUECO.,+10 S BUYS TIME. REROLL CHANGES STOCK. BURN CARDS IN DECK OR SELL JOKERS TO FREE SLOTS.,+10 S COMPRA TEMPO. RENOVAR TROCA AS OFERTAS. QUEIME CARTAS NO BARALHO OU VENDA CURINGAS PARA ABRIR ESPAÇO.,+10 S COMPRA TEMPO. RINNOVA CAMBIA LE OFFERTE. BRUCIA CARTE NEL MAZZO O VENDI JOLLY PER FARE SPAZIO.
-"GRATIS: ELIGE UNO DE LOS TRES. SI TIENES TODOS LOS HUECOS LLENOS, VENDE UNO PRIMERO O SALTA Y TE LLEVAS 10 FICHAS.",ELIGE UNO GRATIS. ¿SIN HUECOS? VENDE UNO O SALTA POR 10 FICHAS.,PICK ONE FREE. NO SLOTS? SELL ONE OR SKIP FOR 10 CHIPS.,ESCOLHA UM GRÁTIS. SEM ESPAÇO? VENDA UM OU PULE PARA GANHAR 10 FICHAS.,SCEGLINE UNO GRATIS. SPAZI PIENI? VENDI UN JOLLY O SALTA PER 10 GETTONI.
+COMPRAR 10 S RESTA GEMAS A TU PUNTUACIÓN. TODO LO DEMÁS CUESTA SEGUNDOS. VENDE COMODINES PARA RECUPERAR TIEMPO.,COMPRAR 10 S RESTA GEMAS A TU PUNTUACIÓN. TODO LO DEMÁS CUESTA SEGUNDOS. VENDE COMODINES PARA RECUPERAR TIEMPO.,BUYING 10 S LOWERS YOUR SCORE. EVERYTHING ELSE COSTS SECONDS. SELL JOKERS FOR TIME.,COMPRAR 10 S REDUZ SUA PONTUAÇÃO. O RESTO CUSTA SEGUNDOS. VENDA CURINGAS PARA GANHAR TEMPO.,COMPRARE 10 S RIDUCE IL PUNTEGGIO. IL RESTO COSTA SECONDI. VENDI JOLLY PER OTTENERE TEMPO.
+"GRATIS: ELIGE UNO DE LOS TRES. SI TIENES TODOS LOS HUECOS LLENOS, VENDE UNO PRIMERO O SALTA Y TE LLEVAS 10 GEMAS.",ELIGE UNO GRATIS. ¿SIN HUECOS? VENDE UNO O SALTA POR 10 GEMAS.,PICK ONE FREE. NO SLOTS? SELL ONE OR SKIP FOR 10 GEMS.,ESCOLHA UM GRÁTIS. SEM ESPAÇO? VENDA UM OU PULE PARA GANHAR 10 GEMAS.,SCEGLINE UNO GRATIS. SPAZI PIENI? VENDI UN JOLLY O SALTA PER 10 GEMME.
 ALGO PASA EN EL CAMINO. ELIGE UNA DE LAS DOS OPCIONES: CASI SIEMPRE ES ARRIESGAR ALGO PARA GANAR OTRA COSA.,ELIGE UNA OPCIÓN. ¿MERECE LA PENA EL RIESGO?,PICK AN OPTION. WORTH THE RISK?,ESCOLHA UMA OPÇÃO. VALE A PENA ARRISCAR?,SCEGLI UN'OPZIONE. VALE LA PENA RISCHIARE?
-"LLEVA UNO DE LOS EFECTOS DE LOS JEFES, PERO PAGA MUCHAS MAS FICHAS.",EFECTO DE JEFE Y MUCHAS MÁS FICHAS.,BOSS EFFECT. MORE CHIPS.,EFEITO DE CHEFE E MUITO MAIS FICHAS.,EFFETTO BOSS E MOLTI PIÙ GETTONI.
+"LLEVA UNO DE LOS EFECTOS DE LOS JEFES, PERO PAGA MUCHAS MAS GEMAS.",EFECTO DE JEFE Y MUCHAS MÁS GEMAS.,BOSS EFFECT. MORE GEMS.,EFEITO DE CHEFE E MUITO MAIS GEMAS.,EFFETTO BOSS E MOLTE PIÙ GEMME.
 EL JEFE,EL JEFE,THE BOSS,CHEFE,BOSS
 "CADA JEFE CAMBIA LAS REGLAS (LEELAS AQUI) Y ALGUNOS TIENEN VARIAS FASES: AL LIMPIAR UNA MESA SALE OTRA. SI LO VENCES, PASAS AL SIGUIENTE BARRIO.",LEE AQUÍ SUS REGLAS. ALGUNOS JEFES TIENEN VARIAS MESAS. VENCE PARA CAMBIAR DE BARRIO.,READ THE RULES HERE. SOME BOSSES HAVE MULTIPLE BOARDS. WIN TO REACH THE NEXT DISTRICT.,LEIA AQUI AS REGRAS DO CHEFE. ALGUNS TÊM VÁRIAS MESAS. VENÇA PARA AVANÇAR DE BAIRRO.,LEGGI QUI LE REGOLE DEL BOSS. ALCUNI HANNO PIÙ TAVOLI. VINCI PER CAMBIARE QUARTIERE.
 TRAS CADA JEFE ELIGES UNA MEJORA PARA EL RESTO DE LA RUN. NO OCUPA HUECO DE COMODIN.,"TRAS CADA JEFE, ELIGE UNA MEJORA. DURA TODA LA RUN Y NO OCUPA HUECO DE COMODÍN.",PICK AN UPGRADE AFTER EACH BOSS. IT LASTS THE WHOLE RUN AND USES NO JOKER SLOT.,"APÓS CADA CHEFE, ESCOLHA UMA MELHORIA. DURA ATÉ O FIM E NÃO OCUPA ESPAÇO DE CURINGA.",DOPO OGNI BOSS SCEGLI UN POTENZIAMENTO. DURA FINO ALLA FINE E NON OCCUPA SPAZI JOLLY.
@@ -738,7 +738,7 @@ CADA 25 S PASA EL METRO Y SE ENSEÑA UN MOMENTO UNA PAREJA TAPADA.,CADA 25 S PAS
 VERTIGO,VÉRTIGO,VERTIGO,VERTIGEM,VERTIGINI
 LOS FALLOS CUESTAN UN 25 % MAS DE TIEMPO.,LOS FALLOS CUESTAN UN 25 % MÁS DE TIEMPO.,MISSES COST 25% MORE TIME.,ERROS CUSTAM 25 % MAIS TEMPO.,GLI ERRORI COSTANO IL 25 % DI TEMPO IN PIÙ.
 LA TOMBOLA,LA TÓMBOLA,THE RAFFLE,SORTEIO,LOTTERIA
-1 DE CADA 5 PAREJAS TE TOCA 10 FICHAS.,1 DE CADA 5 PAREJAS TE TOCA 10 FICHAS.,1 IN 5 PAIRS WINS YOU 10 CHIPS.,1 EM 5 PARES DÁ 10 FICHAS.,1 COPPIA SU 5 DÀ 10 GETTONI.
+1 DE CADA 5 PAREJAS TE TOCA 10 GEMAS.,1 DE CADA 5 PAREJAS TE TOCA 10 GEMAS.,1 IN 5 PAIRS WINS YOU 10 GEMS.,1 EM 5 PARES DÁ 10 GEMAS.,1 COPPIA SU 5 DÀ 10 GEMME.
 CAMBIA DOS CARTAS,CAMBIA DOS CARTAS,SWAPS TWO CARDS,TROCA DUAS CARTAS,SCAMBIA DUE CARTE
 ¡PASA!,¡PASA!,PASSES BY!,PASSOU!,PASSA!
 Tómbola,Tómbola,Raffle,Sorteio,Lotteria
@@ -1075,7 +1075,7 @@ The Thief,El ladrón,The Thief,Ladrão,Ladro
 Drought,Sequía,Drought,Seca,Siccità
 Poltergeist,Poltergeist,Poltergeist,Poltergeist,Poltergeist
 The Taxman,El recaudador,The Taxman,Cobrador,Esattore
-+20 fichas,+20 fichas,+20 chips,+20 fichas,+20 gettoni
++20 gemas,+20 gemas,+20 gems,+20 gemas,+20 gemme
 Gold,Oro,Gold,Ouro,Oro
 Glass,Cristal,Glass,Vidro,Vetro
 Clock,Reloj,Clock,Relógio,Orologio
@@ -1132,7 +1132,7 @@ Cada fase invierte el orden de las cartas,Cada fase invierte el orden de las car
 Tahúr,Tahúr,Gambler,Apostador,Baro
 "Combos ×1,5 y fallos ×2","Combos ×1,5 y fallos ×2",Combos ×1.5 and miss cost ×2,"Combos ×1,5 e custo do erro ×2","Combo ×1,5 e penalità ×2"
 Devorador,Devorador,Devourer,Devorador,Divoratore
-Pierdes 10 fichas por fallo,Pierdes 10 fichas por fallo,Lose 10 chips per miss,Perca 10 fichas por erro,Perdi 10 gettoni per errore
+Pierdes 10 gemas por fallo,Pierdes 10 gemas por fallo,Lose 10 gems per miss,Perca 10 gemas por erro,Perdi 10 gemme per errore
 Director,Director,Director,Diretor,Direttore
 "Intercambio, espejo y doble penalización","Intercambio, espejo y doble penalización","Swap, mirror and double penalty","Troca, espelho e penalidade dupla","Scambio, specchio e penalità doppia"
 Ojo,Ojo,Eye,Olho,Occhio
@@ -1167,12 +1167,12 @@ CARTAS CUADRADAS CON DIBUJOS. EN RUN JUEGAS CON BOOSTS.,CARTAS CUADRADAS CON DIB
 BARRIO %d,BARRIO %d,DISTRICT %d,BAIRRO %d,QUARTIERE %d
 DESDE LA MESA %d,DESDE LA MESA %d,FROM BOARD %d,A PARTIR DA MESA %d,DAL TAVOLO %d
 %d MESAS SEGUIDAS,%d MESAS SEGUIDAS,%d BOARDS IN A ROW,%d MESAS SEGUIDAS,%d TAVOLI DI FILA
-MINIMO %d PUNTOS,MÍNIMO %d PUNTOS,MINIMUM %d POINTS,MÍNIMO DE %d PONTOS,MINIMO %d PUNTI
+MINIMO %d GEMAS,MÍNIMO %d GEMAS,MINIMUM %d GEMS,MÍNIMO DE %d GEMAS,MINIMO %d GEMME
 "LEVANTA DOS CARTAS CADA %d S. SI SON PAREJA, SE LA LLEVA.","LEVANTA DOS CARTAS CADA %d S. SI SON PAREJA, SE LA LLEVA.","FLIPS TWO CARDS EVERY %d S. IF THEY MATCH, THE PAIR IS THEIRS.","VIRA DUAS CARTAS A CADA %d S. SE FOREM PAR, FICA COM ELE.","GIRA DUE CARTE OGNI %d S. SE SONO UNA COPPIA, LA PRENDE."
 APOSTAR,APOSTAR,BET,APOSTAR,SCOMMETTI
 APOSTADO,APOSTADO,BET PLACED,APOSTADO,SCOMMESSO
 OPCIONAL,OPCIONAL,OPTIONAL,OPCIONAL,FACOLTATIVO
-FALTAN FICHAS,FALTAN FICHAS,NOT ENOUGH CHIPS,FALTAM FICHAS,MANCANO FICHE
+FALTA TIEMPO,FALTA TIEMPO,NOT ENOUGH TIME,FALTA TEMPO,TEMPO INSUFFICIENTE
 APOSTAR Y JUGAR,APOSTAR Y JUGAR,BET AND PLAY,APOSTAR E JOGAR,SCOMMETTI E GIOCA
 LA CRUPIER,LA CRUPIER,THE DEALER,A CRUPIÊ,LA CROUPIER
 REPARTE LAS CARTAS,REPARTE LAS CARTAS,DEALS THE CARDS,DÁ AS CARTAS,DISTRIBUISCE LE CARTE
@@ -1183,13 +1183,13 @@ LA MESA ES MIA.,LA MESA ES MÍA.,THIS TABLE IS MINE.,A MESA É MINHA.,IL TAVOLO 
 ESTO NO SE QUEDA ASI.,ESTO NO SE QUEDA ASÍ.,THIS ISN'T OVER.,ISSO NÃO VAI FICAR ASSIM.,NON FINISCE QUI.
 TOMA ASIENTO. SI TE ATREVES.,TOMA ASIENTO. SI TE ATREVES.,TAKE A SEAT. IF YOU DARE.,SENTE-SE. SE TIVER CORAGEM.,SIEDITI. SE NE HAI IL CORAGGIO.
 LA APUESTA,LA APUESTA,THE BET,A APOSTA,LA SCOMMESSA
-"ANTES DE CADA MESA PUEDES APOSTAR 20 FICHAS A QUE CUMPLES UN RETO. SI LO CONSIGUES, LAS RECUPERAS CON PREMIO; SI NO, LAS PIERDES. ES OPCIONAL.","ANTES DE CADA MESA PUEDES APOSTAR 20 FICHAS A QUE CUMPLES UN RETO. SI LO CONSIGUES, LAS RECUPERAS CON PREMIO; SI NO, LAS PIERDES. ES OPCIONAL.",BEFORE EACH BOARD YOU CAN BET 20 CHIPS ON A CHALLENGE. WIN AND YOU GET THEM BACK WITH A PRIZE; FAIL AND THEY ARE GONE. IT'S OPTIONAL.,"ANTES DE CADA MESA VOCÊ PODE APOSTAR 20 FICHAS EM UM DESAFIO. SE CONSEGUIR, RECUPERA COM PRÊMIO; SE NÃO, PERDE. É OPCIONAL.","PRIMA DI OGNI TAVOLO PUOI SCOMMETTERE 20 FICHE SU UNA SFIDA. SE RIESCI LE RIPRENDI CON UN PREMIO; SE NO, LE PERDI. È FACOLTATIVO."
+"APUESTA 2 S. SI CUMPLES EL RETO, RECUPERAS EL TIEMPO Y GANAS EL PREMIO.","APUESTA 2 S. SI CUMPLES EL RETO, RECUPERAS EL TIEMPO Y GANAS EL PREMIO.",BET 2 S. COMPLETE THE CHALLENGE TO GET YOUR TIME BACK AND WIN THE PRIZE.,APOSTE 2 S. CUMPRA O DESAFIO PARA RECUPERAR O TEMPO E GANHAR O PRÊMIO.,PUNTA 2 S. COMPLETA LA SFIDA PER RECUPERARE IL TEMPO E VINCERE IL PREMIO.
 "NADA POR AQUI, NADA POR ALLA... ¿DONDE ESTABA TU CARTA?","NADA POR AQUÍ, NADA POR ALLÁ... ¿DÓNDE ESTABA TU CARTA?","NOTHING HERE, NOTHING THERE... NOW WHERE WAS YOUR CARD?","NADA AQUI, NADA ALI... ONDE ESTAVA A SUA CARTA?","NIENTE QUI, NIENTE LÀ... DOV'ERA LA TUA CARTA?"
 QUE COMODINES TAN BONITOS. ME QUEDO UNO PRESTADO.,QUÉ COMODINES TAN BONITOS. ME QUEDO UNO PRESTADO.,WHAT LOVELY JOKERS. I'LL BORROW ONE.,QUE CURINGAS BONITOS. VOU PEGAR UM EMPRESTADO.,CHE BEI JOLLY. NE PRENDO UNO IN PRESTITO.
 TU TIEMPO LO PONGO EN HORA YO.,TU TIEMPO LO PONGO EN HORA YO.,I'M THE ONE WHO SETS YOUR TIME.,QUEM ACERTA O SEU TEMPO SOU EU.,IL TUO TEMPO LO REGOLO IO.
 "ESPEJITO, ESPEJITO... ¿QUIEN SE HA PERDIDO?","ESPEJITO, ESPEJITO... ¿QUIÉN SE HA PERDIDO?","MIRROR, MIRROR... WHO'S LOST NOW?","ESPELHO, ESPELHO MEU... QUEM SE PERDEU?","SPECCHIO, SPECCHIO... CHI SI È PERSO?"
 ¿DOBLE O NADA? YO SIEMPRE DIGO DOBLE.,¿DOBLE O NADA? YO SIEMPRE DIGO DOBLE.,DOUBLE OR NOTHING? I ALWAYS SAY DOUBLE.,DOBRO OU NADA? EU SEMPRE DIGO DOBRO.,DOPPIO O NIENTE? IO DICO SEMPRE DOPPIO.
-TUS FICHAS HUELEN MUY BIEN. ¿ESTAN RECIEN HECHAS?,TUS FICHAS HUELEN MUY BIEN. ¿ESTÁN RECIÉN HECHAS?,YOUR CHIPS SMELL GREAT. ARE THEY FRESH?,SUAS FICHAS CHEIRAM BEM. ACABARAM DE SAIR?,LE TUE FICHE PROFUMANO. SONO APPENA SFORNATE?
+TUS GEMAS HUELEN MUY BIEN. ¿ESTAN RECIEN HECHAS?,TUS GEMAS HUELEN MUY BIEN. ¿ESTÁN RECIÉN HECHAS?,YOUR GEMS SMELL GREAT. ARE THEY FRESH?,SUAS GEMAS CHEIRAM BEM. ACABARAM DE SAIR?,LE TUE GEMME PROFUMANO. SONO APPENA SFORNATE?
 "¡SILENCIO, SE RUEDA! ESCENA FINAL: TU DERROTA.","¡SILENCIO, SE RUEDA! ESCENA FINAL: TU DERROTA.",QUIET ON SET! FINAL SCENE: YOUR DEFEAT.,"SILÊNCIO, GRAVANDO! CENA FINAL: SUA DERROTA.","SILENZIO, SI GIRA! SCENA FINALE: LA TUA SCONFITTA."
 "MEZCLO, CORTO Y VUELVO A MEZCLAR.","MEZCLO, CORTO Y VUELVO A MEZCLAR.","I SHUFFLE, I CUT, I SHUFFLE AGAIN.","EMBARALHO, CORTO E EMBARALHO DE NOVO.","MESCOLO, TAGLIO E MESCOLO ANCORA."
 "TIC, TAC, TIC... ¿YA ES TAN TARDE?","TIC, TAC, TIC... ¿YA ES TAN TARDE?","TICK, TOCK, TICK... IS IT THAT LATE?","TIC, TAC, TIC... JÁ É TÃO TARDE?","TIC, TAC, TIC... È GIÀ COSÌ TARDI?"
@@ -1235,7 +1235,7 @@ Naranja,Naranja,Orange,Laranja,Arancione
 Azul,Azul,Blue,Azul,Blu
 Turquesa,Turquesa,Turquoise,Turquesa,Turchese
 OK,OK,OK,OK,OK
-CADA PAREJA SUMA PUNTOS Y TIEMPO. LAS GEMAS VAN AL MARCADOR Y LAS FICHAS A TU SALDO. ENCADENA PAREJAS PARA GANAR MAS.,CADA PAREJA SUMA PUNTOS Y TIEMPO. LAS GEMAS VAN AL MARCADOR Y LAS FICHAS A TU SALDO. ENCADENA PAREJAS PARA GANAR MAS.,EACH PAIR EARNS POINTS AND TIME. GEMS FLY TO YOUR SCORE AND CHIPS TO YOUR WALLET. CHAIN PAIRS TO EARN MORE.,CADA PAR RENDE PONTOS E TEMPO. AS GEMAS VÃO PARA O PLACAR E AS FICHAS PARA O SALDO. FAÇA COMBOS PARA GANHAR MAIS.,OGNI COPPIA DÀ PUNTI E TEMPO. LE GEMME VANNO AL PUNTEGGIO E LE FICHE AL SALDO. CONCATENA LE COPPIE PER GUADAGNARE DI PIÙ.
+LAS GEMAS SON TU PUNTUACIÓN. ENCADENA PAREJAS PARA GANAR MÁS.,LAS GEMAS SON TU PUNTUACIÓN. ENCADENA PAREJAS PARA GANAR MÁS.,GEMS ARE YOUR SCORE. CHAIN PAIRS TO EARN MORE.,AS GEMAS SÃO SUA PONTUAÇÃO. COMBINE PARES EM SEQUÊNCIA PARA GANHAR MAIS.,LE GEMME SONO IL TUO PUNTEGGIO. CONCATENA LE COPPIE PER GUADAGNARNE DI PIÙ.
 AL LLEGAR A GODLIKE (x8) ENTRAS EN FIEBRE. LAS SIGUIENTES PAREJAS DAN EL DOBLE DE PUNTOS HASTA QUE FALLES.,AL LLEGAR A GODLIKE (x8) ENTRAS EN FIEBRE. LAS SIGUIENTES PAREJAS DAN EL DOBLE DE PUNTOS HASTA QUE FALLES.,REACH GODLIKE (x8) TO ENTER FEVER. YOUR NEXT PAIRS EARN DOUBLE POINTS UNTIL YOU MISS.,ALCANCE GODLIKE (x8) PARA ENTRAR EM FEBRE. OS PRÓXIMOS PARES VALEM PONTOS EM DOBRO ATÉ VOCÊ ERRAR.,RAGGIUNGI GODLIKE (x8) PER ENTRARE IN FEBBRE. LE COPPIE SUCCESSIVE VALGONO IL DOPPIO FINO AL PRIMO ERRORE.
 BUSCA DOS DIBUJOS IGUALES DEL MISMO COLOR. FIJATE EN LA MARCA DE LA ESQUINA PARA DISTINGUIR LOS COLORES.,BUSCA DOS DIBUJOS IGUALES DEL MISMO COLOR. FIJATE EN LA MARCA DE LA ESQUINA PARA DISTINGUIR LOS COLORES.,MATCH TWO IDENTICAL PICTURES OF THE SAME COLOR. CHECK THE CORNER MARK TO TELL COLORS APART.,ENCONTRE DUAS FIGURAS IGUAIS DA MESMA COR. A MARCA NO CANTO AJUDA A DISTINGUIR AS CORES.,ABBINA DUE DISEGNI UGUALI DELLO STESSO COLORE. IL SIMBOLO IN UN ANGOLO AIUTA A DISTINGUERE I COLORI.
 Mismo dibujo. Combina rojo o naranja con azul o turquesa.,Mismo dibujo. Combina rojo o naranja con azul o turquesa.,Same picture. Pair red or orange with blue or turquoise.,Mesma figura. Combine vermelho ou laranja com azul ou turquesa.,Stesso disegno. Abbina rosso o arancione a blu o turchese.

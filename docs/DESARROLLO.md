@@ -69,7 +69,7 @@ La revisión con Godot 4.7.2 dio 1.734 comprobaciones del motor, reanudación co
 
 ### Puntuación y animación
 
-`GameUnits.amount()` multiplica por diez los puntos, fichas y almas que ve el jugador. Guarda y transmite los valores base para poder comparar partidas de distintas versiones. Los porcentajes, las cantidades de cartas y los niveles de combo se mantienen. El reloj usa `GameUnits.seconds()` y el tiempo restante del temporizador para mostrar centésimas entre los pasos del motor sin modificar la repetición.
+`GameUnits.amount()` multiplica por diez las gemas de puntuación y las almas que ve el jugador. Guarda y transmite los valores base para poder comparar partidas de distintas versiones. Los porcentajes, las cantidades de cartas y los niveles de combo se mantienen. El reloj usa `GameUnits.seconds()` y el tiempo restante del temporizador para mostrar centésimas entre los pasos del motor sin modificar la repetición.
 
 `GameEngine.live_score()` incluye el combo abierto. `combo_score()` devuelve la puntuación ya consolidada para el resultado de la mesa. El motor calcula el incremento de Fiebre después de los modificadores. `RoguelikeRun` y `RunSave` conservan la activación y el fallo consumido.
 
@@ -102,3 +102,11 @@ Los perfiles de `export_presets.cfg` son Windows, Windows Demo, Linux, Android e
 - Los fondos (`BattleBackground`, `MistBackground`) se dibujan en un SubViewport a la resolución
   del juego (`LowRes`): se ven igual y no dependen de la resolución de la pantalla.
 - Opciones > Pantalla > MOSTRAR FPS enseña los FPS reales en el dispositivo.
+
+## Gemas y tiempo en Run
+
+El saldo persistente es RoguelikeRun.score. El campo target_base guarda la meta superada más el premio fijo de victoria. El guardado anterior se migra tomando la puntuación como base y sumando las fichas antiguas una sola vez. Las claves internas de bonificaciones y estadísticas conservan sus nombres históricos.
+
+En mesa, wallet contiene el saldo de entrada ajustado por penalizaciones. El marcador suma ese saldo, live_score() y chips_earned. La señal credited reparte el incremento visible con cociente y resto. El reloj permanece detenido hasta arrived. Al cerrar la mesa, finish_board() contabiliza los extras una sola vez mediante el desglose.
+
+Los precios en segundos se comprueban con can_pay() sobre available_time(). El gasto consume primero el tiempo comprado. Solo buy_time() convierte gemas en segundos. La prueba fever_hud.gd comprueba cada abono y pulsa el botón de compra en la tienda.

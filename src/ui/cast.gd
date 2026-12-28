@@ -64,7 +64,7 @@ const BOSSES := {
 		"mouth": "smirk", "collar": "shirt", "hat": "dealer", "hat_col": "#22b5a5", "extra": "cig", "color": "#f2853a",
 		"hello": "¿DOBLE O NADA? YO SIEMPRE DIGO DOBLE."},
 	"devourer": {"skin": "#a74fb0", "hair": "#43185a", "hair_style": "spiky", "body": "#43185a", "eyes": "wide", "brows": "angry",
-		"mouth": "teeth", "color": "#e0468f", "hello": "TUS FICHAS HUELEN MUY BIEN. ¿ESTAN RECIEN HECHAS?"},
+		"mouth": "teeth", "color": "#e0468f", "hello": "TUS GEMAS HUELEN MUY BIEN. ¿ESTAN RECIEN HECHAS?"},
 	"director": {"skin": "#f0b089", "hair": "#8b8579", "hair_style": "long", "body": "#140b1f", "eyes": "shades", "shade_col": "#ffcc4d",
 		"mouth": "flat", "hat": "beret", "hat_col": "#d9363e", "collar": "scarf", "color": "#d9363e",
 		"hello": "¡SILENCIO, SE RUEDA! ESCENA FINAL: TU DERROTA."},

@@ -2,7 +2,6 @@ extends Control
 ## Hall del modo Run: tienda, mazo y comodines entre mesa y mesa.
 
 const COL_W := 64
-const CHIP: Texture2D = preload("res://assets/art/placeholder/icons/chip.png")
 
 var run: RoguelikeRun
 var tab := "shop"
@@ -74,12 +73,9 @@ func _rebuild() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	head.add_child(_icon(CHIP, 18))
-	head.add_child(UI.title(str(GameUnits.amount(run.chips)), 20, Palette.GOLD))
+	head.add_child(UI.title(tr("GEMAS") + " " + str(GameUnits.amount(run.score)), 20, Palette.GOLD))
 	head.add_child(ClockIcon.new(2))
-	var t := GameUnits.seconds(run.carried_time) + " s"
-	if run.bought_time > 0:
-		t += " +" + GameUnits.seconds(run.bought_time)
+	var t := GameUnits.seconds(run.available_time()) + " s"
 	head.add_child(UI.title(t, 20, Palette.MINT))
 
 	# próxima mesa
@@ -128,7 +124,7 @@ func _rebuild() -> void:
 	_tut_foot = foot
 	foot.add_child(UI.button("MENU", Session.to_menu))
 	if _in_shop():
-		var time_btn := _price_button("+10 S", run.time_price(), func(): _buy(run.buy_time()))
+		var time_btn := _price_button("+10 S", run.time_price(), func(): _buy(run.buy_time()), true)
 		foot.add_child(time_btn)
 		foot.add_child(_price_button("REROLL", run.reroll_price(), func(): _buy(run.reroll())))
 	var sp2 := Control.new()
@@ -175,11 +171,10 @@ func _icon(tex: Texture2D, size: int) -> TextureRect:
 	return r
 
 
-func _price_button(label: String, price: int, cb: Callable) -> Button:
-	var b := UI.button("%s  %d" % [tr(label), GameUnits.amount(price)], cb)
-	b.icon = CHIP
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	b.disabled = run.chips < price
+func _price_button(label: String, price: int, cb: Callable, gems := false) -> Button:
+	var cost := str(GameUnits.amount(price)) + " " + tr("GEMAS") if gems else "%d s" % price
+	var b := UI.button((tr(label) + "  " + cost).strip_edges(), cb)
+	b.disabled = run.score < price if gems else not run.can_pay(price)
 	return b
 
 
@@ -207,8 +202,8 @@ func _build_tools() -> void:
 		grid.add_child(col)
 		var btn := UI.tool_button(id, _purchase_tool.bind(id))
 		var cost := run.price(RoguelikeRun.TOOLS[id])
-		btn.text += "   %d" % GameUnits.amount(cost)
-		btn.disabled = run.stock.size() >= 2 or run.chips < cost
+		btn.text += "   %d s" % cost
+		btn.disabled = run.stock.size() >= 2 or not run.can_pay(cost)
 		col.add_child(btn)
 		col.add_child(UI.text(tr(UI.TOOL_HINTS[id]), Palette.PARCHMENT))
 	var held := HBoxContainer.new()
@@ -322,7 +317,7 @@ func _build_deck() -> void:
 	# quemar se descubre al pulsar una carta; solo se confirma
 	var msg := ""
 	if _burn_target:
-		msg = tr("¿QUEMAR %s? · %d FICHAS") % [_burn_target.pretty(run.style == CardStyle.SQUARE), GameUnits.amount(run.burn_price())]
+		msg = tr("¿QUEMAR %s? · %d s") % [_burn_target.pretty(run.style == CardStyle.SQUARE), run.burn_price()]
 	var ml := UI.text(msg, Palette.ORANGE)
 	ml.custom_minimum_size = Vector2(0, 12)
 	v.add_child(ml)
@@ -380,7 +375,7 @@ func _build_jokers() -> void:
 		col.add_child(jv)
 		if run.rank_of(id) > 1:
 			col.add_child(UI.text("I".repeat(run.rank_of(id)), Palette.GOLD))
-		var sell := UI.button(tr("VENDER +%d") % GameUnits.amount(run.sell_price(id)), func():
+		var sell := UI.button((tr("VENDER +%d") % run.sell_price(id)) + " s", func():
 			var ok := run.sell_joker(id)
 			if ok:
 				Progress.add("jokers_sold")

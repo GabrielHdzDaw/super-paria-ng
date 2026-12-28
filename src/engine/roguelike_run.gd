@@ -8,7 +8,7 @@ extends RefCounted
 const ANTES := 5
 const BOARDS_PER_ANTE := 3
 const START_TIME := 44.0
-const START_CHIPS := 4
+const START_GEMS := 4
 const TIME_PER_PAIR := 2.0
 const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
 const MISS_COST := [1.0, 1.5, 2.0, 2.5, 3.0]
@@ -18,13 +18,13 @@ const TARGET_PER_PAIR := 550
 const TARGET_PER_PAIR_ANTE := 165
 const BASE_SLOTS := 5
 const BASE_INTEREST_CAP := 2
-## Economía por mesa (ajustada: antes era demasiado fácil juntar fichas).
+## Bonificaciones de gemas por mesa.
 const BOARD_CHIPS := 2
 const BOSS_CHIPS := 5
-const TIME_CHIP_EVERY := 20  # 1 ficha por cada 20 s sobrantes
+const TIME_CHIP_EVERY := 20  # 1 gema por cada 20 s sobrantes
 const TIME_CHIP_CAP := 1
 const COMBO_CHIP_CAP := 3
-const INTEREST_EVERY := 15  # 1 ficha por cada 15 que guardes
+const INTEREST_EVERY := 15  # 1 gema por cada 15 que guardes
 const MIN_DECK := 12
 const MAX_DISCOUNT := 0.5
 const MAX_ASCENSION := 8
@@ -76,11 +76,11 @@ var stock: Array[String] = []
 var reserved := {}
 var wager := -1
 var highlights := {}
-var chips := START_CHIPS
+var target_base := 0
 var carried_time := START_TIME
 var fever := false
 var fever_saved := false
-var score := 0
+var score := START_GEMS
 ## Por qué terminó la run: "time" (sin tiempo) o "score" (sin los puntos mínimos).
 var lost_reason := ""
 
@@ -162,15 +162,15 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 	bosses[ANTES - 1] = Catalog.FINAL_BOSS
 	for b in bosses:
 		boss_extras.append(_roll_extra(b) if asc(5) else "")
-	chips += 2 * lvl("start_chips")
+	score += 2 * lvl("start_chips")
 	carried_time += 4.0 * lvl("start_time")
 	if asc(1):
-		chips -= 2
+		score -= 2
 	if asc(8):
 		carried_time = 40.0
 	match deck_id:
 		"miser":
-			chips += 10
+			score += 10
 		"arcane":
 			carried_time -= 10.0
 			var specials := _special_pool()
@@ -193,7 +193,7 @@ static func for_fight(kind: String, id: String, p_ante: int, stage := 0, p_style
 	r.ante = clampi(p_ante, 1, ANTES)
 	r.phase = Phase.HALL
 	r.carried_time = 90.0
-	r.chips = 10
+	r.score = 10
 	if kind == "boss":
 		r.node_kind = "boss"
 		r.bosses[r.ante - 1] = id
@@ -220,7 +220,7 @@ func board_waves() -> int:
 	return n
 
 
-## Puntos mínimos que hay que hacer en la mesa (combos y cartas, sin contar el
+## Meta acumulada al limpiar la mesa (combos y cartas, sin contar el
 ## premio por superarla), en las dos modalidades. Si no llegas, la run termina
 ## igual que cuando se acaba el tiempo. Va por pareja jugada, así que crece con
 ## el tamaño del tablero y las fases.
@@ -238,7 +238,7 @@ func board_target() -> int:
 		t *= 1.05
 	elif current_rival() != "":
 		t *= float(Rival.ROSTER[current_rival()]["target"])
-	return int(round(t / 500.0)) * 500
+	return target_base + int(round(t / 500.0)) * 500
 
 
 ## Rival de la mesa que toca: solo en las mesas normales del mapa (no en la
@@ -319,7 +319,7 @@ func _phase_effect(ph: Dictionary) -> String:
 
 
 func meets_target(e: GameEngine) -> bool:
-	return e.combo_score() >= board_target()
+	return e.wallet + e.combo_score() + e.chips_earned >= board_target()
 
 
 ## Columnas × filas del tablero: crece en las torres altas.
@@ -448,8 +448,22 @@ func miss_cost() -> float:
 	return maxf(0.0, base - buffs.count("thick_skin") - guard) * (1.0 - 0.1 * lvl("miss_guard"))
 
 
+func available_time() -> float:
+	return carried_time + bought_time
+
+
+func can_pay(cost: int) -> bool:
+	return available_time() > cost
+
+
+func _spend_time(cost: int) -> void:
+	var purchased := minf(bought_time, cost)
+	bought_time -= purchased
+	carried_time -= cost - purchased
+
+
 func time_price() -> int:
-	return price(4 + 2 * time_buys)
+	return 1000 * price(4 + 2 * time_buys)
 
 
 func reroll_price() -> int:
@@ -461,7 +475,7 @@ func burn_price() -> int:
 
 
 func can_burn() -> bool:
-	return deck.size() > MIN_DECK and chips >= burn_price()
+	return deck.size() > MIN_DECK and can_pay(burn_price())
 
 
 # --- Mesa --------------------------------------------------------------------
@@ -472,9 +486,9 @@ const TOOLS := {"eye": 4, "ice": 4, "shield": 5, "magnet": 4, "bolt": 7, "rewind
 const PRIZES := [3, 5, 8, 0]
 
 func buy_tool(id: String) -> bool:
-	if phase != Phase.SHOP or not TOOLS.has(id) or stock.size() >= 2 or chips < price(TOOLS[id]):
+	if phase != Phase.SHOP or not TOOLS.has(id) or stock.size() >= 2 or not can_pay(price(TOOLS[id])):
 		return false
-	chips -= price(TOOLS[id])
+	_spend_time(price(TOOLS[id]))
 	stock.append(id)
 	_log(["tool", id])
 	return true
@@ -486,7 +500,7 @@ func bet_met(e: GameEngine) -> bool:
 	return wager >= 0 and [e.best_combo >= 5, e.misses <= 2, e.best_combo >= 8, e.misses == 0][wager]
 
 func bet(index: int) -> bool:
-	if phase not in [Phase.MAP, Phase.HALL] or index < -1 or index >= PRIZES.size() or (index >= 0 and chips < 2):
+	if phase not in [Phase.MAP, Phase.HALL] or index < -1 or index >= PRIZES.size() or (index >= 0 and not can_pay(2)):
 		return false
 	wager = index
 	_log(["bet", index])
@@ -543,8 +557,8 @@ func can_take(id: String) -> bool:
 
 func start_board() -> GameEngine:
 	if wager >= 0:
-		if chips >= 2:
-			chips -= 2
+		if can_pay(2):
+			_spend_time(2)
 		else:
 			wager = -1
 	phase = Phase.BOARD
@@ -629,7 +643,7 @@ func start_board() -> GameEngine:
 	engine.fever = fever
 	engine.fever_saved = fever_saved
 	engine.tools.assign(stock)
-	engine.wallet = chips
+	engine.wallet = score
 	engine.ranks = ranks.duplicate()
 	engine.owned.assign(jokers)
 	return engine
@@ -646,18 +660,19 @@ func finish_board() -> Phase:
 	stats["misses"] += e.misses
 	stats["best_combo"] = maxi(stats["best_combo"], e.best_combo)
 	var short := e.status == GameEngine.Status.WON and not meets_target(e)
-	score += e.combo_score()
+	score = e.wallet + e.combo_score()
 	stock.assign(e.tools)
-	chips = e.wallet
 	for key in e.contributions:
 		highlights[key] = highlights.get(key, 0) + e.contributions[key]
 	for c in e.broken_cards:
 		deck.erase(c)
 	if e.status != GameEngine.Status.WON or short:
+		score += e.chips_earned
 		lost_reason = "score" if short else "time"
 		phase = Phase.LOST
 		return phase
 
+	target_base = board_target() + BOARD_POINTS
 	boards_won += 1
 	stats["boards"] += 1
 	score += BOARD_POINTS
@@ -665,7 +680,8 @@ func finish_board() -> Phase:
 	last_breakdown.clear()
 	if wager >= 0:
 		if bet_met(e):
-			_earn(2 + PRIZES[wager], "Apuesta")
+			e.time_left += 2.0
+			_earn(PRIZES[wager], "Apuesta")
 			if wager == 3:
 				buffs.append("thick_skin")
 				last_breakdown.append({"label": "Thick Skin", "chips": 0})
@@ -679,7 +695,7 @@ func finish_board() -> Phase:
 			_earn(8, "Boss Hunter")
 	_earn(mini(int(e.time_left) / TIME_CHIP_EVERY, TIME_CHIP_CAP), "Tiempo sobrante")
 	var combo_chips := 0
-	# solo los combos grandes (x5 o más) dan fichas
+	# solo los combos grandes (x5 o más) dan gemas
 	for b in e.banked:
 		combo_chips += maxi(0, b["level"] - 4)
 	_earn(mini(combo_chips, COMBO_CHIP_CAP), "Combos")
@@ -697,7 +713,7 @@ func finish_board() -> Phase:
 		if joker_editions.get(j, "") == "gold":
 			golds += 1
 	_earn(2 * golds, "Comodín dorado")
-	_earn(mini(chips / INTEREST_EVERY, interest_cap()), "Interés")
+	_earn(mini(score / INTEREST_EVERY, interest_cap()), "Interés")
 
 	carried_time = minf(60.0, e.time_left) + maxf(0.0, e.time_left - 60.0) * 0.7
 	var kind := node_kind
@@ -842,7 +858,7 @@ func _pick_kind(mr: SeededRng, r: int, d: int) -> String:
 	var w := NODE_WEIGHTS.duplicate()
 	if r == 0:
 		w[NODE_KINDS.find("elite")] = 0
-		w[NODE_KINDS.find("shop")] = 0  # sin fichas aún, una tienda no sirve
+		w[NODE_KINDS.find("shop")] = 0  # la primera ruta empieza con una mesa
 	if r == map_rows() - 1:
 		return "shop" if d == 0 else "board"
 	if r == map_rows() - 2:
@@ -855,7 +871,7 @@ func _pick_kind(mr: SeededRng, r: int, d: int) -> String:
 			w[NODE_KINDS.find(pk)] = 0
 		if pk == "shop":
 			w[NODE_KINDS.find("shop")] = 0
-	# a la tienda solo se llega habiendo peleado: si no, no tendrías fichas
+	# a la tienda solo se llega habiendo peleado: así se pueden ganar gemas antes
 	if _fights_before(r, d) < FIGHTS_BEFORE_SHOP:
 		w[NODE_KINDS.find("shop")] = 0
 	# entre los destinos que se ofrecen a la vez, nada repetido
@@ -1014,7 +1030,7 @@ func _ensure_boss() -> void:
 func _earn(n: int, label: String) -> void:
 	if n <= 0:
 		return
-	chips += n
+	score += n
 	last_breakdown.append({"label": label, "chips": n})
 
 
@@ -1065,7 +1081,7 @@ func pick_joker(id: String) -> bool:
 func skip_joker() -> void:
 	if phase != Phase.PICK_JOKER:
 		return
-	chips += 1
+	score += 1
 	offer.clear()
 	offer_editions.clear()
 	_log(["skip"])
@@ -1099,17 +1115,17 @@ func event_option_ok(i: int) -> bool:
 	if i == 0:
 		match event_id:
 			"merchant":
-				return carried_time > 8.0 and jokers.size() < slots() and not _jokers_of("rare").is_empty()
+				return can_pay(8) and jokers.size() < slots() and not _jokers_of("rare").is_empty()
 			"altar":
-				return chips >= 4 and not _cards_without_edition().is_empty()
+				return can_pay(4) and not _cards_without_edition().is_empty()
 			"fountain":
-				return chips >= 3 and not _cards_without_edition().is_empty()
+				return can_pay(3) and not _cards_without_edition().is_empty()
 			"thief":
-				return chips >= 5
+				return can_pay(5)
 			"spirit":
 				return not _cards_without_edition().is_empty()
 			"gambler":
-				return chips > 0
+				return score > 0
 	return true
 
 
@@ -1121,32 +1137,32 @@ func resolve_event(i: int) -> bool:
 	var r := tr("No pasa nada.")
 	match [event_id, i]:
 		["merchant", 0]:
-			carried_time -= 8.0
+			_spend_time(8)
 			var j: String = rng.pick(_jokers_of("rare"))
 			jokers.append(j)
 			r = tr("Te llevas %s.") % tr(Catalog.JOKERS[j]["name"])
 		["chest", 0]:
 			if rng.next_int(2) == 0:
-				chips += 6
-				r = tr("¡Fichas! +60.")
+				score += 6
+				r = tr("¡Gemas! +60.")
 			else:
 				carried_time = maxf(1.0, carried_time - 8.0)
 				r = tr("¡Era una bomba! −8 s.")
 		["altar", 0]:
-			chips -= 4
+			_spend_time(4)
 			r = _give_edition("holo")
 		["altar", 1]:
 			carried_time += 5.0
 			r = tr("+5 s.")
 		["fountain", 0]:
-			chips -= 3
+			_spend_time(3)
 			r = _give_edition("marked")
 		["fountain", 1]:
 			carried_time += 6.0
 			r = tr("+6 s.")
 		["thief", 0]:
-			chips -= 5
-			r = tr("Se va silbando con tus 50 fichas.")
+			_spend_time(5)
+			r = tr("Se va silbando con tus 5 s.")
 		["thief", 1]:
 			if jokers.is_empty():
 				r = tr("No tienes comodines. Se va con las manos vacías.")
@@ -1158,15 +1174,15 @@ func resolve_event(i: int) -> bool:
 			carried_time = maxf(1.0, carried_time - 4.0)
 			r = _give_edition("ghost")
 		["spirit", 1]:
-			chips += 2
-			r = tr("+20 fichas.")
+			score += 2
+			r = tr("+20 gemas.")
 		["gambler", 0]:
 			if rng.next_int(2) == 0:
-				r = tr("¡Doble! +%d fichas.") % GameUnits.amount(chips)
-				chips *= 2
+				r = tr("¡Doble! +%d gemas.") % GameUnits.amount(score)
+				score *= 2
 			else:
-				r = tr("Pierdes %d fichas.") % GameUnits.amount(chips - chips / 2)
-				chips /= 2
+				r = tr("Pierdes %d gemas.") % GameUnits.amount(score - score / 2)
+				score /= 2
 	event_result = r
 	phase = Phase.MAP
 	return true
@@ -1329,9 +1345,9 @@ func buy_joker(i: int) -> bool:
 		return false
 	var item := shop_jokers[i]
 	var cost := price(item["price"])
-	if item["sold"] or chips < cost or not can_take(item.id):
+	if item["sold"] or not can_pay(cost) or not can_take(item.id):
 		return false
-	chips -= cost
+	_spend_time(cost)
 	item["sold"] = true
 	if reserved.get("id") == item.id:
 		reserved = {}
@@ -1352,9 +1368,9 @@ func buy_card(i: int) -> bool:
 	if item.kind != "new" and not deck.has(item.card):
 		return false
 	var cost := card_price(item)
-	if item["sold"] or chips < cost:
+	if item["sold"] or not can_pay(cost):
 		return false
-	chips -= cost
+	_spend_time(cost)
 	item["sold"] = true
 	if is_held(item):
 		reserved = {}
@@ -1377,9 +1393,9 @@ func card_price(item: Dictionary) -> int:
 
 func buy_time() -> bool:
 	var cost := time_price()
-	if chips < cost:
+	if score < cost:
 		return false
-	chips -= cost
+	score -= cost
 	time_buys += 1
 	bought_time += 10.0
 	_log(["time"])
@@ -1388,9 +1404,9 @@ func buy_time() -> bool:
 
 func reroll() -> bool:
 	var cost := reroll_price()
-	if chips < cost:
+	if not can_pay(cost):
 		return false
-	chips -= cost
+	_spend_time(cost)
 	rerolls += 1
 	_roll_shop(true)
 	_log(["reroll"])
@@ -1401,7 +1417,7 @@ func burn(card: CardData) -> bool:
 	if not can_burn() or not deck.has(card):
 		return false
 	_log(["burn", deck.find(card)])
-	chips -= burn_price()
+	_spend_time(burn_price())
 	burns += 1
 	deck.erase(card)
 	for item in shop_cards:
@@ -1419,7 +1435,7 @@ func sell_joker(id: String) -> bool:
 	jokers.erase(id)
 	ranks.erase(id)
 	joker_editions.erase(id)
-	chips += gain
+	carried_time += gain
 	_log(["sell", id])
 	return true
 

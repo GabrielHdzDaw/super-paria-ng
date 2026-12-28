@@ -1,17 +1,16 @@
 extends Control
-## Mesa superada: recuento de puntos y fichas ganados antes de elegir
+## Mesa superada: recuento de gemas y bonificaciones ganados antes de elegir
 ## recompensa. Clic izquierdo acelera el recuento; al terminar, continúa.
 
-const CHIP: Texture2D = preload("res://assets/art/placeholder/icons/chip.png")
 
 ## Datos de Session.board_result (los rellena game_screen al ganar la mesa).
 var r: Dictionary
 var _fast := false
 var _done := false
 var _points: VBoxContainer
-var _coins: VBoxContainer
+var _bonuses: VBoxContainer
 var _pts_total: Label
-var _chip_total: Label
+var _bonus_total: Label
 var _run_score: Label
 var _next: Button
 
@@ -47,14 +46,14 @@ func _ready() -> void:
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 18)
 	v.add_child(cols)
-	_points = _column(cols, "PUNTOS", Palette.CYAN)
-	_coins = _column(cols, "FICHAS", Palette.GOLD)
+	_points = _column(cols, "GEMAS", Palette.CYAN)
+	_bonuses = _column(cols, "Bonus", Palette.GOLD)
 
 	var totals := HBoxContainer.new()
 	totals.add_theme_constant_override("separation", 18)
 	v.add_child(totals)
 	_pts_total = _total_label(totals, Palette.CYAN, null)
-	_chip_total = _total_label(totals, Palette.GOLD, CHIP)
+	_bonus_total = _total_label(totals, Palette.GOLD, null)
 
 	var sep := HSeparator.new()
 	v.add_child(sep)
@@ -138,12 +137,12 @@ func _count() -> void:
 	var ch := 0
 	for s in r["chips"]:
 		if s["chips"] == 0:
-			_row(_coins, tr(s["label"]).to_upper(), "+1", Palette.MINT)
+			_row(_bonuses, tr(s["label"]).to_upper(), "+1", Palette.MINT)
 			continue
-		_row(_coins, tr(s["label"]).to_upper(), "+%d" % GameUnits.amount(s["chips"]), Palette.GOLD)
-		await _tick(_chip_total, ch, ch + s["chips"], "+%d", "deal")
+		_row(_bonuses, tr(s["label"]).to_upper(), "+%d" % GameUnits.amount(s["chips"]), Palette.GOLD)
+		await _tick(_bonus_total, ch, ch + s["chips"], "+%d", "deal")
 		ch += s["chips"]
-	UI.bump(_chip_total)
+	UI.bump(_bonus_total)
 	Audio.play_sfx("match", -4.0)
 	await _wait(0.25)
 	await _tick(_run_score, r["score_before"], r["score_after"], "%d")

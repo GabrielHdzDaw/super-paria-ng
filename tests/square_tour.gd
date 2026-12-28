@@ -34,7 +34,7 @@ func _tour() -> void:
 	Session.active_style = "square"
 	var run := Session.run
 	run.ante = 5
-	run.chips = 23
+	run.score = 23
 	run.jokers.assign(["burning_heart", "royal_court", "hourglass", "pickpocket", "photographic_memory"])
 	run.joker_editions = {"royal_court": "holo"}
 	run.deck.assign(CardData.full_deck().slice(0, 30))

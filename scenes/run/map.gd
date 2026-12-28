@@ -11,11 +11,10 @@ const BASE_PAD := 26.0   # de la puerta al suelo
 const VIEW_BOTTOM := 338.0
 const NODE := 26.0
 const ICONS := "res://assets/art/map/"
-const CHIP: Texture2D = preload("res://assets/art/placeholder/icons/chip.png")
 
 const INFO := {
-	"board": ["MESA", "UNA MESA NORMAL. FICHAS AL GANARLA."],
-	"elite": ["MESA DIFICIL", "LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS FICHAS."],
+	"board": ["MESA", "UNA MESA NORMAL. GEMAS AL GANARLA."],
+	"elite": ["MESA DIFICIL", "LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS GEMAS."],
 	"event": ["EVENTO", "ALGO PASA EN EL CAMINO. DECIDE BIEN."],
 	"shop": ["TIENDA", "COMODINES, CARTAS, EDICIONES Y TIEMPO."],
 	"joker": ["COMODIN", "ELIGE 1 DE 3 COMODINES GRATIS."],
@@ -91,14 +90,9 @@ func _build() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var chip := TextureRect.new()
-	chip.texture = CHIP
-	chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	head.add_child(chip)
-	UI.display_3d(chip, [chip])
-	head.add_child(UI.title(str(GameUnits.amount(run.chips)), 20, Palette.GOLD))
+	head.add_child(UI.title(tr("GEMAS") + " " + str(GameUnits.amount(run.score)), 20, Palette.GOLD))
 	head.add_child(ClockIcon.new(2))
-	head.add_child(UI.title(GameUnits.seconds(run.carried_time) + " s", 20, Palette.MINT))
+	head.add_child(UI.title(GameUnits.seconds(run.available_time()) + " s", 20, Palette.MINT))
 
 	# el mundo que se desplaza: la torre, los caminos y los destinos
 	var rows: int = run.map.size() - 1

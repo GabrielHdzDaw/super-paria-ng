@@ -69,7 +69,11 @@ func _run() -> void:
 	while e.status != GameEngine.Status.PLAYING:
 		await process_frame
 	assert(e.fever and e.fever_guard)
-	var cash: String = game.lbl_chips.text
+	var cash: int = game._credited_score
+	var receipts := [cash]
+	game._flight.credited.connect(func(value, _index):
+		assert(value > 0 and int(game.lbl_score.text) == receipts.back() + value)
+		receipts.append(int(game.lbl_score.text)))
 	var first := 0
 	for i in range(1, e.cards.size()):
 		if e.is_pair(e.cards[first], e.cards[i]):
@@ -78,22 +82,20 @@ func _run() -> void:
 			break
 	e.award_chips(3, "gold")
 	await create_timer(0.35).timeout
-	assert(game.lbl_chips.text == cash)
-	for money in [true, false]:
-		var pile: Array = game._flight._tokens.filter(func(t): return t.money == money)
-		assert(pile.size() >= 3)
-		var bounds := Rect2(pile[0].spread, Vector2.ZERO)
-		for token in pile:
-			bounds = bounds.expand(token.spread)
-		assert(bounds.size.x < 45 and bounds.size.y > 4)
-		assert(bounds.size.y < 32)
-	assert(game._flight._tokens.any(func(t): return not t.money))
+	assert(game._credited_score == cash)
+	var pile: Array = game._flight._tokens
+	var count := pile.size()
+	assert(count >= 3)
+	var bounds := Rect2(pile[0].spread, Vector2.ZERO)
+	for token in pile:
+		bounds = bounds.expand(token.spread)
+	assert(bounds.size.x < 45 and bounds.size.y > 4 and bounds.size.y < 32)
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/fever_cash.png")
 	await game.rewards_done
-	assert(int(game.lbl_chips.text) == int(cash) + 30)
-	assert(game.lbl_goal.text.contains(str(e.live_score() * 10)))
+	assert(receipts.size() == count + 1 and receipts.back() == cash + e.live_score() * 10 + 30)
+	assert(game.lbl_goal.text.contains(str(session.run.board_target() * 10)))
 	await process_frame
 	session.run.phase = RoguelikeRun.Phase.HALL
 	change_scene_to_file("res://scenes/run/hall.tscn")
@@ -104,6 +106,19 @@ func _run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/fever_deck.png")
+	session.run._enter("shop")
+	session.run.score = 21012
+	current_scene.tab = "shop"
+	current_scene._rebuild()
+	await create_timer(0.35).timeout
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://.godot/fever_shop.png")
+	var buy: Button = current_scene._tut_foot.get_child(1)
+	assert(not buy.disabled and buy.text.contains("40000"))
+	buy.pressed.emit()
+	await process_frame
+	assert(session.run.score == 17012 and session.run.bought_time == 10.0)
 	print("Fever HUD OK")
 	await process_frame
 	unload_current_scene()

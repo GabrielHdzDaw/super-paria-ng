@@ -42,7 +42,7 @@ El juego combina pixel art, animación por código y geometría 3D. Las capturas
 | pink | `#ff86b0` | Hover, acento ♥ |
 | red | `#d9363e` | Palos ♥ ♦, aviso de tiempo |
 | orange | `#f2853a` | Acento ♦, carta Bomb |
-| gold | `#ffcc4d` | Título, fichas, carta Gold |
+| gold | `#ffcc4d` | Título, reloj, carta Gold |
 | cream | `#fff3d9` | Cara de carta, marco, texto claro |
 | parchment | `#e8d3a8` | Sombra de la carta |
 | stone | `#8b8579` | Deshabilitado, "piedra" del logo |
@@ -90,7 +90,7 @@ Jersey 15 se usa también en `UI.BIG_FONT`. Conserva las licencias de `assets/fo
 | Palo grande | 11 × 11 | `suits/{palo}_11.png` |
 | Comodín (marco por rareza) | 48 × 64 | `jokers/joker_{common,uncommon,rare}.png` |
 | Insignia de carta especial | 9 × 9 | `icons/badge_{gold,glass,clock,bomb}.png` |
-| Ficha | 9 × 9 | `icons/chip.png` |
+| Gema | 16 × 16 aprox. | Malla procedural de `reward_flight.gd` |
 | Cronómetro (8 frames) | 11 × 12 cada uno | `icons/clock_strip.png` |
 | Panel 9-slice (marco) | 24 × 24, márgenes 6 | `ui/panel.png` |
 | Botón 9-slice (4 estados) | 16 × 16, márgenes 4 | `ui/button_{normal,hover,pressed,disabled}.png` |
@@ -133,7 +133,7 @@ al azar sobre el logo (`title.gd`), caída con estallido y destello blanco (resp
 | Ilustrada | `assets/art/square/`, cartas de 44 × 44 con motivos por valor y color por palo. Los boosts usan un anillo de rareza. | `square_tour` |
 | Barrios | `assets/art/districts/`, mapas de 1280 × 360, tiendas, eventos y retratos. Mantén libres los nodos y el HUD. | `districts_all_tour` |
 | Personajes | `Avatar` compone el retrato y la figura del mapa. `Cast` y `Fighter` definen el aspecto y los gestos en VS y en mesa. | `avatar_tour`, `versus_tour` |
-| Fiebre | Fondo en espiral, zoom sobre la pareja y remate al terminar la carga. Las gemas y las fichas se superponen en dos montones compactos con profundidad y rotaciones independientes. Comparten una cámara ortográfica en un visor 3D transparente. | `fever_hud.gd` (script) |
+| Fiebre | Fondo en espiral, zoom sobre la pareja y remate al terminar la carga. Las gemas forman un montón compacto en un visor 3D ortográfico. Vuelan de una en una durante 140 ms cada una. Cada llegada actualiza el saldo y la barra de progreso con un sonido de tono ascendente. | `fever_hud.gd` (script) |
 | Jefe final | `SphereTable` distribuye seis mesas alrededor de la cámara. Revisa las flechas, la carta retenida y la vuelta a la vista general. | `boss_tour` |
 
 Las escenas de prueba se encuentran en `tests/` con extensión `.tscn`. Comprueba la lectura con efectos CRT y sin ellos, la versión táctil y el uso de símbolos además del color.

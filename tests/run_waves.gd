@@ -14,7 +14,7 @@ func _check() -> void:
 	var run := RoguelikeRun.new(21)
 	session.run = run
 	run.phase = RoguelikeRun.Phase.SHOP
-	run.chips = 80
+	run.score = 80
 	run.jokers.append("gold_rush")
 	run.ranks.gold_rush = 3
 	run._roll_shop()

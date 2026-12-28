@@ -51,7 +51,7 @@ def png(path):
   k=f.split('_',1)[1];d=S[k]
   g='Insignias' if folder=='icons' else ('Ilustrada · marcos' if folder=='square' else 'Clásica · marcos')
   return a(g,name(d),desc(d)+(' Legible a 9 px.' if folder=='icons' else 'Superposición con el centro transparente.'),2)
- if folder=='icons':return a('Interfaz · partida','Ficha' if f=='chip' else 'Cronómetro','Moneda de la tienda y del marcador.' if f=='chip' else 'Tira horizontal de 8 fotogramas de 11 × 12 px. Conservar el orden.',1)
+ if folder=='icons':return a('Interfaz · partida','Ficha' if f=='chip' else 'Cronómetro','Recurso histórico sin uso en la economía actual.' if f=='chip' else 'Tira horizontal de 8 fotogramas de 11 × 12 px. Conservar el orden.',1)
  if folder=='cards':
   if f.startswith('back_'):
    d=D[f[5:]];return a('Mazos','Dorso · '+name(d),desc(d)+' Selector y colección.')
@@ -123,7 +123,7 @@ for g,names in [('Patrones','Rombos|Anillos|Rayas|Tablero|Ondas|Espiral|Plasma|T
 bg='src/ui/battle_background.gd'
 for k in dic('FAMILIES',read(bg)):code('Fondos · escenas',k.capitalize(),k,bg,'640 × 360','Combinación de patrones y paletas.')
 for k,v in re.findall(r'"(\w+)": \[([^\]]+)\]',block(read(bg),'PALETTES')):code('Fondos · paletas',k.capitalize(),k,bg,'4 tonos',v.replace('"',''))
-for n,k,p in [('Ayudas del tutorial','tutorial','src/ui/tutorial.gd'),('Información contextual','popup','src/ui/info_popup.gd'),('Torre y tejado','tower','scenes/run/map.gd'),('Cielo y paisaje','sky','scenes/run/map.gd'),('Rutas y selección','links','scenes/run/map.gd'),('Progreso de mesa','goal','scenes/game/game_screen.gd'),('Vuelo de fichas','coin','scenes/game/game_screen.gd'),('Partículas de acierto','burst','src/ui/ui.gd')]:
+for n,k,p in [('Ayudas del tutorial','tutorial','src/ui/tutorial.gd'),('Información contextual','popup','src/ui/info_popup.gd'),('Torre y tejado','tower','scenes/run/map.gd'),('Cielo y paisaje','sky','scenes/run/map.gd'),('Rutas y selección','links','scenes/run/map.gd'),('Progreso de mesa','goal','scenes/game/game_screen.gd'),('Vuelo de gemas','gem','src/ui/reward_flight.gd'),('Partículas de acierto','burst','src/ui/ui.gd')]:
  code('Interfaz · efectos',n,k,p)
 for s in 'HSDC':
  for v in ['A',*map(str,range(2,11)),'J','Q','K']:

@@ -41,7 +41,7 @@ func _tour() -> void:
 
 	var run := Session.run
 	run.phase = RoguelikeRun.Phase.SHOP
-	run.chips = 30
+	run.score = 30
 	run._roll_shop()
 	await _show("res://scenes/run/hall.tscn")
 	for s in ["t_08_shop", "t_09_shop_cards", "t_10_shop_tools"]:

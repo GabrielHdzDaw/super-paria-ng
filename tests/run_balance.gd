@@ -26,8 +26,8 @@ func _initialize() -> void:
 				results[1] += int(r.lost_reason == "score")
 				results[2] += int(r.lost_reason == "time")
 				results[3] += int(r.phase == P.WON)
-				results[4] += r.chips
-			print(aim, " spend=", spend, " first_loss/score/time/won/chips_total ", results)
+				results[4] += r.score
+			print(aim, " spend=", spend, " first_loss/score/time/won/score_total ", results)
 	quit()
 
 func simulate(seed_id: int, aim: int, spend: bool) -> RoguelikeRun:

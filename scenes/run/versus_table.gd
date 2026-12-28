@@ -4,7 +4,6 @@ extends Control
 ## Session.run (table_enemy, table_rules...), así que sirve para cualquier
 ## mesa, también fuera de una run (ver Session.open_table).
 
-const CHIP: Texture2D = preload("res://assets/art/placeholder/icons/chip.png")
 const FIGHTER_PX := 3.0
 const KIND_COLORS := {"boss": Palette.RED, "phase": Palette.ORANGE, "extra": Palette.PINK,
 	"rival": Palette.GOLD, "district": Palette.CYAN}
@@ -46,7 +45,7 @@ func _build() -> void:
 	_halves.right = enemy["color"]
 	add_child(_halves)
 
-	# cabecera: dónde estás, fichas y tiempo
+	# cabecera: dónde estás, gemas y tiempo
 	var head := HBoxContainer.new()
 	head.position = Vector2(16, 4)
 	head.size = Vector2(608, 26)
@@ -57,12 +56,7 @@ func _build() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var chip := TextureRect.new()
-	chip.texture = CHIP
-	chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	head.add_child(chip)
-	UI.display_3d(chip, [chip])
-	head.add_child(UI.title(str(GameUnits.amount(run.chips)), 20, Palette.GOLD))
+	head.add_child(UI.title(tr("GEMAS") + " " + str(GameUnits.amount(run.score)), 20, Palette.GOLD))
 	head.add_child(ClockIcon.new(2))
 	head.add_child(UI.title(GameUnits.seconds(run.carried_time + run.bought_time) + " s", 20, Palette.MINT))
 
@@ -150,7 +144,7 @@ func _build_rules() -> void:
 	var facts := "%dx%d" % [dims.x, dims.y]
 	if run.board_waves() > 1:
 		facts += "  ·  " + tr("%d MESAS SEGUIDAS") % run.board_waves()
-	facts += "  ·  " + tr("MINIMO %d PUNTOS") % GameUnits.amount(run.board_target())
+	facts += "  ·  " + tr("MINIMO %d GEMAS") % GameUnits.amount(run.board_target())
 	v.add_child(UI.text(facts, Palette.GOLD))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -182,11 +176,7 @@ func _build_bets() -> void:
 	row.add_theme_constant_override("separation", 4)
 	v.add_child(row)
 	row.add_child(UI.text(tr("APOSTAR"), Palette.GOLD))
-	row.add_child(UI.text(str(GameUnits.amount(2)), Palette.GOLD))
-	var chip := TextureRect.new()
-	chip.texture = CHIP
-	chip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	row.add_child(chip)
+	row.add_child(UI.text("2 s", Palette.GOLD))
 	_hint = UI.text("", Palette.STONE)
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -217,12 +207,12 @@ func _bet(i: int) -> void:
 
 
 func _refresh_bets() -> void:
-	var poor := run.chips < 2
+	var poor := not run.can_pay(2)
 	for i in bets.size():
 		bets[i].disabled = poor
 		bets[i].modulate = Palette.GOLD if run.wager == i and not poor else Color.WHITE
 	var on := run.wager >= 0 and not poor
-	_hint.text = tr("FALTAN FICHAS") if poor else (tr("APOSTADO") if on else tr("OPCIONAL"))
+	_hint.text = tr("FALTA TIEMPO") if poor else (tr("APOSTADO") if on else tr("OPCIONAL"))
 	_hint.add_theme_color_override("font_color", Palette.MINT if on else Palette.STONE)
 	play.text = CardStyle.words(tr("APOSTAR Y JUGAR") if on else tr("JUGAR"))
 

@@ -73,7 +73,7 @@ func _tour() -> void:
 	Session.run = RoguelikeRun.new(42)
 	Session.mode = Session.Mode.RUN
 	var run := Session.run
-	run.chips = 23
+	run.score = 23
 	run.jokers.assign(["burning_heart", "royal_court", "hourglass", "photographic_memory"])
 	run.deck[0].edition = "holo"
 	run.deck[3].edition = "ghost"

@@ -212,7 +212,7 @@ func test_special_cards() -> void:
 	for i in 8:
 		play_pair(e)
 	eq(e.time_left, 14.0, "Clock +4 s")
-	eq(e.chips_earned, 3, "Gold +3 fichas")
+	eq(e.chips_earned, 3, "Gold +3 gemas")
 
 
 func test_glass_breaks() -> void:
@@ -294,7 +294,7 @@ func play_board(run: RoguelikeRun) -> GameEngine:
 func test_run_setup() -> void:
 	var run := RoguelikeRun.new(123)
 	eq(run.deck.size(), 26, "mazo inicial ♥ ♠")
-	eq(run.chips, 4, "fichas iniciales")
+	eq(run.score, 4, "gemas iniciales")
 	eq(run.bosses.size(), RoguelikeRun.ANTES, "un jefe por torre")
 	var uniq := {}
 	for b in run.bosses:
@@ -316,7 +316,7 @@ func test_run_board_rewards() -> void:
 	var phase := run.finish_board()
 	eq(phase, RoguelikeRun.Phase.MAP, "tras la 1.ª mesa sale el mapa")
 	# 4 iniciales + 2 mesa + 1 tiempo + 3 combo GODLIKE = 10
-	eq(run.chips, 10, "fichas tras mesa perfecta")
+	eq(run.score, 21012, "gemas tras mesa perfecta")
 	eq(run.carried_time, 60.0 + 10.0, "tiempo arrastrado + bonus del ante")
 	for r in run.map.size():
 		for n in run.map[r]:
@@ -326,7 +326,7 @@ func test_run_board_rewards() -> void:
 	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
 	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	run.skip_joker()
-	eq(run.chips, 11, "saltar da +1")
+	eq(run.score, 21013, "saltar da +1")
 	eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
 	check(not run.choose_node(99), "no se puede saltar a cualquier sitio")
 
@@ -435,7 +435,7 @@ func test_map_nodes() -> void:
 			for m in e.modifiers:
 				ids.append(m.id)
 			check(ids.has(run.elite_extra), "el motor recibe el efecto")
-			eq(run.finish_board(), RoguelikeRun.Phase.MAP, "la mesa difícil da fichas, no comodín")
+			eq(run.finish_board(), RoguelikeRun.Phase.MAP, "la mesa difícil da gemas, no comodín")
 		if k == "shop":
 			check(run.leave_shop(), "salir de la tienda")
 			eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
@@ -503,12 +503,31 @@ func test_run_lose() -> void:
 	eq(run.finish_board(), RoguelikeRun.Phase.LOST, "run perdida")
 
 
+func test_gem_budget() -> void:
+	var r := RoguelikeRun.new(9)
+	r.score = r.board_target()
+	var e := GameEngine.new()
+	e.wallet = r.score
+	check(r.meets_target(e))
+	r.carried_time = 2.0
+	check(not r.reroll(), "no se puede agotar el reloj")
+	check(r.buy_time())
+	e.wallet = r.score
+	check(not r.meets_target(e), "comprar tiempo reduce el saldo para avanzar")
+	e.award_chips(4000, "gold")
+	check(r.meets_target(e), "las gemas extra cuentan para avanzar")
+	check(r.reroll())
+	eq(r.available_time(), 10.0)
+	eq(r.score, 500)
+	check(not r.buy_time())
+
+
 func test_shop_prices_and_discount() -> void:
 	var run := RoguelikeRun.new(9)
-	run.chips = 100
-	eq(run.time_price(), 4, "+10 s cuesta 4")
+	run.score = 4000
+	eq(run.time_price(), 4000, "+10 s cuesta 40000 gemas")
 	run.buy_time()
-	eq(run.time_price(), 6, "+2 por compra")
+	eq(run.time_price(), 6000, "+20000 por compra")
 	eq(run.reroll_price(), 2, "reroll 2")
 	run.reroll()
 	eq(run.reroll_price(), 3, "+1 por reroll")
@@ -522,7 +541,7 @@ func test_shop_prices_and_discount() -> void:
 
 func test_shop_buy_and_burn() -> void:
 	var run := RoguelikeRun.new(10)
-	run.chips = 100
+	run.score = 100
 	var before := run.deck.size()
 	check(run.buy_card(0), "compra carta")
 	eq(run.deck.size(), before + 1, "carta nueva en el mazo")
@@ -532,14 +551,14 @@ func test_shop_buy_and_burn() -> void:
 	check(run.burn(c), "quema")
 	eq(run.burn_price(), 5, "quemar sube +1")
 	var id := run.jokers[0]
-	var chips := run.chips
+	var chips := run.available_time()
 	run.sell_joker(id)
-	eq(run.chips, chips + Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]] / 2, "vender a mitad de precio")
+	eq(run.available_time(), chips + Catalog.RARITY_PRICE[Catalog.JOKERS[id]["rarity"]] / 2, "vender a mitad de precio")
 
 
 func test_slots_limit() -> void:
 	var run := RoguelikeRun.new(11)
-	run.chips = 999
+	run.score = 999
 	run.jokers.assign(["momentum", "greed", "hourglass", "calm_mind", "pickpocket"])
 	run._roll_shop()
 	check(not run.buy_joker(0), "sin huecos")
@@ -549,9 +568,10 @@ func test_slots_limit() -> void:
 
 func test_min_deck_burn() -> void:
 	var run := RoguelikeRun.new(12)
-	run.chips = 999
+	run.carried_time = 5000
 	while run.deck.size() > RoguelikeRun.MIN_DECK:
-		run.burn(run.deck[0])
+		if not run.burn(run.deck[0]):
+			break
 	check(not run.burn(run.deck[0]), "mínimo 12 cartas")
 	eq(run.deck.size(), 12, "12 cartas")
 
@@ -614,11 +634,11 @@ func test_snowball_and_passives() -> void:
 	run.boards_won = 5
 	var sb := Catalog.joker_modifier("snowball", run)
 	check(absf(sb.combo_multiplier() - 1.5) < 0.001, "x1,5 con 5 mesas")
-	run.chips = 100
+	run.score = 100
 	run.jokers.assign(["pawn_shop", "greed"])
-	var before := run.chips
+	var before := run.available_time()
 	run.sell_joker("greed")
-	eq(run.chips, before + 11, "Pawn Shop: precio entero")
+	eq(run.available_time(), before + 11, "Pawn Shop: precio entero")
 	run.jokers.append("alchemist")
 	var item := {"price": 5}
 	eq(run.card_price(item), 3, "Alchemist: mitad redondeando arriba")
@@ -755,7 +775,7 @@ func test_seen_follows_swap() -> void:
 
 func test_decks() -> void:
 	var miser := RoguelikeRun.new(3, null, "miser")
-	eq(miser.chips, 14, "Avaro: +10 fichas")
+	eq(miser.score, 14, "Avaro: +10 gemas")
 	eq(miser.shop_cards.size(), 3, "Avaro: 2 cartas + edición")
 	var arcane := RoguelikeRun.new(3, null, "arcane")
 	var specials := 0
@@ -774,23 +794,23 @@ func test_events_resolve() -> void:
 	for ev in Catalog.EVENTS:
 		for opt in 2:
 			var run := RoguelikeRun.new(11)
-			run.chips = 20
+			run.score = 20
 			run.jokers.assign(["greed"])
 			run.event_id = ev
 			run.phase = RoguelikeRun.Phase.EVENT
 			if run.event_option_ok(opt):
 				check(run.resolve_event(opt), "%s opción %d" % [ev, opt])
-				check(run.chips >= 0 and run.carried_time > 0.0, "%s %d deja valores válidos" % [ev, opt])
+				check(run.score >= 0 and run.carried_time > 0.0, "%s %d deja valores válidos" % [ev, opt])
 	var r := RoguelikeRun.new(11)
-	r.chips = 2
+	r.carried_time = 2
 	r.event_id = "thief"
 	r.phase = RoguelikeRun.Phase.EVENT
-	check(not r.event_option_ok(0), "sin fichas no se puede pagar al ratero")
+	check(not r.event_option_ok(0), "sin tiempo no se puede pagar al ratero")
 
 
 func test_edition_shop_buy() -> void:
 	var run := RoguelikeRun.new(12)
-	run.chips = 50
+	run.score = 50
 	var idx := run.shop_cards.size() - 1
 	var item := run.shop_cards[idx]
 	eq(item["kind"], "edition", "edición en la tienda")
@@ -803,7 +823,7 @@ func test_edition_shop_buy() -> void:
 func test_ascension_penalties() -> void:
 	var a0 := RoguelikeRun.new(21)
 	var a8 := RoguelikeRun.new(21, null, "classic", 8)
-	eq(a8.chips, a0.chips - 2, "A1: −2 fichas")
+	eq(a8.score, a0.score - 2, "A1: −2 gemas")
 	eq(a8.price(10), 12, "A2: +20 %")
 	eq(a8.miss_cost(), 2.0, "A3: fallo +1 s en el ante 1")
 	eq(a8.ante_bonus(1), 5.0, "A4: bonus a la mitad")
@@ -1074,7 +1094,7 @@ func _play_full_run(seed_value: int) -> RoguelikeRun:
 		guard += 1
 		match run.phase:
 			RoguelikeRun.Phase.HALL:
-				run.chips += 0
+				run.score += 0
 				run.buy_card(0)
 				run.buy_joker(0)
 				var e := run.start_board()
@@ -1161,7 +1181,7 @@ func test_meta_upgrades() -> void:
 	var base := RoguelikeRun.new(11)
 	var up := RoguelikeRun.new(11, null, "classic", 0, {"start_time": 2, "start_chips": 1, "joker_slot": 1, "pair_time": 2, "miss_guard": 3, "start_joker": 1, "shop_discount": 2, "interest": 1})
 	eq(up.carried_time, base.carried_time + 8.0, "reloj: +4 s por nivel")
-	eq(up.chips, base.chips + 2, "bolsa: +2 fichas")
+	eq(up.score, base.score + 2, "bolsa: +2 gemas")
 	eq(up.slots(), base.slots() + 1, "un hueco más")
 	eq(up.time_per_pair(), base.time_per_pair() + 0.5, "+0,25 s por pareja y nivel")
 	check(absf(up.miss_cost() - base.miss_cost() * 0.7) < 0.001, "fallos un 30 % más baratos")
@@ -1349,7 +1369,7 @@ func test_lantern_chest_rewind_cards() -> void:
 	_play_value(e, "2")
 	var chips := e.chips_earned
 	_play_value(e, "3")
-	eq(e.chips_earned - chips, 3, "Cofre: +1 ficha por pareja de la mesa")
+	eq(e.chips_earned - chips, 3, "Cofre: +1 gema por pareja de la mesa")
 	play_miss(e)
 	play_miss(e)
 	var t := e.time_left
@@ -1674,7 +1694,7 @@ func test_run_lifetime() -> void:
 
 func test_run_items() -> void:
 	var r := RoguelikeRun.new(513)
-	r.chips = 100
+	r.score = 100
 	r.phase = RoguelikeRun.Phase.SHOP
 	check(r.buy_tool("eye") and r.buy_tool("ice"))
 	check(not r.buy_tool("bolt"))
@@ -1708,7 +1728,7 @@ func test_run_items() -> void:
 func test_run_shop_changes() -> void:
 	var r := RoguelikeRun.new(91)
 	r.phase = RoguelikeRun.Phase.SHOP
-	r.chips = 200
+	r.score = 200
 	var id: String = r.shop_jokers[1].id
 	check(r.reserve(1))
 	check(r.leave_shop())
@@ -1726,9 +1746,9 @@ func test_run_shop_changes() -> void:
 	r.shop_cards[0].kind = "upgrade"
 	r.shop_cards[0].card = r.deck[0]
 	check(r.burn(r.deck[0]))
-	var balance := r.chips
+	var balance := r.score
 	check(not r.buy_card(0))
-	eq(r.chips, balance)
+	eq(r.score, balance)
 
 
 func test_run_replay_tools() -> void:
@@ -1768,7 +1788,7 @@ func test_run_replay_tools() -> void:
 	check(result != null, "replay con objetos")
 	if result:
 		eq(result.score, r.score)
-		eq(result.chips, r.chips)
+		eq(result.score, r.score)
 		eq(result.stock, r.stock)
 		eq(result.reserved, held)
 	r._enter("shop")
@@ -1784,7 +1804,7 @@ func test_run_bets_and_preview() -> void:
 		r.phase = RoguelikeRun.Phase.HALL
 		play_board(r)
 		r.finish_board()
-		check(r.last_breakdown[0].label == "Apuesta")
+		check(r.last_breakdown[0].label == ("Thick Skin" if i == 3 else "Apuesta"))
 		eq(r.wager, -1)
 		if i == 3:
 			check(r.buffs.has("thick_skin"))
@@ -1805,7 +1825,7 @@ func test_run_save() -> void:
 	play_board(run)
 	run.finish_board()
 	run.phase = RoguelikeRun.Phase.SHOP
-	run.chips = 100
+	run.score = 100
 	check(run.buy_card(0))
 	check(run.buy_tool("ice"))
 	check(run.reserve(0))
@@ -1825,7 +1845,9 @@ func test_run_save() -> void:
 	eq(loaded.wager, run.wager)
 	eq(loaded.actions, run.actions)
 	eq(loaded.stats, run.stats)
-	eq(loaded.chips, run.chips)
+	eq(loaded.score, run.score)
+	eq(loaded.target_base, run.target_base)
+	eq(loaded.available_time(), run.available_time())
 	check(not loaded.buy_card(0))
 	var index := loaded.shop_cards.size() - 1
 	var card: CardData = loaded.shop_cards[index].card
@@ -1839,7 +1861,7 @@ func test_run_save() -> void:
 	f.store_string("incomplete")
 	f.close()
 	var backup := Save.restore(path)
-	check(backup != null and backup.chips == loaded.chips, "recover backup")
+	check(backup != null and backup.score == loaded.score, "recover backup")
 	check(Save.clear(path))
 	check(Save.restore(path) == null)
 
@@ -1941,7 +1963,7 @@ func test_fever_modifiers() -> void:
 	e.fever = true
 	e.start()
 	_play_value(e, "A")
-	eq(e.chips_earned, 3, "la Fiebre no duplica el dinero")
+	eq(e.chips_earned, 3, "la Fiebre no duplica los extras fijos")
 	_play_value(e, "2")
 	eq(e.live_score(), 6000, "Fiebre y Megáfono")
 	_play_value(e, "3")

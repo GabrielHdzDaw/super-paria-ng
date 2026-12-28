@@ -4,7 +4,7 @@ extends RefCounted
 const FIELDS := [
 	"seed_value", "deck_id", "ascension", "daily", "endless", "max_antes",
 	"boss_extras", "actions", "phase", "ante", "board_in_ante", "boards_won",
-	"chips", "carried_time", "score", "jokers", "buffs", "bosses",
+	"carried_time", "score", "jokers", "buffs", "bosses",
 	"second_chance_used", "shop_jokers", "joker_editions", "time_buys",
 	"rerolls", "burns", "bought_time", "offer", "event_id", "event_pending",
 	"map", "map_row", "map_col", "map_path", "node_kind", "elite_extra",
@@ -12,7 +12,7 @@ const FIELDS := [
 ]
 
 
-const EXTRAS := ["fever", "fever_saved", "wager", "ranks", "reserved", "stock", "highlights"]
+const EXTRAS := ["target_base", "fever", "fever_saved", "wager", "ranks", "reserved", "stock", "highlights"]
 
 static func _pack(run: RoguelikeRun) -> PackedByteArray:
 	var data := {"version": 1, "rng": run.rng._state, "count": run.deck.size()}
@@ -56,6 +56,9 @@ static func _read(path: String) -> RoguelikeRun:
 			run.get(field).assign(data[field])
 		else:
 			run.set(field, data[field])
+	if not data.has("target_base"):
+		run.target_base = run.score
+		run.score += int(data.get("chips", 0))
 	run.rng = SeededRng.new(data.rng)
 	var cards: Array[CardData] = []
 	for c in data.cards:

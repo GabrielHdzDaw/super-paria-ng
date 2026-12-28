@@ -50,8 +50,7 @@ var lbl_time: Label
 const TICK_FROM := 10.0
 var _tick_wait := 0.0
 var _tock := false
-var lbl_chips: Label
-var chips_box: HBoxContainer
+var hud_spacer: HBoxContainer
 var clock: ClockIcon
 var combo_list: VBoxContainer
 var jokers_grid: Control
@@ -79,7 +78,6 @@ signal rewards_done
 var _flight := preload("res://src/ui/reward_flight.gd").new()
 var _collecting := false
 var _hits: Array[Dictionary] = []
-var _money := 0
 var _normal_family := ""
 var _fever_label: Label
 var _shown_score := 0
@@ -204,20 +202,12 @@ func _build_ui() -> void:
 	center.add_child(clock)
 	lbl_time = UI.title("", 40, Palette.GOLD, 6)
 	center.add_child(lbl_time)
-	chips_box = HBoxContainer.new()
-	chips_box.custom_minimum_size = Vector2(220, 0)
-	chips_box.alignment = BoxContainer.ALIGNMENT_END
-	chips_box.add_theme_constant_override("separation", 4)
-	hud.add_child(chips_box)
-	var chip_icon := TextureRect.new()
-	chip_icon.texture = load("res://assets/art/placeholder/icons/chip.png")
-	chip_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	chip_icon.custom_minimum_size = Vector2(18, 18)
-	chip_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	chip_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	chips_box.add_child(chip_icon)
-	lbl_chips = UI.title("", 20, Palette.GOLD)
-	chips_box.add_child(lbl_chips)
+	hud_spacer = HBoxContainer.new()
+	hud_spacer.custom_minimum_size = Vector2(220, 0)
+	hud_spacer.alignment = BoxContainer.ALIGNMENT_END
+	hud_spacer.add_theme_constant_override("separation", 4)
+	hud.add_child(hud_spacer)
+
 
 	# columna izquierda: comodines (Run) o estadísticas
 	if Session.mode == Session.Mode.RUN:
@@ -245,7 +235,7 @@ func _build_ui() -> void:
 		lbl_right.custom_minimum_size = Vector2(220, 0)
 		lbl_right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		lbl_right.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		chips_box.get_parent().add_child(lbl_right)
+		hud_spacer.get_parent().add_child(lbl_right)
 
 	# columna derecha: el rival (si lo hay) y los combos cobrados. El
 	# multiplicador ya no tiene contador fijo: sale junto al nombre del combo.
@@ -269,7 +259,7 @@ func _build_ui() -> void:
 	_impact.mount(self, score_box, 1.15)
 	_tut_score = score_box
 	Parallax.register(score_box, 5.0)
-	score_box.add_child(UI.text("PUNTOS", Palette.PARCHMENT))
+	score_box.add_child(UI.text("GEMAS", Palette.MINT))
 	lbl_score = UI.title("0", 20, Palette.CREAM)
 	score_box.add_child(lbl_score)
 	if Session.mode == Session.Mode.RUN and Session.run.board_target() > 0:
@@ -288,7 +278,7 @@ func _build_ui() -> void:
 		track.add_child(_bank_bar)
 		_items = HBoxContainer.new()
 		_items.position = Vector2(_side_x.x, 294)
-		if Session.run.wager >= 0 and Session.run.chips >= 2:
+		if Session.run.wager >= 0:
 			_challenge = UI.text("", Palette.GOLD)
 			_challenge.position = Vector2(_side_x.x, 277)
 			add_child(_challenge)
@@ -320,6 +310,7 @@ func _build_ui() -> void:
 	add_child(fx_layer)
 	fx_layer.add_child(_impact)
 	fx_layer.add_child(_flight)
+	_flight.credited.connect(_credit_gem)
 	_fever_label = UI.title("", 20, Palette.GOLD)
 	_fever_label.position = Vector2(12, 35)
 	_fever_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -332,7 +323,7 @@ func _build_ui() -> void:
 	flash.z_index = Z_FLASH
 	add_child(flash)
 	if Session.mode == Session.Mode.RUN:
-		UI.display_3d(self, [chip_icon] + jokers_grid.get_children())
+		UI.display_3d(self, jokers_grid.get_children())
 	for panel in [hud, left, right, score_box, hint]:
 		panel.z_index = Z_HUD
 
@@ -723,7 +714,7 @@ func _queue_rewards() -> void:
 	clock.running = false
 	if _sphere:
 		_sphere.enabled = false
-	# Los modificadores pueden generar fichas o resolver otra pareja en la misma jugada.
+	# Los modificadores pueden generar gemas o resolver otra pareja en la misma jugada.
 	_collect_rewards.call_deferred()
 
 
@@ -745,13 +736,13 @@ func _collect_rewards() -> void:
 		hold = 0.80 + 0.43 * intensity
 		_charge(origin, hold, intensity)
 	var points := _target_score() - _credited_score
-	var target := lbl_goal if lbl_goal else lbl_score
+	if _score_tween:
+		_score_tween.kill()
+	var target := lbl_score
 	if Session.mode == Session.Mode.VERSUS:
 		target = lbl_left if _my_side() == 0 else lbl_right
 	_flight.begin(hold)
-	_flight.launch(origin, _destination(target), points, 8 if finale else level, false)
-	if _money > 0:
-		_flight.launch(origin, _destination(lbl_chips), _money, level, true)
+	_flight.launch(origin, _destination(target), points, 8 if finale else level)
 	if not hit.is_empty() and not finale:
 		_update_combo_ui(hit.combo, origin)
 	await get_tree().create_timer(hold, false).timeout
@@ -772,14 +763,8 @@ func _collect_rewards() -> void:
 	tick_timer.paused = false
 	if _sphere:
 		_sphere.enabled = true
-	if points > 0:
-		Audio.play_sfx("score", -6.0, 1.0 + 0.04 * level)
+	if points < 0:
 		_update_score()
-	if _money > 0:
-		Audio.play_sfx("score", -9.0, 1.5)
-		Audio.play_sfx("match", -5.0, 1.65)
-		UI.bump(lbl_chips)
-	_money = 0
 	_refresh_hud()
 	_refresh_goal()
 	rewards_done.emit()
@@ -863,6 +848,8 @@ func _on_event(type: String, d: Dictionary) -> void:
 				_reset_combo_ui()
 			get_tree().create_timer(miss_show, false).timeout.connect(engine.hide_miss)
 		"miss_hidden":
+			if _target_score() != _credited_score:
+				_update_score()
 			if Session.mode == Session.Mode.VERSUS:
 				Net.send({"t": "hide", "a": d["a"], "b": d["b"]})
 			Audio.play_sfx("flip", -6.0)
@@ -896,7 +883,6 @@ func _on_event(type: String, d: Dictionary) -> void:
 				UI.float_text(fx_layer, "+" + GameUnits.seconds(d.delta) + "s", Vector2(392, 30), Palette.MINT, 20)
 		"chips":
 			if d.chips > 0 and Session.mode == Session.Mode.RUN:
-				_money += d.chips
 				_queue_rewards()
 			else:
 				_refresh_hud()
@@ -991,21 +977,30 @@ func _flash(color: Color, alpha: float) -> void:
 	_flash_tween.tween_property(flash, "color:a", 0.0, 0.14).set_delay(0.05)
 
 
+func _credit_gem(value: int, index: int) -> void:
+	_credited_score += value
+	_shown_score = _credited_score
+	lbl_score.text = str(_shown_score)
+	_refresh_goal(_shown_score)
+	Audio.play_sfx("score", -10.0, 1.0 + index * 0.06)
+
+
 func _target_score() -> int:
-	var base := Session.run.score if Session.mode == Session.Mode.RUN else 0
+	var base := engine.wallet + engine.chips_earned if Session.mode == Session.Mode.RUN else 0
 	return GameUnits.amount(base + engine.live_score())
 
 
 ## Mesa / mínimo, en verde cuando ya llegas.
-func _refresh_goal() -> void:
-	if _collecting or lbl_goal == null or engine == null or Session.run == null:
+func _refresh_goal(displayed := -1) -> void:
+	if (_collecting and displayed < 0) or lbl_goal == null or engine == null or Session.run == null:
 		return
 	var target := GameUnits.amount(Session.run.board_target())
-	var have := GameUnits.amount(engine.combo_score())
-	var pending := GameUnits.amount(engine.live_score()) - have
+	var total := displayed if displayed >= 0 else _target_score()
+	var have := mini(total, GameUnits.amount(engine.wallet + engine.chips_earned + engine.combo_score()))
+	var pending := total - have
 	_pending_bar.size = Vector2(132 * minf(1, float(have + pending) / target), 5)
 	_bank_bar.size = Vector2(132 * minf(1, float(have) / target), 5)
-	lbl_goal.text = tr("MESA %d / %d") % [have + pending, target]
+	lbl_goal.text = tr("META %d") % target
 	lbl_goal.add_theme_color_override("font_color", Palette.MINT if have + pending >= target else Palette.PARCHMENT)
 
 
@@ -1313,15 +1308,15 @@ func _refresh_hud() -> void:
 	match Session.mode:
 		Session.Mode.ARCADE:
 			lbl_left.text = "ARCADE"
-			chips_box.visible = false
+			hud_spacer.visible = false
 			stats_label.text = tr("PAREJAS  %d/%d\nINTENTOS %d\nPRECISION %d%%") % [engine.pairs, engine.built_pairs * engine.waves, engine.attempts, int(engine.accuracy() * 100)]
 		Session.Mode.VERSUS:
-			chips_box.visible = false
+			hud_spacer.visible = false
 			_send_progress()
 			_refresh_rival()
 		Session.Mode.ZEN:
 			lbl_left.text = tr("ZEN · MESA %d") % (Session.zen["boards"] + 1)
-			chips_box.visible = false
+			hud_spacer.visible = false
 			stats_label.text = tr("PAREJAS  %d\nMESAS    %d") % [Session.zen["pairs"] + engine.pairs, Session.zen["boards"]]
 		Session.Mode.RUN:
 			var run := Session.run
@@ -1333,8 +1328,6 @@ func _refresh_hud() -> void:
 				lbl_left.label_settings.font_color = Palette.ORANGE
 			else:
 				lbl_left.text = tr("BARRIO %d · MESA %d") % [run.ante, run.board_in_ante]
-			if not _collecting:
-				lbl_chips.text = str(GameUnits.amount(engine.wallet + engine.chips_earned))
 			if _challenge:
 				_challenge.text = run.bet_label()
 				var met: bool = run.bet_met(engine)
@@ -1487,14 +1480,14 @@ func _after_board(won: bool) -> void:
 			var boss := run.current_boss()
 			var ante := run.ante
 			var board := run.board_in_ante
-			var score_before := run.score
+			var score_before := engine.wallet
 			if Session.practice:
 				Session.end_fight()
 				return
 			run.finish_board()
 			Session.checkpoint()
 			if won:
-				var earned := 0
+				var earned := engine.combo_score() + RoguelikeRun.BOARD_POINTS
 				for e in run.last_breakdown:
 					earned += e["chips"]
 				Progress.add("chips_total", earned)
@@ -1516,6 +1509,8 @@ func _board_result(run: RoguelikeRun, ante: int, board: int, boss: String, score
 		points.append(["Bonus", engine.bonus_score + engine.singles_score, Palette.ORCHID])
 	points.append(["Mesa superada", RoguelikeRun.BOARD_POINTS, Palette.CREAM])
 	var rest := run.score - score_before - engine.combo_score() - RoguelikeRun.BOARD_POINTS
+	for bonus in run.last_breakdown:
+		rest -= bonus.chips
 	if rest > 0:
 		points.append(["Tiempo final", rest, Palette.MINT])
 	return {

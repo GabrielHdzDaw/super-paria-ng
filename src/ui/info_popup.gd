@@ -187,7 +187,7 @@ static func joker_info(id: String, edition := "", run: RoguelikeRun = null, owne
 			effect = {"lucky_seven": "7000 / 14000 / 35000", "greed": "+7500  (≤10 s  +30000)", "elephant_memory": effect + " · " + _t("0 fallos") + " +15000"}.get(id, effect)
 			lines.append(["III   ×3  >  " + effect, Palette.MINT])
 	if run and owned:
-		lines.append([_t("SE VENDE POR %d") % GameUnits.amount(run.sell_price(id)), Palette.GOLD])
+		lines.append([_t("SE VENDE POR %d") % run.sell_price(id) + " s", Palette.GOLD])
 	return lines
 
 

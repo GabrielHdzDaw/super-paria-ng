@@ -12,7 +12,7 @@ func _prepare(kind: String, ante := 1, style := "classic") -> RoguelikeRun:
 	var run := Session.run
 	run.ante = ante
 	run._gen_map()
-	run.chips = 12
+	run.score = 12
 	run.map_row = 0
 	run.map_col = 0
 	run.map[0][0]["kind"] = kind
@@ -36,7 +36,7 @@ func _tour() -> void:
 	var run := _prepare("boss", 5, "square")
 	run.bosses[4] = "mirror"
 	run.boss_extras[4] = "taxman"
-	run.chips = 1
+	run.score = 1
 	await _show("res://scenes/run/versus_table.tscn")
 	await _shot("v_04_jefe", 2.6)
 	for style in ["classic", "square"]:
