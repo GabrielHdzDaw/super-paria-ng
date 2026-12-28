@@ -211,11 +211,11 @@ func is_boss_next() -> bool:
 
 ## Cuántas mesas seguidas tiene el próximo combate. Más cuanto más alta la torre;
 ## las difíciles, una más; los jefes, una por fase.
-func board_waves() -> int:
-	if is_boss_next():
-		return 1 + Catalog.BOSS_PHASES.get(current_boss(), []).size() - (test_stage if is_final_next() else 0)
+func board_waves(kind := node_kind) -> int:
+	if kind == "boss":
+		return 1 + Catalog.BOSS_PHASES.get(current_boss(), []).size() - (test_stage if is_final_next(kind) else 0)
 	var n := 1 + (ante - 1) / 2
-	if is_elite_next():
+	if kind == "elite":
 		n += 1
 	return n
 
@@ -225,19 +225,48 @@ func board_waves() -> int:
 ## igual que cuando se acaba el tiempo. Va por pareja jugada, así que crece con
 ## el tamaño del tablero y las fases.
 func board_target() -> int:
-	var dims := board_dims()
-	var pairs := (dims.x * dims.y) / 2 * board_waves()
-	if is_final_next():
-		pairs = (dims.x * dims.y) / 2 * (board_waves() - 1) + Catalog.sphere_pairs()
+	return _target_for(node_kind, current_rival())
+
+
+## Primera mesa alcanzable por cada ruta, sin resolver eventos ni consumir azar.
+func next_targets() -> Array[int]:
+	var targets: Array[int] = []
+	var columns := choices().duplicate()
+	for row in range(next_row(), map.size()):
+		var following := {}
+		for col in columns:
+			var node: Dictionary = map[row][col]
+			var kind: String = node.kind
+			if kind in ["board", "elite", "boss", "mystery"]:
+				var target := _target_for("elite" if kind == "mystery" else kind, rival_at(row, col))
+				if target not in targets:
+					targets.append(target)
+			if kind not in ["board", "elite", "boss"]:
+				for link in node.links:
+					following[link] = true
+		columns = following.keys()
+		if columns.is_empty():
+			break
+	if targets.is_empty():
+		targets.append(board_target())
+	targets.sort()
+	return targets
+
+
+func _target_for(kind: String, rival: String) -> int:
+	var dims := board_dims(kind)
+	var pairs := (dims.x * dims.y) / 2 * board_waves(kind)
+	if is_final_next(kind):
+		pairs = (dims.x * dims.y) / 2 * (board_waves(kind) - 1) + Catalog.sphere_pairs()
 	var t := float(pairs * (TARGET_PER_PAIR + TARGET_PER_PAIR_ANTE * (ante - 1)))
-	if is_final_next():
+	if is_final_next(kind):
 		t *= 0.6  # reglas nuevas en cada mesa: cuesta mantener los combos
-	elif is_boss_next():
+	elif kind == "boss":
 		t *= 0.9 if current_boss() == "hound" else 1.1  # no eliges qué pareja buscar
-	elif is_elite_next():
+	elif kind == "elite":
 		t *= 1.05
-	elif current_rival() != "":
-		t *= float(Rival.ROSTER[current_rival()]["target"])
+	elif rival != "":
+		t *= float(Rival.ROSTER[rival]["target"])
 	return target_base + int(round(t / 500.0)) * 500
 
 
@@ -323,8 +352,8 @@ func meets_target(e: GameEngine) -> bool:
 
 
 ## Columnas × filas del tablero: crece en las torres altas.
-func board_dims() -> Vector2i:
-	if is_final_next():
+func board_dims(kind := node_kind) -> Vector2i:
+	if is_final_next(kind):
 		return Vector2i(4, 4)  # muchas mesas seguidas: pequeñas y rápidas
 	match mini(ante, 5):
 		3:
@@ -336,8 +365,8 @@ func board_dims() -> Vector2i:
 	return Vector2i(4, 4)
 
 
-func is_final_next() -> bool:
-	return is_boss_next() and current_boss() == Catalog.FINAL_BOSS
+func is_final_next(kind := node_kind) -> bool:
+	return kind == "boss" and current_boss() == Catalog.FINAL_BOSS
 
 
 func is_elite_next() -> bool:

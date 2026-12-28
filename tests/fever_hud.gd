@@ -116,9 +116,13 @@ func _run() -> void:
 		root.get_texture().get_image().save_png("res://.godot/fever_shop.png")
 	var buy: Button = current_scene._tut_foot.get_child(1)
 	assert(not buy.disabled and buy.text.contains("40000"))
+	var labels := current_scene.find_children("*", "Label", true, false)
+	assert(labels.any(func(l): return l.text.contains("170120")))
 	buy.pressed.emit()
 	await process_frame
 	assert(session.run.score == 17012 and session.run.bought_time == 10.0)
+	labels = current_scene.find_children("*", "Label", true, false)
+	assert(labels.any(func(l): return l.text.contains("110120")))
 	print("Fever HUD OK")
 	await process_frame
 	unload_current_scene()

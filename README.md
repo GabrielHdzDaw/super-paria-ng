@@ -93,6 +93,8 @@ El objetivo base es el número de parejas de todas las oleadas multiplicado por 
 
 **Las gemas son la puntuación acumulada de la Run.** Al limpiar la mesa debes alcanzar la meta antes de recibir los premios de victoria. La siguiente meta suma el mínimo anterior, las 50.000 gemas fijas de victoria y el nuevo mínimo de la mesa. Las gemas que superen la meta sirven de margen para más adelante.
 
+La tienda anticipa la siguiente meta y el saldo que quedaría al comprar tiempo. Si la ruta admite varias metas, muestra el intervalo entre la menor y la mayor. Si faltan gemas para comprar tiempo, indica cuántas faltan.
+
 Comprar 10 segundos resta 40.000 gemas la primera vez, 60.000 la segunda y 20.000 más por cada compra en esa tienda, antes de descuentos. Cartas, comodines, herramientas, renovaciones y quemas cuestan segundos. Vender comodines devuelve tiempo. Puedes gastar el tiempo recién comprado, pero debes conservar algo en el reloj. Las mejoras permanentes entre partidas siguen usando almas.
 
 El mínimo se redondea al múltiplo de 5.000 más cercano. Por ejemplo, los 44.000 puntos del primer ejemplo se convierten en 45.000 si el encuentro no lleva otro ajuste.

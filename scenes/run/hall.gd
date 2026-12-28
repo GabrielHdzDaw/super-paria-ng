@@ -83,8 +83,19 @@ func _rebuild() -> void:
 	next.position = Vector2(28, 44)
 	next.add_theme_constant_override("separation", 6)
 	_root.add_child(next)
-	if true:
-		next.add_child(UI.title(tr("TIENDA") if _in_shop() else tr("TU MAZO Y TUS COMODINES"), 20, Palette.GOLD if _in_shop() else Palette.CREAM))
+	if _in_shop():
+		next.add_theme_constant_override("separation", 20)
+		var targets := run.next_targets()
+		var goal := str(GameUnits.amount(targets[0]))
+		if targets.size() > 1:
+			goal += "–" + str(GameUnits.amount(targets[-1]))
+		next.add_child(UI.title(tr("PRÓXIMA META %s") % goal, 20, Palette.CREAM))
+		var remaining := run.score - run.time_price()
+		var forecast := tr("TRAS +10 S  %d GEMAS") % GameUnits.amount(remaining) if remaining >= 0 else tr("FALTAN %d GEMAS PARA +10 S") % GameUnits.amount(-remaining)
+		var color := Palette.RED if remaining < 0 else (Palette.MINT if remaining >= targets[-1] else Palette.GOLD)
+		next.add_child(UI.title(forecast, 20, color))
+	else:
+		next.add_child(UI.title(tr("TU MAZO Y TUS COMODINES"), 20, Palette.CREAM))
 
 	# pestañas
 	var tabs := HBoxContainer.new()

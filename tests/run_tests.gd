@@ -503,6 +503,30 @@ func test_run_lose() -> void:
 	eq(run.finish_board(), RoguelikeRun.Phase.LOST, "run perdida")
 
 
+func test_shop_routes() -> void:
+	var r := RoguelikeRun.new(9)
+	r.target_base = 9500
+	r.map = [[{"kind": "shop", "links": [0, 1]}],
+		[{"kind": "board", "links": [0]}, {"kind": "event", "links": [0]}],
+		[{"kind": "elite", "links": [0]}], [{"kind": "boss", "links": []}]]
+	r.map_row = 0
+	r.map_col = 0
+	var state := r.rng._state
+	var targets := r.next_targets()
+	eq(r.rng._state, state)
+	eq(r.map_row, 0)
+	eq(targets.size(), 2)
+	r.map_row = 1
+	r.phase = RoguelikeRun.Phase.HALL
+	eq(targets[0], r.board_target())
+	r.map_row = 2
+	r.node_kind = "elite"
+	eq(targets[1], r.board_target())
+	var final := r.next_targets()
+	r.node_kind = "boss"
+	eq(final, [r.board_target()])
+
+
 func test_gem_budget() -> void:
 	var r := RoguelikeRun.new(9)
 	r.score = r.board_target()
