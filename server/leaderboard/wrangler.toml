@@ -1,0 +1,14 @@
+name = "super-paria-ranking"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "super-paria-ranking"
+# Pega aquí el id que te da "npx wrangler d1 create super-paria-ranking"
+database_id = "PEGA_AQUI_EL_ID"
+
+[vars]
+# Tope por modo para descartar puntuaciones imposibles
+MAX_ARCADE = "2000000"
+MAX_RUN = "20000000"
