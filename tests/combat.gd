@@ -64,6 +64,10 @@ func _rules() -> void:
 	check(r.save(path), "guarda")
 	var copy := CombatRun.restore(path)
 	check(copy.offer == r.offer and copy.hp == r.hp and copy.phase == r.phase and copy.deck.size() == 8, "carga lo mismo")
+	r.style = "square"
+	r.save(path)
+	check(CombatRun.restore(path).style == "square", "guarda la modalidad")
+	r.style = "classic"
 	r.take(1)
 	copy.take(1)
 	check(r.deck.size() == 9 and r.phase == CombatRun.Phase.FIGHT, "la carta entra en el mazo")
@@ -94,7 +98,9 @@ func _rules() -> void:
 func _play(deck: String) -> void:
 	var session = root.get_node("Session")
 	session.settings.vibration = false
+	session.set_chosen_style("square" if deck in ["pyre", "blood"] else "classic")
 	session.start_combat(deck, 11)
+	check(session.combat.style == session.chosen_style(), "la run guarda la modalidad")
 	session.combat.max_hp = 900
 	session.combat.hp = 900
 	var rounds := 0
@@ -105,9 +111,12 @@ func _play(deck: String) -> void:
 		if scene == null or root.get_node("Scenes").is_busy() or scene.scene_file_path.contains("menu"):
 			continue
 		if scene.scene_file_path.ends_with("fight.tscn"):
+			check(scene.views[0].square == (session.combat.style == "square"), "la mesa usa la modalidad de la run")
+			check((scene.views[0].strength > 0) == scene.views[0].square, "solo la ilustrada lleva número")
 			var b: Battle = scene.battle
-			if session.combat.foe_id() == "drought":
-				b.turn = 1  # empieza rompiendo el escudo: si el bot va rápido, no llegaba a verse
+			# cada enemigo empieza por una acción distinta: si el bot va rápido, no
+			# daba tiempo a verlas todas
+			b.turn = {"poltergeist": 2, "drought": 1}.get(session.combat.foe_id(), 0)
 			while b.status < Battle.Status.WON:
 				await create_timer(0.35).timeout
 				if b.status != Battle.Status.PLAYING or b.locked:
@@ -142,7 +151,7 @@ func _play(deck: String) -> void:
 				await process_frame
 	check(session.combat.phase == CombatRun.Phase.WON and session.combat.beaten == 9, deck + ": gana la run")
 	check(rounds >= 2, deck + ": se reparten varias mesas")
-	check(acts.size() == 5, deck + ": salen todas las acciones enemigas")
+	check(acts.size() == 5, deck + ": salen todas las acciones enemigas " + str(acts.keys()))
 	check(not session.has_combat() and not FileAccess.file_exists(session.COMBAT_PATH), "la run terminada se borra")
 	print(deck, " vida ", session.combat.hp, " mazo ", session.combat.deck.size(), " mesas ", rounds)
 

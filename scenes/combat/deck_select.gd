@@ -9,7 +9,7 @@ var _root: Control
 func _ready() -> void:
 	add_child(BattleBackground.new("ante1"))
 	Audio.play_music("menu")
-	Session.active_style = CardStyle.CLASSIC
+	Session.use_chosen_style()
 	deck = Session.settings.get("combat_deck", "blade")
 	if not CombatRun.DECKS.has(deck):
 		deck = "blade"
@@ -38,11 +38,10 @@ func _build() -> void:
 		var d: Dictionary = CombatRun.DECKS[id]
 		var col := VBoxContainer.new()
 		col.custom_minimum_size = Vector2(92, 0)
-		var back := TextureButton.new()
-		back.texture_normal = load("res://assets/art/placeholder/cards/back_%s.png" % d["back"])
+		var back := _cover(d)
 		back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		back.modulate = Color.WHITE if id == deck else Color(1, 1, 1, 0.45)
-		back.pressed.connect(func():
+		back.connect("pressed", func():
 			deck = id
 			_asking = false
 			Audio.play_sfx("deal", -4.0)
@@ -50,7 +49,7 @@ func _build() -> void:
 		if id == deck:
 			back.add_to_group("gamepad_first")
 		col.add_child(back)
-		col.add_child(_centered(UI.text(d["name"], CombatRun.SUIT_COLORS[d["suit"]] if id == deck else Palette.STONE)))
+		col.add_child(_centered(UI.text(d["name"], CombatRun.suit_color(d["suit"]) if id == deck else Palette.STONE)))
 		row.add_child(col)
 	var info: Dictionary = CombatRun.DECKS[deck]
 	v.add_child(_centered(UI.text(tr("VIDA %d") % info["hp"] + ". " + tr(info["desc"]), Palette.CREAM)))
@@ -60,10 +59,15 @@ func _build() -> void:
 	v.add_child(hand)
 	for k in info["cards"]:
 		var c := CombatRun.card(k)
-		var cv := CardView.from_data(c)
-		InfoPopup.attach(cv, func(): return [[c.pretty(), CombatRun.SUIT_COLORS[c.suit]], [CombatRun.describe(c, deck), Palette.CREAM]])
+		var cv := CombatCards.view(c, deck)
+		InfoPopup.attach(cv, func(): return CombatRun.info(c, deck))
 		hand.add_child(cv)
-	v.add_child(_centered(UI.text("♠ DAÑO    ♥ CURA    ♣ ESCUDO    ♦ FUEGO", Palette.PARCHMENT)))
+	var legend := HBoxContainer.new()
+	legend.alignment = BoxContainer.ALIGNMENT_CENTER
+	legend.add_theme_constant_override("separation", 18)
+	v.add_child(legend)
+	for s in CombatRun.SUIT_LABELS:
+		legend.add_child(UI.text(CombatRun.SUIT_LABELS[s], CombatRun.suit_color(s)))
 	v.add_child(_centered(UI.text("EL ENEMIGO ACTÚA CUANDO SE LLENA SU BARRA. CADA FALLO LO ADELANTA 1 S.", Palette.STONE)))
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -77,6 +81,20 @@ func _build() -> void:
 	var go := UI.button("EMPEZAR", _start)
 	go.custom_minimum_size = Vector2(140, 0)
 	foot.add_child(go)
+
+
+## La cara de un mazo: su dorso o, en la modalidad ilustrada, su carta más fuerte.
+func _cover(d: Dictionary) -> Control:
+	if CardStyle.square():
+		var best := CombatRun.card(d["cards"][0])
+		for k in d["cards"]:
+			var c := CombatRun.card(k)
+			if c.suit == d["suit"] and CombatRun.points(c.value) >= CombatRun.points(best.value):
+				best = c
+		return CardView.from_data(best)
+	var back := TextureButton.new()
+	back.texture_normal = load("res://assets/art/placeholder/cards/back_%s.png" % d["back"])
+	return back
 
 
 func _start() -> void:

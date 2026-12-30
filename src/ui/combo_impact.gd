@@ -5,9 +5,9 @@ extends Control
 ## Recorrido visual independiente del ritmo y la vibración física.
 const TRAVEL := 0.55
 const SHAKE_GAIN := 0.85
-var _shake_hit := false
 const SUSTAIN := [0.0, 0.0, 0.8, 1.2, 2.0, 3.2, 4.8, 6.8, 9.0]
-const IMPACT := [0.0, 0.0, 5.0, 8.0, 12.0, 16.0, 21.0, 27.0, 36.0]
+## Golpe de cada pareja, también la primera de la racha: tiene que notarse.
+const IMPACT := [0.0, 11.0, 13.0, 15.0, 18.0, 21.0, 25.0, 30.0, 36.0]
 var chain := 0
 var _level := 0
 var _origin := Vector2.ZERO
@@ -54,8 +54,7 @@ func reset() -> void:
 func hit(count: int, at: Vector2, caption: String, fever_hit := false) -> void:
 	chain = count
 	var level := 8 if fever_hit else mini(count, 8)
-	if count >= 2:
-		_rumble(30 + level * level * 2, 0.25 + 0.75 * level / 8.0)
+	_rumble(30 + level * level * 2, 0.25 + 0.75 * level / 8.0)
 	# Una reacción en cadena puede iniciar la siguiente racha antes de que
 	# caiga la última letra. Mantén el remate sin perder el nuevo contador.
 	if _charging:
@@ -63,12 +62,11 @@ func hit(count: int, at: Vector2, caption: String, fever_hit := false) -> void:
 			_power = 36.0 + minf(count - 8, 8.0)
 			_age = 0.0
 		return
-	_shake_hit = count >= 2
 	_quake = 0.0
 	_level = level
 	_origin = at
 	_age = 0.0
-	_duration = 0.26 if _level == 1 else 0.16 + 0.047 * _level
+	_duration = 0.28 + 0.035 * _level
 	_power = IMPACT[_level]
 	_finale = false
 	_pulse += 1
@@ -89,7 +87,6 @@ func hit(count: int, at: Vector2, caption: String, fever_hit := false) -> void:
 
 ## Golpe de la mesa al caer: tiembla todo, sin rótulo ni racha.
 func slam() -> void:
-	_shake_hit = true
 	_level = 1
 	_age = 0.0
 	_duration = 0.55
@@ -110,14 +107,12 @@ func _detonate() -> void:
 	set_process(true)
 	Audio.play_sfx("woah", -6.0, 0.68)
 	Audio.play_sfx("match", -5.0, 0.55)
-	if not _shake_hit:
-		return
 	_rumble(240, 1.0)
 	var pulse := _pulse
 	var echo := create_tween()
 	echo.tween_interval(0.31)
 	echo.tween_callback(func():
-		if pulse == _pulse and _shake_hit:
+		if pulse == _pulse:
 			_rumble(100, 0.65))
 
 
@@ -136,7 +131,7 @@ func _process(delta: float) -> void:
 		sustained += 3.0 * (1.0 - exp(-0.2 * (chain - 8)))
 	# Conserva los movimientos de un píxel en las rachas cortas.
 	var travel := lerpf(minf(sustained, 0.7), sustained + _power * decay * decay, TRAVEL)
-	var amplitude := travel * Session.fx("shake") * SHAKE_GAIN if _shake_hit else 0.0
+	var amplitude := travel * Session.fx("shake") * SHAKE_GAIN
 	_phase += delta * (30.0 + 5.0 * maxf(n, maxf(_level, _quake) * decay))
 	for i in _layers.size():
 		var t := _phase + i * 1.9
@@ -199,7 +194,7 @@ func _edges(col: Color, amount: float) -> void:
 	var n := mini(chain, 8)
 	for i in n * 4:
 		var dir := Vector2.from_angle(TAU * i / (n * 4))
-		var edge := dir / maxf(absf(dir.x) / 320.0, absf(dir.y) / 180.0)
+		var edge := dir / maxf(absf(dir.x) / 320.0, absf(dir.y) / (180.0 + TableFit.rise(self)))
 		var p := fposmod(_clock * n * 0.32 + i * 0.618, 1.0)
 		var tip := Vector2(320, 180) + edge - dir * p * n * 6.0
 		draw_line(tip, tip + dir * n * 3.0, Color(col, (1.0 - p) * amount * 0.72), 2.0)

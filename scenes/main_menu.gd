@@ -11,7 +11,7 @@ const LOOKS := {
 	"versus": [1, "cherry"], "records": [5, "royal"], "upgrades": [3, "ocean"], "collection": [3, "grape"],
 	"gallery": [1, "vapor"], "combat": [4, "cherry"],
 }
-const PLAY_MODES := ["run", "arcade", "zen", "versus"]
+const PLAY_MODES := ["run", "combat", "arcade", "zen", "versus"]
 
 const LEFT := 12.0                 # columna de botones
 const BUTTON_W := 236.0
@@ -278,6 +278,8 @@ func _describe(kind: String) -> String:
 		return tr(Districts.name_of(Session.run.ante)) + "  ·  " + tr("%d PTS") % GameUnits.amount(Session.run.score)
 	if kind.begins_with("size_"):
 		return tr("%d SEGUNDOS") % int(Session.ARCADE_SIZES[kind.trim_prefix("size_")])
+	if _stage == "style" and _mode == "combat":
+		return "EL PALO DICE QUÉ HACE CADA CARTA Y EL NÚMERO, CUÁNTO." if kind == CardStyle.CLASSIC else "EL COLOR DICE QUÉ HACE CADA CARTA Y EL NÚMERO, CUÁNTO."
 	return ModePicture.THEMES[kind]["desc"]
 
 
@@ -327,7 +329,7 @@ func _activate() -> void:
 	match kind:
 		"continue": Session.continue_run()
 		"run": Session.setup_run()
-		"combat": Session.setup_combat()  # siempre con la baraja clásica
+		"combat": Session.setup_combat()
 		"arcade": Session.start_arcade()
 		"zen": Session.start_zen()
 		"versus": Scenes.go("res://scenes/versus/lobby.tscn")

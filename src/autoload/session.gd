@@ -76,7 +76,7 @@ func setup_combat() -> void:
 
 
 func start_combat(deck: String, seed_value := -1) -> void:
-	combat = CombatRun.new(seed_value, deck)
+	combat = CombatRun.new(seed_value, deck, chosen_style())
 	settings["combat_deck"] = deck
 	save_settings()
 	save_combat()
@@ -99,7 +99,7 @@ func save_combat() -> void:
 func play_combat() -> void:
 	mode = Mode.ARCADE
 	autoplay = false
-	active_style = CardStyle.CLASSIC  # los palos dicen qué hace cada carta
+	active_style = combat.style
 	Scenes.go("res://scenes/combat/%s.tscn" % ("fight" if combat.phase == CombatRun.Phase.FIGHT else "camp"))
 
 

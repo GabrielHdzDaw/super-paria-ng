@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Phase { FIGHT, REWARD, SHOP, WON, LOST }
 
-const SAVE_KEYS := ["seed_value", "rolls", "deck_id", "step", "phase", "hp", "max_hp", "gems", "offer", "shop", "shop_healed", "beaten"]
+const SAVE_KEYS := ["seed_value", "rolls", "deck_id", "style", "step", "phase", "hp", "max_hp", "gems", "offer", "shop", "shop_healed", "beaten"]
 const PER_DISTRICT := 3
 const REMOVE_PRICE := 30
 const HEAL_PRICE := 25
@@ -54,10 +54,13 @@ const ROUTE := ["poltergeist", "hound", "shuffler", "fog", "broken_clock", "devo
 ## Valores que salen de premio en cada barrio.
 const LOOT := [["6", "7", "8", "9", "J", "Q"], ["8", "9", "10", "J", "Q", "K", "A"], ["10", "J", "Q", "K", "K", "A", "A"]]
 const SUIT_COLORS := {"S": Palette.CREAM, "H": Palette.PINK, "C": Palette.MINT, "D": Palette.ORANGE}
+const SUIT_LABELS := {"S": "♠ DAÑO", "H": "♥ CURA", "C": "♣ ESCUDO", "D": "♦ FUEGO"}
 
 var seed_value := 0
 var rolls := 0
 var deck_id := "blade"
+## Modalidad de cartas (CardStyle). No cambia las reglas.
+var style := CardStyle.CLASSIC
 var deck: Array[CardData] = []
 var step := 0
 var phase := Phase.FIGHT
@@ -70,13 +73,28 @@ var shop_healed := false
 var beaten := 0
 
 
-func _init(p_seed := -1, p_deck := "blade") -> void:
+func _init(p_seed := -1, p_deck := "blade", p_style := CardStyle.CLASSIC) -> void:
 	seed_value = randi() if p_seed < 0 else p_seed
 	deck_id = p_deck
+	style = p_style
 	max_hp = DECKS[deck_id]["hp"]
 	hp = max_hp
 	for k in DECKS[deck_id]["cards"]:
 		deck.append(card(k))
+
+
+## Color de un palo en los textos: las cartas ilustradas de ♠ son azules.
+static func suit_color(suit: String) -> Color:
+	return Palette.CYAN if suit == "S" and CardStyle.square() else SUIT_COLORS[suit]
+
+
+## Los dibujos no llevan número: la carta ilustrada enseña cuánto hace.
+static func strength(c: CardData, deck_name := "") -> int:
+	return effect(c, 1, deck_name)["n"] if CardStyle.square() else 0
+
+
+static func info(c: CardData, deck_name := "") -> Array:
+	return [[c.pretty(CardStyle.square()), suit_color(c.suit)], [describe(c, deck_name), Palette.CREAM]]
 
 
 static func card(k: String) -> CardData:
@@ -273,6 +291,7 @@ static func restore(path: String) -> CombatRun:
 		return null
 	var r := CombatRun.new(data["seed_value"], data["deck_id"])
 	for k in SAVE_KEYS:
-		r.set(k, data[k])
+		if data.has(k):  # las partidas de antes no guardaban la modalidad
+			r.set(k, data[k])
 	r.deck.assign(data["deck"].map(func(k): return card(k)))
 	return r

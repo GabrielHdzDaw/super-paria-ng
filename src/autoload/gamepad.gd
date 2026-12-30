@@ -137,17 +137,17 @@ func jump(dir: Vector2) -> void:
 		return
 	var on_target := false
 	for t in targets:
-		if t.get_global_rect().has_point(here):
+		if _rect(t).has_point(here):
 			on_target = true
 			break
 	var best: Control = null
 	var best_score := INF
 	for t in targets:
-		var d: Vector2 = t.get_global_rect().get_center() - here
+		var d: Vector2 = _rect(t).get_center() - here
 		var score: float
 		if on_target:
 			var along := d.dot(dir.normalized())
-			if along < 6.0 or t.get_global_rect().has_point(here):
+			if along < 6.0 or _rect(t).has_point(here):
 				continue
 			score = along + absf(d.cross(dir.normalized())) * 2.5
 		else:
@@ -164,14 +164,14 @@ func jump(dir: Vector2) -> void:
 
 func _range_at(targets: Array[Control], at: Vector2) -> Range:
 	for t in targets:
-		if t is Slider and t.get_global_rect().has_point(at):
+		if t is Slider and _rect(t).has_point(at):
 			return t
 	return null
 
 
 ## Dónde se señala un elemento: su centro o, en un deslizador, su tirador.
 func _point_of(c: Control) -> Vector2:
-	var r := c.get_global_rect()
+	var r := _rect(c)
 	if c is HSlider:
 		var s := c as HSlider
 		var k := 0.5 if s.max_value == s.min_value else (s.value - s.min_value) / (s.max_value - s.min_value)
@@ -206,12 +206,12 @@ func _auto_place() -> void:
 		return
 	var here := pointer()
 	for t in targets:
-		if t.get_global_rect().has_point(here):
+		if _rect(t).has_point(here):
 			return
 	var best: Control = null
 	var bd := INF
 	for t in targets:
-		var d := t.get_global_rect().get_center().distance_to(here)
+		var d := _rect(t).get_center().distance_to(here)
 		if d < bd:
 			bd = d
 			best = t
@@ -226,8 +226,8 @@ func first_of(targets: Array[Control]) -> Control:
 		pool = targets
 	var best: Control = pool[0]
 	for t in pool:
-		var a := t.get_global_rect().position
-		var b := best.get_global_rect().position
+		var a := _rect(t).position
+		var b := _rect(best).position
 		if roundi(a.y / 10.0) < roundi(b.y / 10.0) or (roundi(a.y / 10.0) == roundi(b.y / 10.0) and a.x < b.x):
 			best = t
 	return best
@@ -303,15 +303,23 @@ func _is_veil(c: Control, view: Rect2) -> bool:
 	return c.get_global_rect().intersection(view).get_area() >= view.get_area() * 0.8
 
 
+## Sitio de un elemento. Una carta que está girando se ve de canto un instante,
+## pero sigue ocupando su casilla: sin esto, el puntero saltaba a la de al lado.
+static func _rect(c: Control) -> Rect2:
+	if c is CardView and c.get_parent() is CanvasItem:
+		return (c.get_parent() as CanvasItem).get_global_transform() * Rect2(c.position, c.size)
+	return c.get_global_rect()
+
+
 func _is_target(c: Control, view: Rect2) -> bool:
 	if c.mouse_filter != Control.MOUSE_FILTER_STOP or not c.is_visible_in_tree():
 		return false
-	var r := c.get_global_rect()
+	var r := _rect(c)
 	if r.size.x < 6 or r.size.y < 6 or r.get_area() > view.get_area() * 0.5:
 		return false
 	if not view.has_point(r.get_center()) and not _scrollable(c):
 		return false
-	if c.modulate.a < 0.05 or c.get_global_transform().get_scale().x < 0.05:
+	if c.modulate.a < 0.05 or (not c is CardView and c.get_global_transform().get_scale().x < 0.05):
 		return false
 	# en pausa solo cuenta lo que sigue vivo (la ventana de pausa, no la mesa)
 	if get_tree().paused and not c.can_process():

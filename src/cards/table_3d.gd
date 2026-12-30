@@ -47,7 +47,7 @@ class Piece:
 	func sync() -> bool:
 		var dirty := art.suit != view.suit or art.value != view.value or art.special != view.special or art.edition != view.edition
 		dirty = dirty or art.hide_suit != view.hide_suit or art.face_up != view.face_up
-		dirty = dirty or art.seen_mark != view.seen_mark or art.matched != view.matched or art.highlight != view.highlight
+		dirty = dirty or art.seen_mark != view.seen_mark or art.matched != view.matched or art.highlight != view.highlight or art.strength != view.strength
 		if dirty:
 			art.suit = view.suit
 			art.value = view.value
@@ -58,6 +58,7 @@ class Piece:
 			art.seen_mark = view.seen_mark
 			art.matched = view.matched
 			art.highlight = view.highlight
+			art.strength = view.strength
 		return dirty or (art.face_up and (art.matched or art.edition != ""))
 
 	func update_tint() -> bool:
@@ -77,7 +78,8 @@ func setup(board: Control, cards: Array[CardView], rival := false) -> void:
 	size = board.size + PAD * 2.0
 	center = board.size / 2.0
 	board.add_child(self)
-	world.size = Vector2i(size)
+	# si el tablero se ve ampliado, se dibuja con esos píxeles de más
+	world.size = Vector2i((size * maxf(1.0, board.scale.x)).round())
 	world.own_world_3d = true
 	world.gui_disable_input = true
 	world.transparent_bg = true

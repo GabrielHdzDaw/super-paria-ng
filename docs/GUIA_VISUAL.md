@@ -73,7 +73,7 @@ Cada palo tiene una pareja de acento (oscuro, claro) que usan sus figuras e insi
 
 Las variantes de `assets/fonts/numbers/` engrosan únicamente los dígitos del 0 al 9. Mantienen los anchos y las licencias OFL de las fuentes originales. Para regenerarlas, instala FontTools y ejecuta `python tools/gen_bold_digits.py` desde la raíz.
 
-Jersey 15 se usa también en `UI.BIG_FONT`. Conserva las licencias de `assets/fonts/` y comprueba los palos, los signos matemáticos y los acentos en los cuatro idiomas.
+Jersey 15 se usa también en `UI.BIG_FONT`. En móvil y consola portátil va a 18 en vez de 15; las zonas que no dan para más usan `UI.tight()`. `tests/text_fit_tour.tscn` avisa de los textos que se salen. Conserva las licencias de `assets/fonts/` y comprueba los palos, los signos matemáticos y los acentos en los cuatro idiomas.
 
 ## Tamaños de los assets
 

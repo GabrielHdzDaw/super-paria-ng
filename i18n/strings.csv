@@ -1293,7 +1293,6 @@ El combate volverá a empezar.,El combate volverá a empezar.,The fight will sta
 ♥ CURA,♥ CURA,♥ HEAL,♥ CURA,♥ CURA
 ♣ ESCUDO,♣ ESCUDO,♣ SHIELD,♣ ESCUDO,♣ SCUDO
 ♦ FUEGO,♦ FUEGO,♦ FIRE,♦ FOGO,♦ FUOCO
-♠ DAÑO    ♥ CURA    ♣ ESCUDO    ♦ FUEGO,♠ DAÑO    ♥ CURA    ♣ ESCUDO    ♦ FUEGO,♠ DAMAGE    ♥ HEAL    ♣ SHIELD    ♦ FIRE,♠ DANO    ♥ CURA    ♣ ESCUDO    ♦ FOGO,♠ DANNO    ♥ CURA    ♣ SCUDO    ♦ FUOCO
 EL ENEMIGO ACTÚA CUANDO SE LLENA SU BARRA. CADA FALLO LO ADELANTA 1 S.,EL ENEMIGO ACTÚA CUANDO SE LLENA SU BARRA. CADA FALLO LO ADELANTA 1 S.,THE ENEMY ACTS WHEN ITS BAR FILLS. EACH MISS SPEEDS IT UP BY 1 S.,O INIMIGO AGE QUANDO A BARRA ENCHE. CADA ERRO ADIANTA 1 S.,IL NEMICO AGISCE A BARRA PIENA. OGNI ERRORE LO ANTICIPA DI 1 S.
 %d de daño,%d de daño,%d damage,%d de dano,%d danni
 Cura %d,Cura %d,Heals %d,Cura %d,Cura %d
@@ -1327,3 +1326,13 @@ Se cura con el daño que te hace.,Se cura con el daño que te hace.,Heals from t
 Cada golpe de ♠ te devuelve 2 de daño.,Cada golpe de ♠ te devuelve 2 de daño.,Each ♠ hit deals 2 damage back to you.,Cada golpe de ♠ devolve 2 de dano.,Ogni colpo di ♠ ti restituisce 2 danni.
 Evapora tu escudo.,Evapora tu escudo.,Evaporates your shield.,Evapora seu escudo.,Fa evaporare lo scudo.
 La casa se lo sabe todo.,La casa se lo sabe todo.,The house knows every trick.,A casa sabe todos os truques.,Il banco le sa tutte.
+"EL PALO DICE QUÉ HACE CADA CARTA Y EL NÚMERO, CUÁNTO.","EL PALO DICE QUÉ HACE CADA CARTA Y EL NÚMERO, CUÁNTO.","THE SUIT SAYS WHAT EACH CARD DOES AND THE NUMBER, HOW MUCH.","O NAIPE DIZ O QUE CADA CARTA FAZ E O NÚMERO, QUANTO.","IL SEME DICE COSA FA OGNI CARTA E IL NUMERO, QUANTO."
+"EL COLOR DICE QUÉ HACE CADA CARTA Y EL NÚMERO, CUÁNTO.","EL COLOR DICE QUÉ HACE CADA CARTA Y EL NÚMERO, CUÁNTO.","THE COLOR SAYS WHAT EACH CARD DOES AND THE NUMBER, HOW MUCH.","A COR DIZ O QUE CADA CARTA FAZ E O NÚMERO, QUANTO.","IL COLORE DICE COSA FA OGNI CARTA E IL NUMERO, QUANTO."
+AZUL: DAÑO,AZUL: DAÑO,BLUE: DAMAGE,AZUL: DANO,BLU: DANNO
+ROJO: CURA,ROJO: CURA,RED: HEAL,VERMELHO: CURA,ROSSO: CURA
+TURQUESA: ESCUDO,TURQUESA: ESCUDO,TURQUOISE: SHIELD,TURQUESA: ESCUDO,TURCHESE: SCUDO
+NARANJA: FUEGO,NARANJA: FUEGO,ORANGE: FIRE,LARANJA: FOGO,ARANCIONE: FUOCO
+"Con racha de 3 o más, cada pareja azul hace 3 de daño extra.","Con racha de 3 o más, cada pareja azul hace 3 de daño extra.","With a streak of 3 or more, each blue pair deals 3 extra damage.","Com sequência de 3 ou mais, cada par azul causa 3 de dano extra.","Con una serie di 3 o più, ogni coppia blu fa 3 danni extra."
+Cada pareja naranja prende 2 de fuego extra.,Cada pareja naranja prende 2 de fuego extra.,Each orange pair adds 2 extra fire.,Cada par laranja acende 2 de fogo extra.,Ogni coppia arancione accende 2 di fuoco extra.
+Cada pareja roja también hiere al enemigo con lo que vale la cura.,Cada pareja roja también hiere al enemigo con lo que vale la cura.,Each red pair also hurts the enemy for the healing amount.,Cada par vermelho também fere o inimigo com o valor da cura.,Ogni coppia rossa ferisce anche il nemico per il valore della cura.
+Cada golpe azul te devuelve 2 de daño.,Cada golpe azul te devuelve 2 de daño.,Each blue hit deals 2 damage back to you.,Cada golpe azul devolve 2 de dano.,Ogni colpo blu ti restituisce 2 danni.

@@ -8,6 +8,8 @@ const BODY_FONT: FontFile = preload("res://assets/fonts/numbers/Silkscreen-Regul
 ## Texto grande (por defecto): Jersey 15, de la misma familia que los títulos.
 const BIG_FONT: FontFile = preload("res://assets/fonts/numbers/Jersey15-Regular.ttf")
 const BIG_SIZE := 15
+## En pantallas pequeñas (móvil y consola portátil) el texto es algo mayor.
+const SMALL_SCREEN_SIZE := 18
 
 static var big_text := true
 
@@ -35,7 +37,17 @@ static func apply_text_size(big: bool) -> void:
 static func body_size(design: int) -> int:
 	if not big_text:
 		return design
-	return BIG_SIZE * design / 8
+	return (SMALL_SCREEN_SIZE if Session.mobile or Session.handheld else BIG_SIZE) * design / 8
+
+
+## Zonas muy llenas (tablas, pestañas): se quedan con el texto grande normal
+## en las pantallas pequeñas, donde el mayor no cabe.
+static func tight(root: Node) -> void:
+	if not big_text or body_size(8) == BIG_SIZE:
+		return
+	for c: Node in [root] + root.find_children("*", "Control", true, false):
+		if c is Button or (c is Label and c.label_settings == null):
+			c.add_theme_font_size_override("font_size", BIG_SIZE)
 
 
 ## Etiqueta con la fuente de titulares (Jersey 10, tamaños múltiplos de 20).

@@ -22,8 +22,12 @@ func _run() -> void:
 		await process_frame
 	session.autoplay = true
 	var base: Vector2 = game.board.position
+	var peak := [0.0]
+	var watch := func(): peak[0] = maxf(peak[0], fx._layers[0].position.length())
+	process_frame.connect(watch)
 	for n in range(1, 9):
 		var hidden := e.hidden_indices()
+		peak[0] = 0.0
 		var a: int = hidden[0]
 		for b in hidden:
 			if a != b and e.cards[a].key() == e.cards[b].key():
@@ -41,10 +45,8 @@ func _run() -> void:
 		await game.rewards_done
 		assert(fx.chain == n % 8)
 		print("x", n, " impact ", fx._power)
-		if n == 1:
-			assert(fx._power == 0 and fx._layers.all(func(layer): return layer.position == Vector2.ZERO))
-		elif n < 8:
-			assert(fx._layers.any(func(layer): return layer.position != Vector2.ZERO))
+		if n < 8:
+			assert(peak[0] >= 3.0, "la pareja %d sacude la mesa" % n)
 	assert(fx._finale and fx._power > 36.0)
 	await create_timer(0.96).timeout
 	assert(fx._layers.all(func(layer): return layer.position == Vector2.ZERO))
@@ -60,6 +62,7 @@ func _run() -> void:
 	await process_frame
 	assert(fx._layers.all(func(layer): return layer.position == Vector2.ZERO))
 	game._reset_combo_ui()
+	process_frame.disconnect(watch)
 	unload_current_scene()
 	root.get_node("Audio").queue_free()
 	await create_timer(0.3).timeout

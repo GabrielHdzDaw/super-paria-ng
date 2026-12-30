@@ -130,7 +130,7 @@ func ask(answer: Callable) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(panel):
 		var sz := panel.get_combined_minimum_size()
-		panel.position = (Vector2(320, 180) - sz / 2).round()
+		panel.position = (Vector2(320, 180 + TableFit.rise(self)) - sz / 2).round()
 		UI.pop_in(panel)
 
 
@@ -236,12 +236,13 @@ func _show_next() -> void:
 ## Sitio para la ventana que no tape lo marcado: debajo, encima, a un lado o
 ## al otro; si nada cabe del todo, donde menos tape.
 func _place(sz: Vector2, hole: Rect2) -> Vector2:
+	var tall := 360.0 + 2.0 * TableFit.rise(self)
 	var m := 10.0
-	var bottom := Vector2(320 - sz.x / 2, 360 - sz.y - m)
+	var bottom := Vector2(320 - sz.x / 2, tall - sz.y - m)
 	if hole.size == Vector2.ZERO:
 		return bottom
 	var cx := clampf(hole.get_center().x - sz.x / 2, m, 640 - sz.x - m)
-	var cy := clampf(hole.get_center().y - sz.y / 2, m, 360 - sz.y - m)
+	var cy := clampf(hole.get_center().y - sz.y / 2, m, tall - sz.y - m)
 	var options := [
 		bottom,
 		Vector2(cx, hole.end.y + 6), Vector2(cx, hole.position.y - sz.y - 6),
@@ -253,7 +254,7 @@ func _place(sz: Vector2, hole: Rect2) -> Vector2:
 	for o: Vector2 in options:
 		var p := o
 		var r := Rect2(p, sz)
-		var fit := Rect2(Vector2(m, m), Vector2(640 - 2 * m, 360 - 2 * m))
+		var fit := Rect2(Vector2(m, m), Vector2(640 - 2 * m, tall - 2 * m))
 		if not fit.encloses(r):
 			# se mete en pantalla y se paga lo que tape
 			p = p.clamp(fit.position, fit.end - sz)
