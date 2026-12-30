@@ -4,18 +4,16 @@
 
 ## Historial y carpetas
 
-La rama local `codex/godot-local` parte de `f300150` de [claude/project-thread-4axrul](https://github.com/GabrielHdzDaw/super-paria-ng/tree/claude/project-thread-4axrul). En aquella rama, Angular ocupa la raíz y Godot vive en `godot/`. Aquí la raíz contiene el proyecto de Godot y se conserva `server/leaderboard/`. La carpeta local anidada `godot/`, si existe, es una copia antigua ignorada. Abre siempre el proyecto de la raíz en esta rama.
+`master` contiene el proyecto de Godot en la raíz y el servidor en `server/leaderboard/`. La web original en Angular ya no está en `master`. Sigue en el historial y se recupera desde el commit `bb8fc3f`, por ejemplo con `git switch -c angular bb8fc3f`. La carpeta local anidada `godot/`, si existe, es una copia antigua ignorada.
 
-Para revisar novedades sin cambiar de rama, ejecuta desde la raíz lo siguiente.
+Para traer las novedades, ejecuta desde la raíz lo siguiente.
 
 ```powershell
 git status -sb
-git fetch origin
-git log --oneline f300150..origin/claude/project-thread-4axrul -- godot server
-git diff origin/claude/project-thread-4axrul:godot/src HEAD:src
+git pull --ff-only origin master
 ```
 
-Antes de integrar cambios en el repositorio de Angular, adapta las rutas del juego a `godot/`. Fusionar la reorganización completa eliminaría archivos web en la rama de destino. Revisa los cambios del servidor por separado. Deja fuera de Git las claves de firma, las compilaciones, la caché y los ZIP.
+Deja fuera de Git las claves de firma, las compilaciones, la caché y los ZIP.
 
 ## Estructura
 
@@ -70,6 +68,8 @@ La revisión con Godot 4.7.2 dio 1.734 comprobaciones del motor, reanudación co
 ### Puntuación y animación
 
 `GameUnits.amount()` multiplica por diez las gemas de puntuación y las almas que ve el jugador. Guarda y transmite los valores base para poder comparar partidas de distintas versiones. Los porcentajes, las cantidades de cartas y los niveles de combo se mantienen. El reloj usa `GameUnits.seconds()` y el tiempo restante del temporizador para mostrar centésimas entre los pasos del motor sin modificar la repetición.
+
+`GameUnits.BONUS` (5.000 gemas en pantalla) es la unidad de los premios. Cartas, comodines, apuestas, eventos, interés y bolsa inicial son múltiplos suyos. Si la cambias, actualiza también los textos de `i18n/strings.csv`. La estadística `chips_total` suma la puntuación y los premios de cada mesa ganada, y sus objetivos en `Catalog` están en unidades base.
 
 `GameEngine.live_score()` incluye el combo abierto. `combo_score()` devuelve la puntuación ya consolidada para el resultado de la mesa. El motor calcula el incremento de Fiebre después de los modificadores. `RoguelikeRun` y `RunSave` conservan la activación y el fallo consumido.
 

@@ -108,7 +108,7 @@ func _build_owned(v: VBoxContainer, full: bool) -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	var skip := UI.button("SALTAR  +10 GEMAS", func():
+	var skip := UI.button("SALTAR  +5000 GEMAS", func():
 		run.skip_joker()
 		Session.checkpoint()
 		Audio.play_sfx("score")

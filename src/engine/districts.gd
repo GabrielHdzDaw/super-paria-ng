@@ -82,7 +82,7 @@ const RULES := {
 	"casco": ["CALLEJONES", "LAS CALLES SON ESTRECHAS: VES LAS CARTAS UN 25 % MENOS AL EMPEZAR."],
 	"centro": ["EL METRO", "CADA 25 S PASA EL METRO Y SE ENSEÑA UN MOMENTO UNA PAREJA TAPADA."],
 	"torres": ["VERTIGO", "LOS FALLOS CUESTAN UN 25 % MAS DE TIEMPO."],
-	"feria": ["LA TOMBOLA", "1 DE CADA 5 PAREJAS TE TOCA 10 GEMAS."],
+	"feria": ["LA TOMBOLA", "1 DE CADA 5 PAREJAS TE TOCA 5000 GEMAS."],
 }
 
 
@@ -177,7 +177,7 @@ class Rule extends GameModifier:
 
 	func on_match(e: GameEngine, _a: int, _b: int) -> void:
 		if id == "district_feria" and e.rng.next_int(5) == 0:
-			e.award_chips(1, "Tómbola")
+			e.award_chips(GameUnits.BONUS, "Tómbola")
 
 
 ## Curva del paseo por el que van los destinos (la misma que dibuja

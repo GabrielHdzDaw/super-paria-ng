@@ -189,9 +189,11 @@ func _build_bets() -> void:
 	for i in RoguelikeRun.PRIZES.size():
 		var b := UI.button("", _bet.bind(i))
 		b.text = run.bet_label(i)
-		b.custom_minimum_size = Vector2(88 if i % 2 == 0 else 138, 26)
+		b.custom_minimum_size = Vector2(88 if i % 2 == 0 else 120, 26)
 		grid.add_child(b)
 		bets.append(b)
+	# en otros idiomas los botones son más anchos: el recuadro crece hacia la izquierda
+	_bet_box.position.x = minf(374, 637 - _bet_box.get_combined_minimum_size().x)
 
 
 ## Elige una apuesta; volver a pulsarla la quita.

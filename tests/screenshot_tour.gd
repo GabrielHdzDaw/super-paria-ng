@@ -85,7 +85,7 @@ func _tour() -> void:
 	run.joker_editions = {"royal_court": "holo", "photographic_memory": "gold"}
 	if not run.shop_jokers.is_empty():
 		run.shop_jokers[0]["edition"] = "ghost"
-	run.last_breakdown.assign([{"label": "Mesa superada", "chips": 4}, {"label": "Tiempo sobrante", "chips": 5}, {"label": "Combos", "chips": 4}, {"label": "Interés", "chips": 2}])
+	run.last_breakdown.assign([{"label": "Mesa superada", "chips": 2000}, {"label": "Tiempo sobrante", "chips": 2500}, {"label": "Combos", "chips": 2000}, {"label": "Interés", "chips": 1000}])
 	var h = await _show("res://scenes/run/hall.tscn")
 	await _shot("03_hall_shop", 0.8)
 	var shop_cards := h.find_children("*", "CardView", true, false)
@@ -159,7 +159,7 @@ func _tour() -> void:
 	Session.board_result = {
 		"ante": 1, "board": 3, "boss": "thief",
 		"points": [["GREAT", 2000, Palette.MINT], ["CRAZY", 5500, Palette.GOLD], ["Bonus", 1000, Palette.ORCHID], ["Mesa superada", RoguelikeRun.BOARD_POINTS, Palette.CREAM]],
-		"chips": [{"label": "Mesa superada", "chips": 4}, {"label": "Jefe derrotado", "chips": 6}, {"label": "Tiempo sobrante", "chips": 3}, {"label": "Combos", "chips": 4}, {"label": "Interés", "chips": 4}],
+		"chips": [{"label": "Mesa superada", "chips": 2000}, {"label": "Jefe derrotado", "chips": 3000}, {"label": "Tiempo sobrante", "chips": 1500}, {"label": "Combos", "chips": 2000}, {"label": "Interés", "chips": 2000}],
 		"score_before": 23500, "score_after": 37000,
 	}
 	await _show("res://scenes/run/board_clear.tscn")

@@ -59,7 +59,7 @@ func _tour() -> void:
 	run.phase = RoguelikeRun.Phase.MAP
 	# recuento de la mesa
 	Session.board_result = {"ante": 1, "board": 1, "boss": "", "points": [["GREAT", 2000, Palette.CREAM]],
-		"chips": [{"label": "Mesa superada", "chips": 3}], "score_before": 0, "score_after": 5200}
+		"chips": [{"label": "Mesa superada", "chips": 1500}], "score_before": 0, "score_after": 5200}
 	await _show("res://scenes/run/board_clear.tscn")
 	await _next("t_12_board_clear", 1.4)
 	run._offer_jokers()

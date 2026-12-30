@@ -359,7 +359,7 @@ func _on_match(a: int, b: int) -> void:
 				add_score(1500, id)
 			match Catalog.JOKERS[id].tag:
 				"tiempo": add_time(3, id)
-				"oro": award_chips(1, id)
+				"oro": award_chips(GameUnits.BONUS, id)
 				"vista": peek(hidden_indices().slice(0, 2), id)
 				"guardia": shield = true
 				_: add_score(750, id)

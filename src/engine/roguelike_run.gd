@@ -8,7 +8,7 @@ extends RefCounted
 const ANTES := 5
 const BOARDS_PER_ANTE := 3
 const START_TIME := 44.0
-const START_GEMS := 4
+const START_GEMS := 2 * GameUnits.BONUS
 const TIME_PER_PAIR := 2.0
 const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
 const MISS_COST := [1.0, 1.5, 2.0, 2.5, 3.0]
@@ -19,12 +19,12 @@ const TARGET_PER_PAIR_ANTE := 165
 const BASE_SLOTS := 5
 const BASE_INTEREST_CAP := 2
 ## Bonificaciones de gemas por mesa.
-const BOARD_CHIPS := 2
-const BOSS_CHIPS := 5
-const TIME_CHIP_EVERY := 20  # 1 gema por cada 20 s sobrantes
+const BOARD_CHIPS := 2 * GameUnits.BONUS
+const BOSS_CHIPS := 5 * GameUnits.BONUS
+const TIME_CHIP_EVERY := 20  # un premio por cada 20 s sobrantes
 const TIME_CHIP_CAP := 1
 const COMBO_CHIP_CAP := 3
-const INTEREST_EVERY := 15  # 1 gema por cada 15 que guardes
+const INTEREST_EVERY := 15 * GameUnits.BONUS  # un premio por cada 15 que guardes
 const MIN_DECK := 12
 const MAX_DISCOUNT := 0.5
 const MAX_ASCENSION := 8
@@ -49,7 +49,7 @@ const MYSTERY_KINDS := ["event", "elite", "joker", "legend_joker", "legend_buff"
 const MYSTERY_WEIGHTS := [46, 20, 22, 6, 6]
 ## Los comodines legendarios de la ? suelen venir con edición.
 const LEGEND_EDITION_CHANCE := 75
-const ELITE_CHIPS := 5
+const ELITE_CHIPS := 5 * GameUnits.BONUS
 
 var seed_value: int
 var deck_id := "classic"
@@ -76,7 +76,8 @@ var stock: Array[String] = []
 var reserved := {}
 var wager := -1
 var highlights := {}
-var target_base := 0
+## La bolsa inicial no ayuda a llegar a la primera meta: la meta parte de ella.
+var target_base := START_GEMS
 var carried_time := START_TIME
 var fever := false
 var fever_saved := false
@@ -162,15 +163,15 @@ func _init(p_seed: int = -1, p_unlocked: Variant = null, p_deck := "classic", p_
 	bosses[ANTES - 1] = Catalog.FINAL_BOSS
 	for b in bosses:
 		boss_extras.append(_roll_extra(b) if asc(5) else "")
-	score += 2 * lvl("start_chips")
+	score += 2 * GameUnits.BONUS * lvl("start_chips")
 	carried_time += 4.0 * lvl("start_time")
 	if asc(1):
-		score -= 2
+		score -= 2 * GameUnits.BONUS
 	if asc(8):
 		carried_time = 40.0
 	match deck_id:
 		"miser":
-			score += 10
+			score += 10 * GameUnits.BONUS
 		"arcane":
 			carried_time -= 10.0
 			var specials := _special_pool()
@@ -193,7 +194,7 @@ static func for_fight(kind: String, id: String, p_ante: int, stage := 0, p_style
 	r.ante = clampi(p_ante, 1, ANTES)
 	r.phase = Phase.HALL
 	r.carried_time = 90.0
-	r.score = 10
+	r.score = START_GEMS
 	if kind == "boss":
 		r.node_kind = "boss"
 		r.bosses[r.ante - 1] = id
@@ -512,7 +513,7 @@ func can_burn() -> bool:
 ## Crea el motor de la siguiente mesa. La escena llama a engine.start() tras
 ## repartir y la vista previa.
 const TOOLS := {"eye": 4, "ice": 4, "shield": 5, "magnet": 4, "bolt": 7, "rewind": 6}
-const PRIZES := [3, 5, 8, 0]
+const PRIZES := [3 * GameUnits.BONUS, 5 * GameUnits.BONUS, 8 * GameUnits.BONUS, 0]
 
 func buy_tool(id: String) -> bool:
 	if phase != Phase.SHOP or not TOOLS.has(id) or stock.size() >= 2 or not can_pay(price(TOOLS[id])):
@@ -721,28 +722,28 @@ func finish_board() -> Phase:
 	if boss:
 		_earn(BOSS_CHIPS, "Jefe derrotado")
 		if jokers.has("boss_hunter"):
-			_earn(8, "Boss Hunter")
-	_earn(mini(int(e.time_left) / TIME_CHIP_EVERY, TIME_CHIP_CAP), "Tiempo sobrante")
+			_earn(8 * GameUnits.BONUS, "Boss Hunter")
+	_earn(GameUnits.BONUS * mini(int(e.time_left) / TIME_CHIP_EVERY, TIME_CHIP_CAP), "Tiempo sobrante")
 	var combo_chips := 0
 	# solo los combos grandes (x5 o más) dan gemas
 	for b in e.banked:
 		combo_chips += maxi(0, b["level"] - 4)
-	_earn(mini(combo_chips, COMBO_CHIP_CAP), "Combos")
+	_earn(GameUnits.BONUS * mini(combo_chips, COMBO_CHIP_CAP), "Combos")
 	var extra := {}
 	for entry in e.chip_log:
 		extra[entry["source"]] = extra.get(entry["source"], 0) + entry["chips"]
 	for src in extra:
 		_earn(extra[src], _source_name(src))
 	if buffs.has("golden_touch"):
-		_earn(3 * buffs.count("golden_touch"), "Golden Touch")
+		_earn(3 * GameUnits.BONUS * buffs.count("golden_touch"), "Golden Touch")
 	if has_set("oro"):
-		_earn(3, "Set Oro")
+		_earn(3 * GameUnits.BONUS, "Set Oro")
 	var golds := 0
 	for j in jokers:
 		if joker_editions.get(j, "") == "gold":
 			golds += 1
-	_earn(2 * golds, "Comodín dorado")
-	_earn(mini(score / INTEREST_EVERY, interest_cap()), "Interés")
+	_earn(2 * GameUnits.BONUS * golds, "Comodín dorado")
+	_earn(GameUnits.BONUS * mini(score / INTEREST_EVERY, interest_cap()), "Interés")
 
 	carried_time = minf(60.0, e.time_left) + maxf(0.0, e.time_left - 60.0) * 0.7
 	var kind := node_kind
@@ -1110,7 +1111,7 @@ func pick_joker(id: String) -> bool:
 func skip_joker() -> void:
 	if phase != Phase.PICK_JOKER:
 		return
-	score += 1
+	score += GameUnits.BONUS
 	offer.clear()
 	offer_editions.clear()
 	_log(["skip"])
@@ -1172,8 +1173,8 @@ func resolve_event(i: int) -> bool:
 			r = tr("Te llevas %s.") % tr(Catalog.JOKERS[j]["name"])
 		["chest", 0]:
 			if rng.next_int(2) == 0:
-				score += 6
-				r = tr("¡Gemas! +60.")
+				score += 6 * GameUnits.BONUS
+				r = tr("¡Gemas! +30000.")
 			else:
 				carried_time = maxf(1.0, carried_time - 8.0)
 				r = tr("¡Era una bomba! −8 s.")
@@ -1203,8 +1204,8 @@ func resolve_event(i: int) -> bool:
 			carried_time = maxf(1.0, carried_time - 4.0)
 			r = _give_edition("ghost")
 		["spirit", 1]:
-			score += 2
-			r = tr("+20 gemas.")
+			score += 2 * GameUnits.BONUS
+			r = tr("+10000 gemas.")
 		["gambler", 0]:
 			if rng.next_int(2) == 0:
 				r = tr("¡Doble! +%d gemas.") % GameUnits.amount(score)

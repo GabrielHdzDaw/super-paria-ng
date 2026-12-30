@@ -212,7 +212,7 @@ func test_special_cards() -> void:
 	for i in 8:
 		play_pair(e)
 	eq(e.time_left, 14.0, "Clock +4 s")
-	eq(e.chips_earned, 3, "Gold +3 gemas")
+	eq(e.chips_earned, 3 * GameUnits.BONUS, "Gold +15000 gemas")
 
 
 func test_glass_breaks() -> void:
@@ -294,7 +294,7 @@ func play_board(run: RoguelikeRun) -> GameEngine:
 func test_run_setup() -> void:
 	var run := RoguelikeRun.new(123)
 	eq(run.deck.size(), 26, "mazo inicial ♥ ♠")
-	eq(run.score, 4, "gemas iniciales")
+	eq(run.score, RoguelikeRun.START_GEMS, "gemas iniciales")
 	eq(run.bosses.size(), RoguelikeRun.ANTES, "un jefe por torre")
 	var uniq := {}
 	for b in run.bosses:
@@ -315,8 +315,8 @@ func test_run_board_rewards() -> void:
 	eq(e.time_left, 60.0, "44 + 8 × 2 s")
 	var phase := run.finish_board()
 	eq(phase, RoguelikeRun.Phase.MAP, "tras la 1.ª mesa sale el mapa")
-	# 4 iniciales + 2 mesa + 1 tiempo + 3 combo GODLIKE = 10
-	eq(run.score, 21012, "gemas tras mesa perfecta")
+	# 16000 combo + 5000 mesa + premios (2 iniciales + 2 mesa + 1 tiempo + 3 combo + 2 interés) x 500
+	eq(run.score, 26000, "gemas tras mesa perfecta")
 	eq(run.carried_time, 60.0 + 10.0, "tiempo arrastrado + bonus del ante")
 	for r in run.map.size():
 		for n in run.map[r]:
@@ -326,7 +326,7 @@ func test_run_board_rewards() -> void:
 	eq(run.phase, RoguelikeRun.Phase.PICK_JOKER, "elige comodín")
 	eq(run.offer.size(), 3, "3 comodines ofrecidos")
 	run.skip_joker()
-	eq(run.score, 21013, "saltar da +1")
+	eq(run.score, 26500, "saltar da +5000")
 	eq(run.phase, RoguelikeRun.Phase.MAP, "vuelve al mapa")
 	check(not run.choose_node(99), "no se puede saltar a cualquier sitio")
 
@@ -542,7 +542,7 @@ func test_gem_budget() -> void:
 	check(r.meets_target(e), "las gemas extra cuentan para avanzar")
 	check(r.reroll())
 	eq(r.available_time(), 10.0)
-	eq(r.score, 500)
+	eq(r.score, RoguelikeRun.START_GEMS + 500)
 	check(not r.buy_time())
 
 
@@ -710,8 +710,8 @@ func test_set_oro_pays() -> void:
 	var found := false
 	for x in b.last_breakdown:
 		if x["label"] == "Set Oro":
-			found = x["chips"] == 3
-	check(found, "Set Oro +3")
+			found = x["chips"] == 3 * GameUnits.BONUS
+	check(found, "Set Oro +15000")
 
 
 func test_legendary_once() -> void:
@@ -799,7 +799,7 @@ func test_seen_follows_swap() -> void:
 
 func test_decks() -> void:
 	var miser := RoguelikeRun.new(3, null, "miser")
-	eq(miser.score, 14, "Avaro: +10 gemas")
+	eq(miser.score, RoguelikeRun.START_GEMS + 10 * GameUnits.BONUS, "Avaro: +50000 gemas")
 	eq(miser.shop_cards.size(), 3, "Avaro: 2 cartas + edición")
 	var arcane := RoguelikeRun.new(3, null, "arcane")
 	var specials := 0
@@ -847,7 +847,7 @@ func test_edition_shop_buy() -> void:
 func test_ascension_penalties() -> void:
 	var a0 := RoguelikeRun.new(21)
 	var a8 := RoguelikeRun.new(21, null, "classic", 8)
-	eq(a8.score, a0.score - 2, "A1: −2 gemas")
+	eq(a8.score, a0.score - 2 * GameUnits.BONUS, "A1: −10000 gemas")
 	eq(a8.price(10), 12, "A2: +20 %")
 	eq(a8.miss_cost(), 2.0, "A3: fallo +1 s en el ante 1")
 	eq(a8.ante_bonus(1), 5.0, "A4: bonus a la mitad")
@@ -1205,7 +1205,7 @@ func test_meta_upgrades() -> void:
 	var base := RoguelikeRun.new(11)
 	var up := RoguelikeRun.new(11, null, "classic", 0, {"start_time": 2, "start_chips": 1, "joker_slot": 1, "pair_time": 2, "miss_guard": 3, "start_joker": 1, "shop_discount": 2, "interest": 1})
 	eq(up.carried_time, base.carried_time + 8.0, "reloj: +4 s por nivel")
-	eq(up.score, base.score + 2, "bolsa: +2 gemas")
+	eq(up.score, base.score + 2 * GameUnits.BONUS, "bolsa: +10000 gemas")
 	eq(up.slots(), base.slots() + 1, "un hueco más")
 	eq(up.time_per_pair(), base.time_per_pair() + 0.5, "+0,25 s por pareja y nivel")
 	check(absf(up.miss_cost() - base.miss_cost() * 0.7) < 0.001, "fallos un 30 % más baratos")
@@ -1393,7 +1393,7 @@ func test_lantern_chest_rewind_cards() -> void:
 	_play_value(e, "2")
 	var chips := e.chips_earned
 	_play_value(e, "3")
-	eq(e.chips_earned - chips, 3, "Cofre: +1 gema por pareja de la mesa")
+	eq(e.chips_earned - chips, 3 * GameUnits.BONUS, "Cofre: +5000 gemas por pareja de la mesa")
 	play_miss(e)
 	play_miss(e)
 	var t := e.time_left
@@ -1532,9 +1532,9 @@ func test_build_cards_time_and_misses() -> void:
 
 func test_board_target() -> void:
 	var classic := RoguelikeRun.new(3)
-	eq(classic.board_target(), 4500, "la clásica también tiene mínimo")
+	eq(classic.board_target(), RoguelikeRun.START_GEMS + 4500, "la clásica también tiene mínimo")
 	var sq := RoguelikeRun.new(3, null, "classic", 0, {}, "square")
-	eq(sq.board_target(), 4500, "torre 1: 8 parejas x 550")
+	eq(sq.board_target(), RoguelikeRun.START_GEMS + 4500, "torre 1: 8 parejas x 550")
 	sq.ante = 5
 	check(sq.board_target() > 40000, "la torre 5 pide mucho más")
 	sq.ante = 1
@@ -1987,7 +1987,7 @@ func test_fever_modifiers() -> void:
 	e.fever = true
 	e.start()
 	_play_value(e, "A")
-	eq(e.chips_earned, 3, "la Fiebre no duplica los extras fijos")
+	eq(e.chips_earned, 3 * GameUnits.BONUS, "la Fiebre no duplica los extras fijos")
 	_play_value(e, "2")
 	eq(e.live_score(), 6000, "Fiebre y Megáfono")
 	_play_value(e, "3")
@@ -1999,6 +1999,31 @@ func test_fever_modifiers() -> void:
 	eq(e.live_score(), total, "se mantienen los puntos ya ganados")
 	play_miss(e)
 	eq(e.combo_score(), total, "al cobrar no vuelve a sumar el bonus")
+
+
+## Los textos de los premios dicen lo mismo que dan, y los logros de gemas cuentan
+## la puntuación: ni la mejor primera mesa los regala.
+func test_gem_prizes_and_goals() -> void:
+	for x in [["gold", 3], ["lucky", 5]]:
+		check(Catalog.SPECIAL_CARDS[x[0]].desc.contains(str(GameUnits.amount(x[1] * GameUnits.BONUS))), x[0])
+	check(Catalog.BOSSES.devourer.desc.contains(str(GameUnits.amount(GameUnits.BONUS))), "devourer")
+	check(Catalog.DECKS.miser.desc.contains(str(GameUnits.amount(10 * GameUnits.BONUS))), "miser")
+	var run := RoguelikeRun.new(5)
+	play_board(run)
+	run.finish_board()
+	for table in [Catalog.UNLOCKS, Catalog.ACHIEVEMENTS]:
+		for id in table:
+			if table[id].stat == "chips_total":
+				check(table[id].goal > 5 * run.score, "%s no sale en las primeras mesas" % id)
+				var text: String = table[id].get("text", table[id].get("desc", ""))
+				check(text.contains("%d millones" % (GameUnits.amount(table[id].goal) / 1000000)), id)
+	var e := GameEngine.new({"modifiers": [Catalog.boss_modifier("devourer")]})
+	e.wallet = 700
+	e.start()
+	play_miss(e)
+	eq(e.wallet, 200, "Devorador: −5000 gemas")
+	play_miss(e)
+	eq(e.wallet, 0, "sin bajar de cero")
 
 
 func test_display_units() -> void:

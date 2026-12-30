@@ -262,7 +262,7 @@ func _add_node(root: Control, kind: String, at: Vector2, state: String, r: int, 
 			root.add_child(l)
 	if state == "available":
 		if kind in ["board", "elite", "boss"]:
-			var reward := UI.text("+%d" % (RoguelikeRun.BOARD_CHIPS + (0 if kind == "board" else 5)), Palette.GOLD)
+			var reward := UI.text("+%d" % GameUnits.amount(RoguelikeRun.BOARD_CHIPS + {"board": 0, "elite": RoguelikeRun.ELITE_CHIPS, "boss": RoguelikeRun.BOSS_CHIPS}[kind]), Palette.GOLD)
 			reward.position = Vector2(NODE - 5, -4)
 			reward.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			n.add_child(reward)

@@ -4,6 +4,9 @@ extends RefCounted
 ## Solo las cantidades que ve el jugador pasan por esta conversión.
 
 const SCALE := 10
+## Tamaño de un premio en gemas (5000 en pantalla). Los premios, las apuestas y el
+## interés son múltiplos suyos, para que pesen al lado de una pareja o del precio del tiempo.
+const BONUS := 500
 
 
 static func amount(base: int) -> int:

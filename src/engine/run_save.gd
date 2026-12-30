@@ -58,7 +58,7 @@ static func _read(path: String) -> RoguelikeRun:
 			run.set(field, data[field])
 	if not data.has("target_base"):
 		run.target_base = run.score
-		run.score += int(data.get("chips", 0))
+		run.score += int(data.get("chips", 0)) * GameUnits.BONUS
 	run.rng = SeededRng.new(data.rng)
 	var cards: Array[CardData] = []
 	for c in data.cards:

@@ -53,7 +53,6 @@ func _check() -> void:
 		if stage == 2:
 			break
 		assert(e.use_tool(1))
-		session.autoplay = true
 		while e.wave == 1:
 			var hidden := e.hidden_indices()
 			var a := hidden[0]
@@ -62,9 +61,15 @@ func _check() -> void:
 					e.flip(a)
 					e.flip(b)
 					break
-			await create_timer(0.23).timeout
-			if e.pairs == 1:
-				assert(game._impact._layers.any(func(layer): return layer.position != Vector2.ZERO))
+			# el golpe llega tras la carga y el temblor empieza en la segunda pareja
+			var shook := false
+			var until := Time.get_ticks_msec() + 5000
+			while Time.get_ticks_msec() < until and (game._collecting or (e.pairs == 2 and not shook)):
+				shook = shook or game._impact._layers.any(func(layer): return layer.position != Vector2.ZERO)
+				await process_frame
+			assert(not game._collecting)
+			if e.pairs == 2:
+				assert(shook)
 	unload_current_scene()
 	root.get_node("Audio").queue_free()
 	await create_timer(0.3).timeout

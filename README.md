@@ -1,6 +1,6 @@
 # SuperParia · Godot 4.7
 
-Juego de memoria en pixel art con partidas rápidas, campaña roguelite y duelos por red. Esta rama contiene el juego de Godot en la raíz y el servicio opcional de puntuaciones en `server/leaderboard/`.
+Juego de memoria en pixel art con partidas rápidas, campaña roguelite y duelos por red. El repositorio contiene el juego de Godot en la raíz y el servicio opcional de puntuaciones en `server/leaderboard/`.
 
 ## Empezar
 
@@ -91,7 +91,7 @@ El objetivo base es el número de parejas de todas las oleadas multiplicado por 
 | El Sabueso | ×0,90 |
 | El Gran Crupier | ×0,60, contando las 27 parejas de la esfera |
 
-**Las gemas son la puntuación acumulada de la Run.** Al limpiar la mesa debes alcanzar la meta antes de recibir los premios de victoria. La siguiente meta suma el mínimo anterior, las 50.000 gemas fijas de victoria y el nuevo mínimo de la mesa. Las gemas que superen la meta sirven de margen para más adelante.
+**Las gemas son la puntuación acumulada de la Run.** Al limpiar la mesa debes alcanzar la meta antes de recibir los premios de victoria. La siguiente meta suma el mínimo anterior, las 50.000 gemas fijas de victoria y el nuevo mínimo de la mesa. La run empieza con 10.000 gemas y la primera meta se cuenta a partir de ellas. Las gemas que superen la meta sirven de margen para más adelante.
 
 La tienda anticipa la siguiente meta y el saldo que quedaría al comprar tiempo. Si la ruta admite varias metas, muestra el intervalo entre la menor y la mayor. Si faltan gemas para comprar tiempo, indica cuántas faltan.
 
@@ -121,7 +121,7 @@ Cada mundo de la run es un barrio de Paria, con su mapa ilustrado (1280x360, se 
 | El Casco Viejo | La Puerta de la Muralla → La Catedral | Ultramarinos Pepa / Los Soportales | Callejones: 25 % menos de vista previa |
 | El Centro | La Salida del Metro → La Estación Central | Las Galerías / El Andén | El Metro: cada 25 s enseña una pareja |
 | Los Rascacielos | El Vestíbulo → La Torre Paria | El Escaparate / La Azotea | Vértigo: los fallos cuestan un 25 % más |
-| La Feria | La Taquilla → La Noria | La Tómbola / El Tren de la Bruja | La Tómbola: 1 de cada 5 parejas da 10 gemas |
+| La Feria | La Taquilla → La Noria | La Tómbola / El Tren de la Bruja | La Tómbola: 1 de cada 5 parejas da 5.000 gemas |
 
 - **Rivales** (`src/engine/rival.gd`, 20 en total): en las mesas normales del mapa (no en la primera de la run) juega un rival en tu misma mesa. Cada pocos segundos, si no tienes una carta levantada, levanta dos: si son pareja se la lleva (sin puntos para ti), si no las enseña. Recuerda lo que ve según su atención y lo olvida; nunca se lleva la última pareja. El mínimo de puntos baja según el rival. Cada uno tiene carácter (despistado, fino, avaricioso, tramposo, nervioso, implacable...), biografía, frases y retrato (boceto por piezas).
 - Datos en `src/engine/districts.gd`; arte con `python3 tools/gen_districts.py` (boceto generado por código).

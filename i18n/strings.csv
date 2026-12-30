@@ -31,7 +31,7 @@ NIVEL %d/%d,NIVEL %d/%d,LEVEL %d/%d,NÍVEL %d/%d,LIVELLO %d/%d
 Reloj de bolsillo,Reloj de bolsillo,Pocket watch,Relógio de bolso,Orologio da tasca
 +4 s al empezar la run,+4 s al empezar la run,+4 s at the start of the run,+4 s no início da partida,+4 s a inizio partita
 Bolsa vieja,Bolsa vieja,Old purse,Bolsa velha,Vecchia borsa
-+20 gemas al empezar la run,+20 gemas al empezar la run,+20 gems at the start of the run,+20 gemas no início da partida,+20 gemme a inizio partita
++10000 gemas al empezar la run,+10000 gemas al empezar la run,+10000 gems at the start of the run,+10000 gemas no início da partida,+10000 gemme a inizio partita
 Pulso firme,Pulso firme,Steady hand,Mão firme,Mano ferma
 "+0,25 s por pareja","+0,25 s por pareja",+0.25 s per pair,"+0,25 s por par","+0,25 s per coppia"
 Sangre fría,Sangre fría,Cold blood,Sangue frio,Sangue freddo
@@ -39,15 +39,15 @@ Los fallos cuestan un 10 % menos,Los fallos cuestan un 10 % menos,Misses cost 10
 Cliente fiel,Cliente fiel,Loyal customer,Cliente fiel,Cliente fedele
 Todo un 5 % más barato en la tienda,Todo un 5 % más barato en la tienda,Everything 5% cheaper in the shop,5 % de desconto na loja,Sconto del 5 % in negozio
 Hucha,Hucha,Piggy bank,Cofrinho,Salvadanaio
-+10 al tope de interés,+10 al tope de interés,+10 interest cap,+10 no limite de juros,+10 al limite degli interessi
++5000 al tope de interés,+5000 al tope de interés,+5000 interest cap,+5000 no limite de juros,+5000 al limite degli interessi
 Amuleto,Amuleto,Amulet,Amuleto,Amuleto
 Empiezas con un comodín común al azar,Empiezas con un comodín común al azar,Start with a random common joker,Comece com um curinga comum aleatório,Inizi con un jolly comune casuale
 Bolsillo extra,Bolsillo extra,Extra pocket,Bolso extra,Tasca extra
 +1 hueco de comodín,+1 hueco de comodín,+1 joker slot,+1 espaço de curinga,+1 spazio jolly
 LLEVA UN EFECTO DE JEFE. DA MUCHAS MAS GEMAS.,LLEVA UN EFECTO DE JEFE. DA MUCHAS MÁS GEMAS.,HAS A BOSS EFFECT. PAYS MANY MORE GEMS.,EFEITO DE CHEFE. MUITO MAIS GEMAS.,EFFETTO BOSS. MOLTE PIÙ GEMME.
 "UN EVENTO, UNA MESA DIFICIL O UN COMODIN. A VECES, ALGO LEGENDARIO.","UN EVENTO, UNA MESA DIFÍCIL O UN COMODÍN. A VECES, ALGO LEGENDARIO.","AN EVENT, A HARD BOARD OR A JOKER. SOMETIMES, SOMETHING LEGENDARY.","EVENTO, MESA DIFÍCIL OU CURINGA. ÀS VEZES, ALGO LENDÁRIO.","EVENTO, TAVOLO DIFFICILE O JOLLY. A VOLTE UN PREMIO LEGGENDARIO."
-SALTAR  +10 GEMAS,SALTAR  +10 GEMAS,SKIP  +10 GEMS,PULAR  +10 GEMAS,SALTA  +10 GEMME
-¡Gemas! +60.,¡Gemas! +60.,Gems! +60.,+60 gemas!,+60 gemme!
+SALTAR  +5000 GEMAS,SALTAR  +5000 GEMAS,SKIP  +5000 GEMS,PULAR  +5000 GEMAS,SALTA  +5000 GEMME
+¡Gemas! +30000.,¡Gemas! +30000.,Gems! +30000.,+30000 gemas!,+30000 gemme!
 VISUAL,VISUAL,VISUAL,VISUAL,GRAFICA
 BLOOM,BLOOM,BLOOM,BRILHO,BAGLIORE
 PARALLAX,PARALLAX,PARALLAX,PARALAXE,PARALLASSE
@@ -123,7 +123,7 @@ ELIGE TU CAMINO,ELIGE TU CAMINO,CHOOSE YOUR PATH,ESCOLHA O CAMINHO,SCEGLI LA STR
 INICIO,INICIO,START,INÍCIO,INIZIO
 JEFE DEL BARRIO: ,JEFE DEL BARRIO: ,DISTRICT BOSS: ,CHEFE DO BAIRRO: ,BOSS DEL QUARTIERE: 
 LA ? ERA ,LA ? ERA ,THE ? WAS ,A ? ERA ,IL ? ERA 
-LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +10 GEMAS.,TESORO OCULTO. SALTA PARA GANAR +10 GEMAS.,HIDDEN TREASURE. SKIP FOR +10 GEMS.,TESOURO ESCONDIDO. OU PULE POR +10 GEMAS.,TESORO NASCOSTO. O SALTA PER +10 GEMME.
+LA INTERROGACION ESCONDIA UN TESORO. O SALTA Y COBRA +5000 GEMAS.,TESORO OCULTO. SALTA PARA GANAR +5000 GEMAS.,HIDDEN TREASURE. SKIP FOR +5000 GEMS.,TESOURO ESCONDIDO. OU PULE POR +5000 GEMAS.,TESORO NASCOSTO. O SALTA PER +5000 GEMME.
 LA MEJORA ES PERMANENTE,LA MEJORA ES PERMANENTE,THE UPGRADE IS PERMANENT,MELHORIA PERMANENTE,POTENZIAMENTO PERMANENTE
 LA QUE ELIJAS CUENTA DOBLE.,LA QUE ELIJAS CUENTA DOBLE.,THE ONE YOU PICK COUNTS TWICE.,SUA ESCOLHA VALE EM DOBRO.,LA SCELTA VALE DOPPIO.
 LLEVA UN EFECTO DE JEFE. MAS GEMAS Y ELIGES UN COMODIN.,LLEVA UN EFECTO DE JEFE. MÁS GEMAS Y ELIGES UN COMODÍN.,HAS A BOSS EFFECT. MORE GEMS AND YOU PICK A JOKER.,EFEITO DE CHEFE. MAIS GEMAS E UM CURINGA À ESCOLHA.,EFFETTO BOSS. PIÙ GEMME E UN JOLLY A SCELTA.
@@ -131,7 +131,7 @@ MAZO Y COMODINES,MAZO Y COMODINES,DECK & JOKERS,BARALHO E CURINGAS,MAZZO E JOLLY
 MEJORA,MEJORA,UPGRADE,MELHORIA,POTENZIAMENTO
 MESA,MESA,BOARD,MESA,TAVOLO
 MESA DIFICIL,MESA DIFÍCIL,HARD BOARD,MESA DIFÍCIL,TAVOLO DIFFICILE
-MESA DIFICIL SUPERADA. O SALTA Y COBRA +10 GEMAS.,MESA DIFÍCIL SUPERADA. SALTA POR +10 GEMAS.,HARD BOARD CLEARED. SKIP FOR +10 GEMS.,MESA DIFÍCIL VENCIDA. OU PULE POR +10 GEMAS.,TAVOLO DIFFICILE SUPERATO. O SALTA PER +10 GEMME.
+MESA DIFICIL SUPERADA. O SALTA Y COBRA +5000 GEMAS.,MESA DIFÍCIL SUPERADA. SALTA POR +5000 GEMAS.,HARD BOARD CLEARED. SKIP FOR +5000 GEMS.,MESA DIFÍCIL VENCIDA. OU PULE POR +5000 GEMAS.,TAVOLO DIFFICILE SUPERATO. O SALTA PER +5000 GEMME.
 MESA DIFICIL: ,MESA DIFÍCIL: ,HARD BOARD: ,MESA DIFÍCIL: ,TAVOLO DIFFICILE: 
 MISTERIO,MISTERIO,MYSTERY,MISTÉRIO,MISTERO
 SALIR DE LA TIENDA,SALIR DE LA TIENDA,LEAVE THE SHOP,SAIR DA LOJA,ESCI DAL NEGOZIO
@@ -186,7 +186,7 @@ EDICION ,EDICIÓN ,EDITION ,EDIÇÃO ,EDIZIONE
 Dorado,Dorado,Gold,Dourado,Dorato
 +10000 puntos por cada combo de 3 o más,+10000 puntos por cada combo de 3 o más,+10000 points for every combo of 3 or more,+10000 pontos por combo de 3 ou mais,+10000 punti per combo da 3 in su
 +4 s al empezar cada mesa,+4 s al empezar cada mesa,+4 s at the start of each board,+4 s por mesa,+4 s a inizio tavolo
-+20 gemas por mesa superada y se vende por 3 s más,+20 gemas por mesa superada y se vende por 3 s más,+20 gems per cleared board and sells for 3 s more,+20 gemas por mesa vencida e +3 s na venda,+20 gemme per tavolo vinto e +3 s alla vendita
++10000 gemas por mesa superada y se vende por 3 s más,+10000 gemas por mesa superada y se vende por 3 s más,+10000 gems per cleared board and sells for 3 s more,+10000 gemas por mesa vencida e +3 s na venda,+10000 gemme per tavolo vinto e +3 s alla vendita
 Comodín dorado,Comodín dorado,Gold joker,Curinga dourado,Jolly dorato
 SONIDO,SONIDO,SOUND,SOM,AUDIO
 PANTALLA,PANTALLA,DISPLAY,TELA,SCHERMO
@@ -342,7 +342,7 @@ SE CONSIGUEN AL DERROTAR A UN JEFE.,SE CONSIGUEN AL DERROTAR A UN JEFE.,EARNED B
 ELIGE UNA MEJORA,ELIGE UNA MEJORA,PICK AN UPGRADE,ESCOLHA UMA MELHORIA,SCEGLI UN POTENZIAMENTO
 ELIGE UN COMODIN,ELIGE UN COMODÍN,PICK A JOKER,ESCOLHA UM CURINGA,SCEGLI UN JOLLY
 JEFE DERROTADO: LA MEJORA ES PERMANENTE,JEFE DERROTADO: LA MEJORA ES PERMANENTE,BOSS DEFEATED: THE UPGRADE IS PERMANENT,CHEFE VENCIDO: MELHORIA PERMANENTE,BOSS SCONFITTO: POTENZIAMENTO PERMANENTE
-GRATIS. O SALTA Y COBRA +10 GEMAS.,GRATIS. O SALTA POR +10 GEMAS.,FREE. OR SKIP FOR +10 GEMS.,GRÁTIS. OU PULE POR +10 GEMAS.,GRATIS. O SALTA PER +10 GEMME.
+GRATIS. O SALTA Y COBRA +5000 GEMAS.,GRATIS. O SALTA POR +5000 GEMAS.,FREE. OR SKIP FOR +5000 GEMS.,GRÁTIS. OU PULE POR +5000 GEMAS.,GRATIS. O SALTA PER +5000 GEMME.
 NO TE QUEDAN HUECOS DE COMODIN,NO TE QUEDAN HUECOS DE COMODÍN,NO JOKER SLOTS LEFT,SEM ESPAÇO PARA CURINGAS,SPAZI JOLLY ESAURITI
 SALTAR  +2 GEMAS,SALTAR  +10 GEMAS,SKIP  +10 GEMS,PULAR  +10 GEMAS,SALTA  +10 GEMME
 ELEGIR,ELEGIR,PICK,ESCOLHER,SCEGLI
@@ -384,27 +384,27 @@ DESBLOQUEADA,DESBLOQUEADA,UNLOCKED,LIBERADA,SBLOCCATA
 Parejas de ♥: +3 s,Parejas de ♥: +3 s,♥ pairs: +3 s,Pares de ♥: +3 s,Coppie di ♥: +3 s
 Parejas J/Q/K: +3 s,Parejas J/Q/K: +3 s,J/Q/K pairs: +3 s,Pares J/Q/K: +3 s,Coppie J/Q/K: +3 s
 Parejas A–5: +2 s,Parejas A–5: +2 s,A–5 pairs: +2 s,Pares A–5: +2 s,Coppie A–5: +2 s
-Parejas de ♦: +10 gemas,Parejas de ♦: +10 gemas,♦ pairs: +10 gems,Pares de ♦: +10 gemas,Coppie di ♦: +10 gemme
+Parejas de ♦: +5000 gemas,Parejas de ♦: +5000 gemas,♦ pairs: +5000 gems,Pares de ♦: +5000 gemas,Coppie di ♦: +5000 gemme
 +1 s por pareja con combo ≥ 3,+1 s por pareja con combo ≥ 3,+1 s per pair at combo ≥ 3,+1 s por par com combo ≥ 3,+1 s per coppia con combo ≥ 3
 +10 s al empezar cada mesa,+10 s al empezar cada mesa,+10 s at the start of each board,+10 s por mesa,+10 s a inizio tavolo
 1 de cada 2 fallos no resta tiempo,1 de cada 2 fallos no resta tiempo,1 in 2 misses cost no time,1 em 2 erros não custa tempo,1 errore su 2 non costa tempo
-+10 gemas por combo cerrado,+10 gemas por combo cerrado,+10 gems per closed combo,+10 gemas por combo finalizado,+10 gemme per combo chiusa
++5000 gemas por combo cerrado,+5000 gemas por combo cerrado,+5000 gems per closed combo,+5000 gemas por combo finalizado,+5000 gemme per combo chiusa
 El primer fallo de cada mesa no rompe el combo,El primer fallo de cada mesa no rompe el combo,The first miss each board doesn't break your combo,O primeiro erro da mesa mantém o combo,Il primo errore al tavolo salva la combo
 Cada 3 parejas enseña dos cartas tapadas,Cada 3 parejas enseña dos cartas tapadas,"Every 3 pairs, reveals two hidden cards",A cada 3 pares revela duas cartas,Ogni 3 coppie rivela due carte
 "Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1,5, pero cada mesa empieza con −8 s","Combos ×1.5, but each board starts at −8 s","Combos ×1,5, mas −8 s por mesa","Combo ×1,5 ma −8 s a tavolo"
-Tope de interés +20,Tope de interés +20,Interest cap +20,Limite de juros +20,Limite interessi +20
+Tope de interés +10000,Tope de interés +10000,Interest cap +10000,Limite de juros +10000,Limite interessi +10000
 Tienda un 25 % más barata,Tienda un 25 % más barata,Shop 25% cheaper,25 % de desconto na loja,Sconto del 25 % in negozio
 "Una vez por run, al agotarse el tiempo, +15 s","Una vez por run, al agotarse el tiempo, +15 s","Once per run, when time runs out, +15 s","Uma vez por partida, +15 s ao zerar o tempo","Una volta a partita, +15 s allo scadere"
-Parejas de ♣: +2 s y +10 gemas,Parejas de ♣: +2 s y +10 gemas,♣ pairs: +2 s and +10 gems,Pares de ♣: +2 s e +10 gemas,Coppie di ♣: +2 s e +10 gemme
+Parejas de ♣: +2 s y +5000 gemas,Parejas de ♣: +2 s y +5000 gemas,♣ pairs: +2 s and +5000 gems,Pares de ♣: +2 s e +5000 gemas,Coppie di ♣: +2 s e +5000 gemme
 "Parejas de 7: 1 de cada 2 veces, +7 s","Parejas de 7: 1 de cada 2 veces, +7 s",Pairs of 7s: 1 in 2 chance of +7 s,Pares de 7: +7 s em 1 de 2 vezes,Coppie di 7: +7 s 1 volta su 2
-Parejas de ♠: +2 s y +10 gemas,Parejas de ♠: +2 s y +10 gemas,♠ pairs: +2 s and +10 gems,Pares de ♠: +2 s e +10 gemas,Coppie di ♠: +2 s e +10 gemme
+Parejas de ♠: +2 s y +5000 gemas,Parejas de ♠: +2 s y +5000 gemas,♠ pairs: +2 s and +5000 gems,Pares de ♠: +2 s e +5000 gemas,Coppie di ♠: +2 s e +5000 gemme
 Al cerrar un combo CRAZY o mayor: +4 s,Al cerrar un combo CRAZY o mayor: +4 s,Closing a CRAZY combo or better: +4 s,Ao fechar combo CRAZY ou maior: +4 s,Chiudi una combo CRAZY o superiore: +4 s
 Al empezar cada mesa enseña 4 cartas,Al empezar cada mesa enseña 4 cartas,Reveals 4 cards at the start of each board,Revela 4 cartas no início da mesa,Mostra 4 carte a inizio tavolo
 El primer fallo de cada mesa no resta tiempo,El primer fallo de cada mesa no resta tiempo,The first miss each board costs no time,Primeiro erro da mesa sem custo de tempo,Il primo errore al tavolo non costa tempo
 Vender un comodín devuelve su precio entero,Vender un comodín devuelve su precio entero,Selling a joker refunds its full price,Venda curingas pelo preço total,Rivendi i jolly a prezzo pieno
 Cartas de la tienda a mitad de precio,Cartas de la tienda a mitad de precio,Shop cards at half price,Cartas pela metade do preço,Carte a metà prezzo
 "Combos ×(1 + 0,1 por mesa ganada en la run)","Combos ×(1 + 0,1 por mesa ganada en la run)",Combos ×(1 + 0.1 per board won this run),"Combos ×(1 + 0,1 por mesa vencida)","Combo ×(1 + 0,1 per tavolo vinto)"
-+80 gemas al derrotar a un jefe,+80 gemas al derrotar a un jefe,+80 gems when you defeat a boss,+80 gemas por chefe derrotado,+80 gemme per boss sconfitto
++40000 gemas al derrotar a un jefe,+40000 gemas al derrotar a un jefe,+40000 gems when you defeat a boss,+40000 gemas por chefe derrotado,+40000 gemme per boss sconfitto
 Las cartas Gold dan además +3 s,Las cartas de oro dan además +3 s,Gold cards also give +3 s,Cartas de Ouro também dão +3 s,Le carte Oro danno anche +3 s
 La vista previa dura 1 s más,La vista previa dura 1 s más,The preview lasts 1 s longer,Prévia +1 s,Anteprima +1 s
 "Tras un fallo, 1 de cada 2 veces enseña una carta tapada","Tras un fallo, 1 de cada 2 veces enseña una carta tapada",After a miss: 1 in 2 chance to reveal a card,"Após 1 em 2 erros, revela uma carta",Dopo 1 errore su 2 rivela una carta
@@ -418,7 +418,7 @@ Vista,Vista,Sight,Visão,Vista
 Guardia,Guardia,Guard,Guarda,Guardia
 Leyenda,Leyenda,Legend,Lenda,Leggenda
 +5 s al empezar cada mesa,+5 s al empezar cada mesa,+5 s at the start of each board,+5 s por mesa,+5 s a inizio tavolo
-+30 gemas por mesa superada,+30 gemas por mesa superada,+30 gems per board cleared,+30 gemas por mesa vencida,+30 gemme per tavolo vinto
++15000 gemas por mesa superada,+15000 gemas por mesa superada,+15000 gems per board cleared,+15000 gemas por mesa vencida,+15000 gemme per tavolo vinto
 "Combos ×1,25","Combos ×1,25",Combos ×1.25,"Combos ×1,25","Combo ×1,25"
 Vista previa +1 s,Vista previa +1 s,Preview +1 s,Prévia +1 s,Anteprima +1 s
 Los fallos cuestan 1 s menos,Los fallos cuestan 1 s menos,Misses cost 1 s less,Erros custam 1 s a menos,Errori: 1 s in meno
@@ -427,16 +427,16 @@ Clásico,Clásico,Classic,Clássico,Classico
 Ciego,Ciego,Blind,Cego,Cieco
 "Sin vista previa, pero los combos valen ×1,5","Sin vista previa, pero los combos valen ×1,5","No preview, but combos are worth ×1.5","Sem prévia. Combos ×1,5","Niente anteprima. Combo ×1,5"
 Avaro,Avaro,Miser,Avarento,Avaro
-+100 gemas al empezar; la tienda ofrece una carta menos,+100 gemas al empezar; la tienda ofrece una carta menos,+100 gems to start; the shop offers one card less,+100 gemas iniciais. Uma carta a menos na loja,+100 gemme iniziali. Una carta in meno in negozio
++50000 gemas al empezar; la tienda ofrece una carta menos,+50000 gemas al empezar; la tienda ofrece una carta menos,+50000 gems to start; the shop offers one card less,+50000 gemas iniciais. Uma carta a menos na loja,+50000 gemme iniziali. Una carta in meno in negozio
 Arcano,Arcano,Arcane,Arcano,Arcano
 Empieza con 4 cartas especiales; −10 s iniciales,Empieza con 4 cartas especiales; −10 s iniciales,Starts with 4 special cards; −10 s at the start,Comece com 4 cartas especiais e −10 s,Inizi con 4 carte speciali e −10 s
 Run normal,Run normal,Normal run,Partida normal,Partita normale
-Empiezas con 20 gemas menos,Empiezas con 20 gemas menos,Start with 20 fewer gems,Comece com 20 gemas a menos,Inizi con 20 gemme in meno
+Empiezas con 10000 gemas menos,Empiezas con 10000 gemas menos,Start with 10000 fewer gems,Comece com 10000 gemas a menos,Inizi con 10000 gemme in meno
 La tienda es un 20 % más cara,La tienda es un 20 % más cara,The shop is 20% more expensive,Loja 20 % mais cara,Prezzi aumentati del 20 %
 Los fallos cuestan 1 s más,Los fallos cuestan 1 s más,Misses cost 1 s more,Erros custam 1 s a mais,Errori: 1 s in più
 El bonus de tiempo de cada barrio se reduce a la mitad,El bonus de tiempo de cada barrio se reduce a la mitad,Each district's time bonus is halved,Bônus de tempo por bairro reduzido à metade,Bonus tempo di quartiere dimezzato
 Cada jefe tiene un segundo efecto,Cada jefe tiene un segundo efecto,Every boss has a second effect,Cada chefe tem um segundo efeito,Ogni boss ha un secondo effetto
-Tope de interés −10,Tope de interés −10,Interest cap −10,Limite de juros −10,Limite interessi −10
+Tope de interés −5000,Tope de interés −5000,Interest cap −5000,Limite de juros −5000,Limite interessi −5000
 "Las parejas dan 1,5 s en vez de 2","Las parejas dan 1,5 s en vez de 2",Pairs give 1.5 s instead of 2,"Pares dão 1,5 s em vez de 2","Le coppie danno 1,5 s anziché 2"
 Empiezas con 40 s,Empiezas con 40 s,Start with 40 s,Comece com 40 s,Inizi con 40 s
 Holo,Holo,Holo,Holo,Olo
@@ -446,9 +446,9 @@ Fallar con ella no rompe el combo ni resta tiempo,Fallar con ella no rompe el co
 Marcada,Marcada,Marked,Marcada,Segnata
 Su dorso enseña el valor: siempre sabes dónde está,Su dorso enseña el valor: siempre sabes dónde está,Its back shows its value: you always know where it is,Mostra o valor no verso,Valore visibile sul retro
 Cada mesa empieza con +8 s,Cada mesa empieza con +8 s,Each board starts with +8 s,+8 s por mesa,+8 s a inizio tavolo
-+30 gemas por mesa,+30 gemas por mesa,+30 gems per board,+30 gemas por mesa,+30 gemme a tavolo
++15000 gemas por mesa,+15000 gemas por mesa,+15000 gems per board,+15000 gemas por mesa,+15000 gemme a tavolo
 Tienda un 20 % más barata,Tienda un 20 % más barata,Shop 20% cheaper,20 % de desconto na loja,Sconto del 20 % in negozio
-Tope de interés +30,Tope de interés +30,Interest cap +30,Limite de juros +30,Limite interessi +30
+Tope de interés +15000,Tope de interés +15000,Interest cap +15000,Limite de juros +15000,Limite interessi +15000
 Cada 8 s intercambia dos cartas tapadas,Cada 8 s intercambia dos cartas tapadas,"Every 8 s, swaps two hidden cards",Troca duas cartas ocultas a cada 8 s,Scambia due carte coperte ogni 8 s
 "El tiempo corre 1,5×","El tiempo corre 1,5×",Time runs 1.5× faster,"Tempo ×1,5","Tempo ×1,5"
 Sin vista previa; los fallos se ven solo 300 ms,Sin vista previa; los fallos se ven solo 300 ms,No preview; misses show for only 300 ms,Sem prévia. Erros visíveis por 300 ms,Niente anteprima. Errori visibili per 300 ms
@@ -467,7 +467,7 @@ No pasa nada,No pasa nada,Nothing happens,Nada acontece,Non succede nulla
 Cofre cerrado,Cofre cerrado,Locked chest,Baú trancado,Baule chiuso
 Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,Un cofre con la cerradura oxidada. Algo hace tic-tac dentro.,A chest with a rusty lock. Something inside is ticking.,Fechadura enferrujada. Algo faz tique-taque lá dentro.,Serratura arrugginita. Dentro qualcosa fa tic tac.
 Abrirlo,Abrirlo,Open it,Abrir,Apri
-50 %: +60 gemas. 50 %: −8 s,50 %: +60 gemas. 50 %: −8 s,50%: +60 gems. 50%: −8 s,50 %: +60 gemas. 50 %: −8 s,50 %: +60 gemme. 50 %: −8 s
+50 %: +30000 gemas. 50 %: −8 s,50 %: +30000 gemas. 50 %: −8 s,50%: +30000 gems. 50%: −8 s,50 %: +30000 gemas. 50 %: −8 s,50 %: +30000 gemme. 50 %: −8 s
 Dejarlo,Dejarlo,Leave it,Deixar,Lascia
 Altar de cristal,Altar de cristal,Crystal altar,Altar de cristal,Altare di cristallo
 Un altar que refleja las cartas en mil colores.,Un altar que refleja las cartas en mil colores.,An altar that reflects cards in a thousand colors.,Um altar reflete as cartas em mil cores.,Un altare riflette le carte in mille colori.
@@ -495,12 +495,12 @@ El tahúr,El tahúr,The cardsharp,O apostador,Il baro
 Apostarlo todo,Apostarlo todo,Bet it all,Apostar tudo,Punta tutto
 50 %: dobla tus gemas. 50 %: pierdes la mitad,50 %: dobla tus gemas. 50 %: pierdes la mitad,50%: double your gems. 50%: lose half,50 %: dobra as gemas. 50 %: perde metade,50 %: raddoppi i gemme. 50 %: perdi metà
 No apostar,No apostar,Don't bet,Não apostar,Non puntare
-+30 gemas al emparejarla,+30 gemas al emparejarla,+30 gems when matched,+30 gemas por par,+30 gemme per coppia
++15000 gemas al emparejarla,+15000 gemas al emparejarla,+15000 gems when matched,+15000 gemas por par,+15000 gemme per coppia
 +8 s; después se rompe y sale del mazo,+8 s; después se rompe y sale del mazo,+8 s; then it breaks and leaves the deck,"+8 s, depois quebra e sai do baralho","+8 s, poi si rompe ed esce dal mazzo"
 +4 s cada vez,+4 s cada vez,+4 s every time,+4 s por vez,+4 s ogni volta
 Enseña un momento las cartas tapadas vecinas,Enseña un momento las cartas tapadas vecinas,Briefly reveals the hidden cards next to it,Revela brevemente as cartas vizinhas,Rivela per poco le carte vicine
 Su pareja suma +1 extra al combo,Su pareja suma +1 extra al combo,Its pair adds +1 extra to the combo,O par dá +1 extra ao combo,La coppia dà +1 extra alla combo
-1 de cada 3 veces: +50 gemas,1 de cada 3 veces: +50 gemas,1 time in 3: +50 gems,1 em 3 vezes: +50 gemas,1 volta su 3: +50 gemme
+1 de cada 3 veces: +25000 gemas,1 de cada 3 veces: +25000 gemas,1 time in 3: +25000 gems,1 em 3 vezes: +25000 gemas,1 volta su 3: +25000 gemme
 Congela el reloj 5 s,Congela el reloj 5 s,Freezes the clock for 5 s,Congela o tempo por 5 s,Ferma il tempo per 5 s
 Haz un combo SEER (7 parejas seguidas),Haz un combo SEER (7 parejas seguidas),Make a SEER combo (7 pairs in a row),Faça um combo SEER (7 pares seguidos),Fai una combo SEER (7 coppie di fila)
 Limpia una mesa sin fallar,Limpia una mesa sin fallar,Clear a board without missing,Limpe uma mesa sem errar,Completa un tavolo senza errori
@@ -513,11 +513,11 @@ Gana una run,Gana una run,Win a run,Vença uma partida,Vinci una partita
 Derrota a 5 jefes,Derrota a 5 jefes,Defeat 5 bosses,Derrote 5 chefes,Sconfiggi 5 boss
 Empareja 10 cartas Gold,Empareja 10 cartas de oro,Match 10 Gold cards,Forme 10 pares de Ouro,Trova 10 coppie Oro
 Haz un combo GODLIKE (8 seguidas),Haz un combo GODLIKE (8 seguidas),Make a GODLIKE combo (8 in a row),Faça um combo GODLIKE (8 seguidos),Fai una combo GODLIKE (8 di fila)
-Gana 1500 gemas en total,Gana 1500 gemas en total,Earn 1500 gems in total,Ganhe 1500 gemas no total,Ottieni 1500 gemme in totale
+Gana 2 millones de gemas en total,Gana 2 millones de gemas en total,Earn 2 million gems in total,Ganhe 2 milhões de gemas no total,Ottieni 2 milioni di gemme in totale
 Derrota a Broken Clock,Derrota a Reloj roto,Defeat Broken Clock,Derrote o Relógio quebrado,Sconfiggi l'Orologio rotto
 Vive 5 eventos,Vive 5 eventos,Live through 5 events,Viva 5 eventos,Vivi 5 eventi
 Haz un combo INSANE (6 seguidas),Haz un combo INSANE (6 seguidas),Make an INSANE combo (6 in a row),Faça um combo INSANE (6 seguidos),Fai una combo INSANE (6 di fila)
-Gana 3000 gemas en total,Gana 3000 gemas en total,Earn 3000 gems in total,Ganhe 3000 gemas no total,Ottieni 3000 gemme in totale
+Gana 5 millones de gemas en total,Gana 5 millones de gemas en total,Earn 5 million gems in total,Ganhe 5 milhões de gemas no total,Ottieni 5 milioni di gemme in totale
 Compra 15 cartas en la tienda,Compra 15 cartas en la tienda,Buy 15 cards in the shop,Compre 15 cartas na loja,Compra 15 carte in negozio
 Primera victoria,Primera victoria,First win,Primeira vitória,Prima vittoria
 Ascendido,Ascendido,Ascended,Ascensão,Ascesa
@@ -545,7 +545,7 @@ Termina 7 runs diarias,Termina 7 runs diarias,Finish 7 daily runs,Termine 7 part
 Trotamundos,Trotamundos,Globetrotter,Viajante,Giramondo
 Vive 20 eventos,Vive 20 eventos,Live through 20 events,Viva 20 eventos,Vivi 20 eventi
 Magnate,Magnate,Tycoon,Magnata,Magnate
-Gana 10000 gemas en total,Gana 10000 gemas en total,Earn 10000 gems in total,Ganhe 10000 gemas no total,Ottieni 10000 gemme in totale
+Gana 20 millones de gemas en total,Gana 20 millones de gemas en total,Earn 20 million gems in total,Ganhe 20 milhões de gemas no total,Ottieni 20 milioni di gemme in totale
 Mesa superada,Mesa superada,Board cleared,Mesa vencida,Tavolo superato
 Jefe derrotado,Jefe derrotado,Boss defeated,Chefe derrotado,Boss sconfitto
 Tiempo sobrante,Tiempo sobrante,Time left,Tempo restante,Tempo rimasto
@@ -554,14 +554,14 @@ Set Oro,Set Oro,Gold set,Conjunto Ouro,Set Oro
 Interés,Interés,Interest,Juros,Interessi
 No pasa nada.,No pasa nada.,Nothing happens.,Nada aconteceu.,Non succede nulla.
 Te llevas %s.,Te llevas %s.,You get %s.,Você recebe %s.,Ottieni %s.
-¡Gemas! +100.,¡Gemas! +100.,Gems! +100.,+100 gemas!,+100 gemme!
+¡Gemas! +50000.,¡Gemas! +50000.,Gems! +50000.,+50000 gemas!,+50000 gemme!
 ¡Era una bomba! −8 s.,¡Era una bomba! −8 s.,It was a bomb! −8 s.,Era uma bomba! −8 s.,Era una bomba! −8 s.
 +5 s.,+5 s.,+5 s.,+5 s.,+5 s.
 +6 s.,+6 s.,+6 s.,+6 s.,+6 s.
 Se va silbando con tus 5 s.,Se va silbando con tus 5 s.,They walk off whistling with your 5 s.,Ele sai assobiando com suas 5 s.,Se ne va fischiettando con i tuoi 5 s.
 No tienes comodines. Se va con las manos vacías.,No tienes comodines. Se va con las manos vacías.,You have no jokers. They leave empty-handed.,Sem curingas. Ele sai de mãos vazias.,Niente jolly. Se ne va a mani vuote.
 Se lleva %s.,Se lleva %s.,They take %s.,Ele leva %s.,Si prende %s.
-+20 gemas.,+20 gemas.,+20 gems.,+20 gemas.,+20 gemme.
++10000 gemas.,+10000 gemas.,+10000 gems.,+10000 gemas.,+10000 gemme.
 ¡Doble! +%d gemas.,¡Doble! +%d gemas.,Double! +%d gems.,Dobrou! +%d gemas.,Raddoppio! +%d gemme.
 Pierdes %d gemas.,Pierdes %d gemas.,You lose %d gems.,Você perde %d gemas.,Perdi %d gemme.
 %s ahora es %s.,%s ahora es %s.,%s is now %s.,%s agora é %s.,%s ora è %s.
@@ -579,7 +579,7 @@ Dado,Dado,Dice,Dado,Dado
 ¡RAYO!,¡RAYO!,BOLT!,RAIO!,FULMINE!
 Empareja sola otra pareja tapada al azar,Empareja sola otra pareja tapada al azar,Matches another random hidden pair by itself,Forma outro par oculto ao acaso,Trova un'altra coppia coperta a caso
 Enseña un momento su fila y su columna,Enseña un momento su fila y su columna,Briefly reveals its row and column,Revela brevemente a linha e a coluna,Rivela per poco riga e colonna
-+10 gemas por cada pareja hecha en la mesa (máx. 60),+10 gemas por cada pareja hecha en la mesa (máx. 60),+10 gems per pair made on this board (max 60),+10 gemas por par na mesa (máx. 60),+10 gemme per coppia al tavolo (max 60)
++5000 gemas por cada pareja hecha en la mesa (máx. 30000),+5000 gemas por cada pareja hecha en la mesa (máx. 30000),+5000 gems per pair made on this board (max 30000),+5000 gemas por par na mesa (máx. 30000),+5000 gemme per coppia al tavolo (max 30000)
 Devuelve 2 s por cada fallo de la mesa (máx. 8 s),Devuelve 2 s por cada fallo de la mesa (máx. 8 s),Gives back 2 s per miss on this board (max 8 s),Recupera 2 s por erro na mesa (máx. 8 s),Recupera 2 s per errore al tavolo (max 8 s)
 Baraja las cartas tapadas y luego las enseña todas un momento,Baraja las cartas tapadas y luego las enseña todas un momento,"Shuffles the hidden cards, then briefly shows them all",Embaralha as cartas ocultas e revela todas por um instante,Mescola le carte coperte e le mostra per un istante
 Hoguera,Hoguera,Bonfire,Fogueira,Falò
@@ -613,13 +613,13 @@ La siguiente carta de efecto que emparejes en la mesa actúa una vez más,La sig
 +5000 puntos por cada carta con edición emparejada en la mesa (contando esta),+5000 puntos por cada carta con edición emparejada en la mesa (contando esta),+5000 points for each card with an edition matched on this board (this one included),+5000 pontos por carta com edição combinada na mesa (inclui esta),+5000 punti per carta con edizione abbinata al tavolo (inclusa questa)
 Las cartas Holo de la mesa dan el doble desde ahora,Las cartas Holo de la mesa dan el doble desde ahora,Holo cards on this board give double from now on,Cartas Holo valem o dobro até o fim da mesa,Le carte Olo valgono doppio fino a fine tavolo
 +1000 puntos por cada segundo que te quede (máx. 40000),+1000 puntos por cada segundo que te quede (máx. 40000),+1000 points per second left on the clock (max 40000),+1000 pontos por segundo restante (máx. 40000),+1000 punti per secondo rimasto (max 40000)
-"1 de cada 4 veces: +40000 puntos; si no, +10 gemas","1 de cada 4 veces: +40000 puntos; si no, +10 gemas",1 time in 4: +40000 points; otherwise +10 gems,"1 em 4 vezes: +40000 pontos. Senão, +10 gemas","1 volta su 4: +40000 punti, altrimenti +10 gemme"
+"1 de cada 4 veces: +40000 puntos; si no, +5000 gemas","1 de cada 4 veces: +40000 puntos; si no, +5000 gemas",1 time in 4: +40000 points; otherwise +5000 gems,"1 em 4 vezes: +40000 pontos. Senão, +5000 gemas","1 volta su 4: +40000 punti, altrimenti +5000 gemme"
 +5000 puntos por cada fallo de la mesa (máx. 40000),+5000 puntos por cada fallo de la mesa (máx. 40000),+5000 points per miss on this board (max 40000),+5000 pontos por erro na mesa (máx. 40000),+5000 punti per errore al tavolo (max 40000)
 Cierra 15 combos,Cierra 15 combos,Close 15 combos,Feche 15 combos,Chiudi 15 combo
 Compra 8 cartas en la tienda,Compra 8 cartas en la tienda,Buy 8 cards in the shop,Compre 8 cartas na loja,Compra 8 carte in negozio
 Haz 200000 puntos en una mesa,Haz 200000 puntos en una mesa,Score 200000 points on one board,Faça 200000 pontos numa mesa,Fai 200000 punti in un tavolo
 Limpia 2 mesas sin fallar,Limpia 2 mesas sin fallar,Clear 2 boards without missing,Limpe 2 mesas sem errar,Completa 2 tavoli senza errori
-Gana 2000 gemas en total,Gana 2000 gemas en total,Earn 2000 gems in total,Ganhe 2000 gemas no total,Ottieni 2000 gemme in totale
+Gana 3 millones de gemas en total,Gana 3 millones de gemas en total,Earn 3 million gems in total,Ganhe 3 milhões de gemas no total,Ottieni 3 milioni di gemme in totale
 Pierde 2 runs,Pierde 2 runs,Lose 2 runs,Perca 2 partidas,Perdi 2 partite
 Haz 120000 puntos en una mesa,Haz 120000 puntos en una mesa,Score 120000 points on one board,Faça 120000 pontos numa mesa,Fai 120000 punti in un tavolo
 Derrota a 2 jefes,Derrota a 2 jefes,Defeat 2 bosses,Derrote 2 chefes,Sconfiggi 2 boss
@@ -663,7 +663,7 @@ ESTA CARTA TENIA UN EFECTO Y SE HA ACTIVADO AL EMPAREJARLA. LAS COMPRARAS EN LA 
 MESA SUPERADA,MESA SUPERADA,BOARD CLEARED,MESA VENCIDA,TAVOLO SUPERATO
 HAS LIMPIADO LA MESA CON LOS PUNTOS NECESARIOS. AHORA VERAS CUANTAS GEMAS GANAS.,¡META ALCANZADA! MIRA CUÁNTAS GEMAS HAS GANADO.,TARGET REACHED! CHECK YOUR EARNINGS.,META ATINGIDA! VEJA QUANTAS GEMAS GANHOU.,OBIETTIVO RAGGIUNTO! SCOPRI QUANTI GEMME HAI VINTO.
 EL RECUENTO,EL RECUENTO,THE TALLY,CONTAGEM,CONTEGGIO
-"GANAS GEMAS POR SUPERAR LA MESA, POR EL TIEMPO QUE TE SOBRA Y POR LOS COMBOS LARGOS. ADEMAS, CADA 150 GEMAS QUE GUARDES TE DAN 10 DE INTERES (CON UN TOPE).","GANAS GEMAS POR VICTORIA, TIEMPO SOBRANTE Y COMBOS LARGOS. CADA 150 GEMAS AHORRADAS DAN 10 DE INTERÉS HASTA EL TOPE.","EARN GEMS FOR WINS, SPARE TIME AND LONG COMBOS. EVERY 150 GEMS SAVED EARN 10 INTEREST UP TO THE CAP.","GANHE GEMAS POR VITÓRIA, TEMPO RESTANTE E COMBOS LONGOS. CADA 150 GEMAS GUARDADAS DÃO 10 DE JUROS ATÉ O LIMITE.","GUADAGNI GEMME PER VITTORIA, TEMPO RIMASTO E COMBO LUNGHE. OGNI 150 GEMME RISPARMIATI NE FRUTTANO 10 FINO AL LIMITE."
+"GANAS GEMAS POR SUPERAR LA MESA, POR EL TIEMPO QUE TE SOBRA Y POR LOS COMBOS LARGOS. ADEMAS, CADA 75000 GEMAS QUE GUARDES TE DAN 5000 DE INTERES (CON UN TOPE).","GANAS GEMAS POR VICTORIA, TIEMPO SOBRANTE Y COMBOS LARGOS. CADA 75000 GEMAS AHORRADAS DAN 5000 DE INTERÉS HASTA EL TOPE.","EARN GEMS FOR WINS, SPARE TIME AND LONG COMBOS. EVERY 75000 GEMS SAVED EARN 5000 INTEREST UP TO THE CAP.","GANHE GEMAS POR VITÓRIA, TEMPO RESTANTE E COMBOS LONGOS. CADA 75000 GEMAS GUARDADAS DÃO 5000 DE JUROS ATÉ O LIMITE.","GUADAGNI GEMME PER VITTORIA, TEMPO RIMASTO E COMBO LUNGHE. OGNI 75000 GEMME RISPARMIATI NE FRUTTANO 5000 FINO AL LIMITE."
 EL MAPA,EL MAPA,THE MAP,MAPA,MAPPA
 "ELIGE TU RUTA AL JEFE. LA ? OCULTA UN EVENTO, UN RETO O UN PREMIO.","ELIGE TU RUTA AL JEFE. LA ? OCULTA UN EVENTO, UN RETO O UN PREMIO.","CHOOSE A PATH TO THE BOSS. THE ? HIDES AN EVENT, CHALLENGE OR REWARD.","ESCOLHA A ROTA ATÉ O CHEFE. A ? ESCONDE UM EVENTO, DESAFIO OU PRÊMIO.","SCEGLI LA STRADA PER IL BOSS. IL ? NASCONDE UN EVENTO, UNA SFIDA O UN PREMIO."
 LA TIENDA,LA TIENDA,THE SHOP,LOJA,NEGOZIO
@@ -672,7 +672,7 @@ CONSTRUYE TU MAZO,CONSTRUYE TU MAZO,BUILD YOUR DECK,MONTE SEU BARALHO,CREA IL MA
 "LAS CARTAS DE EFECTO ENTRAN EN TU MAZO Y SALEN EN LAS MESAS. MUCHAS COMBINAN ENTRE SI (POR PALO, POR COMBO, POR EDICIONES...). LAS EDICIONES (HOLO, FANTASMA, MARCADA) MEJORAN UNA CARTA QUE YA TIENES.","COMBINA CARTAS POR PALO, COMBO O EDICIÓN. HOLO, FANTASMA Y MARCADA MEJORAN CARTAS DEL MAZO.","COMBINE CARDS BY SUIT, COMBO OR EDITION. HOLO, GHOST AND MARKED UPGRADE CARDS IN YOUR DECK.","COMBINE CARTAS POR NAIPE, COMBO OU EDIÇÃO. HOLO, FANTASMA E MARCADA MELHORAM CARTAS DO BARALHO.","ABBINA LE CARTE PER SEME, COMBO O EDIZIONE. OLO, FANTASMA E SEGNATA MIGLIORANO LE CARTE DEL MAZZO."
 MAS OPCIONES,MÁS OPCIONES,MORE OPTIONS,MAIS OPÇÕES,ALTRE OPZIONI
 COMPRAR 10 S RESTA GEMAS A TU PUNTUACIÓN. TODO LO DEMÁS CUESTA SEGUNDOS. VENDE COMODINES PARA RECUPERAR TIEMPO.,COMPRAR 10 S RESTA GEMAS A TU PUNTUACIÓN. TODO LO DEMÁS CUESTA SEGUNDOS. VENDE COMODINES PARA RECUPERAR TIEMPO.,BUYING 10 S LOWERS YOUR SCORE. EVERYTHING ELSE COSTS SECONDS. SELL JOKERS FOR TIME.,COMPRAR 10 S REDUZ SUA PONTUAÇÃO. O RESTO CUSTA SEGUNDOS. VENDA CURINGAS PARA GANHAR TEMPO.,COMPRARE 10 S RIDUCE IL PUNTEGGIO. IL RESTO COSTA SECONDI. VENDI JOLLY PER OTTENERE TEMPO.
-"GRATIS: ELIGE UNO DE LOS TRES. SI TIENES TODOS LOS HUECOS LLENOS, VENDE UNO PRIMERO O SALTA Y TE LLEVAS 10 GEMAS.",ELIGE UNO GRATIS. ¿SIN HUECOS? VENDE UNO O SALTA POR 10 GEMAS.,PICK ONE FREE. NO SLOTS? SELL ONE OR SKIP FOR 10 GEMS.,ESCOLHA UM GRÁTIS. SEM ESPAÇO? VENDA UM OU PULE PARA GANHAR 10 GEMAS.,SCEGLINE UNO GRATIS. SPAZI PIENI? VENDI UN JOLLY O SALTA PER 10 GEMME.
+"GRATIS: ELIGE UNO DE LOS TRES. SI TIENES TODOS LOS HUECOS LLENOS, VENDE UNO PRIMERO O SALTA Y TE LLEVAS 5000 GEMAS.",ELIGE UNO GRATIS. ¿SIN HUECOS? VENDE UNO O SALTA POR 5000 GEMAS.,PICK ONE FREE. NO SLOTS? SELL ONE OR SKIP FOR 5000 GEMS.,ESCOLHA UM GRÁTIS. SEM ESPAÇO? VENDA UM OU PULE PARA GANHAR 5000 GEMAS.,SCEGLINE UNO GRATIS. SPAZI PIENI? VENDI UN JOLLY O SALTA PER 5000 GEMME.
 ALGO PASA EN EL CAMINO. ELIGE UNA DE LAS DOS OPCIONES: CASI SIEMPRE ES ARRIESGAR ALGO PARA GANAR OTRA COSA.,ELIGE UNA OPCIÓN. ¿MERECE LA PENA EL RIESGO?,PICK AN OPTION. WORTH THE RISK?,ESCOLHA UMA OPÇÃO. VALE A PENA ARRISCAR?,SCEGLI UN'OPZIONE. VALE LA PENA RISCHIARE?
 "LLEVA UNO DE LOS EFECTOS DE LOS JEFES, PERO PAGA MUCHAS MAS GEMAS.",EFECTO DE JEFE Y MUCHAS MÁS GEMAS.,BOSS EFFECT. MORE GEMS.,EFEITO DE CHEFE E MUITO MAIS GEMAS.,EFFETTO BOSS E MOLTE PIÙ GEMME.
 EL JEFE,EL JEFE,THE BOSS,CHEFE,BOSS
@@ -738,7 +738,7 @@ CADA 25 S PASA EL METRO Y SE ENSEÑA UN MOMENTO UNA PAREJA TAPADA.,CADA 25 S PAS
 VERTIGO,VÉRTIGO,VERTIGO,VERTIGEM,VERTIGINI
 LOS FALLOS CUESTAN UN 25 % MAS DE TIEMPO.,LOS FALLOS CUESTAN UN 25 % MÁS DE TIEMPO.,MISSES COST 25% MORE TIME.,ERROS CUSTAM 25 % MAIS TEMPO.,GLI ERRORI COSTANO IL 25 % DI TEMPO IN PIÙ.
 LA TOMBOLA,LA TÓMBOLA,THE RAFFLE,SORTEIO,LOTTERIA
-1 DE CADA 5 PAREJAS TE TOCA 10 GEMAS.,1 DE CADA 5 PAREJAS TE TOCA 10 GEMAS.,1 IN 5 PAIRS WINS YOU 10 GEMS.,1 EM 5 PARES DÁ 10 GEMAS.,1 COPPIA SU 5 DÀ 10 GEMME.
+1 DE CADA 5 PAREJAS TE TOCA 5000 GEMAS.,1 DE CADA 5 PAREJAS TE TOCA 5000 GEMAS.,1 IN 5 PAIRS WINS YOU 5000 GEMS.,1 EM 5 PARES DÁ 5000 GEMAS.,1 COPPIA SU 5 DÀ 5000 GEMME.
 CAMBIA DOS CARTAS,CAMBIA DOS CARTAS,SWAPS TWO CARDS,TROCA DUAS CARTAS,SCAMBIA DUE CARTE
 ¡PASA!,¡PASA!,PASSES BY!,PASSOU!,PASSA!
 Tómbola,Tómbola,Raffle,Sorteio,Lotteria
@@ -1075,7 +1075,7 @@ The Thief,El ladrón,The Thief,Ladrão,Ladro
 Drought,Sequía,Drought,Seca,Siccità
 Poltergeist,Poltergeist,Poltergeist,Poltergeist,Poltergeist
 The Taxman,El recaudador,The Taxman,Cobrador,Esattore
-+20 gemas,+20 gemas,+20 gems,+20 gemas,+20 gemme
++10000 gemas,+10000 gemas,+10000 gems,+10000 gemas,+10000 gemme
 Gold,Oro,Gold,Ouro,Oro
 Glass,Cristal,Glass,Vidro,Vetro
 Clock,Reloj,Clock,Relógio,Orologio
@@ -1132,7 +1132,7 @@ Cada fase invierte el orden de las cartas,Cada fase invierte el orden de las car
 Tahúr,Tahúr,Gambler,Apostador,Baro
 "Combos ×1,5 y fallos ×2","Combos ×1,5 y fallos ×2",Combos ×1.5 and miss cost ×2,"Combos ×1,5 e custo do erro ×2","Combo ×1,5 e penalità ×2"
 Devorador,Devorador,Devourer,Devorador,Divoratore
-Pierdes 10 gemas por fallo,Pierdes 10 gemas por fallo,Lose 10 gems per miss,Perca 10 gemas por erro,Perdi 10 gemme per errore
+Pierdes 5000 gemas por fallo,Pierdes 5000 gemas por fallo,Lose 5000 gems per miss,Perca 5000 gemas por erro,Perdi 5000 gemme per errore
 Director,Director,Director,Diretor,Direttore
 "Intercambio, espejo y doble penalización","Intercambio, espejo y doble penalización","Swap, mirror and double penalty","Troca, espelho e penalidade dupla","Scambio, specchio e penalità doppia"
 Ojo,Ojo,Eye,Olho,Occhio
