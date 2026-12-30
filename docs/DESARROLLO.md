@@ -103,7 +103,8 @@ puntero propio para el mando y efectos ligeros. `SP_HANDHELD=1` lo simula en PC,
 `tests/handheld.gd` lo comprueba. En ese perfil la mesa ocupa casi todo el
 alto y los marcadores se aprietan a los lados: las medidas están en
 `src/ui/table_fit.gd` y `tests/handheld_tour.gd` saca capturas de cada mesa. Para montar el port, junta `tools/muos/SuperParia.sh`
-y `tools/muos/superparia/` con `superparia.arm64` y `superparia.pck`. Usa Westonpack,
+y `tools/muos/superparia/` con `superparia.arm64` y `superparia.pck`. La carátula sale de
+`tools/muos/art/cover.tscn`. Usa Westonpack,
 porque Godot 4 necesita un escritorio que muOS no tiene.
 
 ## Rendimiento en móvil
