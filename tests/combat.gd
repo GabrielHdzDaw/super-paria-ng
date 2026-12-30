@@ -151,7 +151,7 @@ func _play(deck: String) -> void:
 				await process_frame
 	check(session.combat.phase == CombatRun.Phase.WON and session.combat.beaten == 9, deck + ": gana la run")
 	check(rounds >= 2, deck + ": se reparten varias mesas")
-	check(acts.size() == 5, deck + ": salen todas las acciones enemigas")
+	check(acts.size() == 5, deck + ": salen todas las acciones enemigas " + str(acts.keys()))
 	check(not session.has_combat() and not FileAccess.file_exists(session.COMBAT_PATH), "la run terminada se borra")
 	print(deck, " vida ", session.combat.hp, " mazo ", session.combat.deck.size(), " mesas ", rounds)
 
