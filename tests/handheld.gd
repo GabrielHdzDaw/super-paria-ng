@@ -88,6 +88,20 @@ func _run() -> void:
 		await _aim(game.views[i])
 		assert(_hovered() == game.views[i], "6x5: carta %d" % i)
 	await _shot("arcade")
+	var full: Rect2 = game._frame.get_global_rect()
+	assert(root.get_visible_rect().encloses(full), "la mesa cabe en la pantalla")
+	assert(game.board.scale.x > 1.1, "6x5 ampliada")
+	session.start_versus(5)
+	await create_timer(0.1).timeout
+	while root.get_node("Scenes").is_busy() or current_scene == game or current_scene == null:
+		await process_frame
+	game = current_scene
+	while game.engine.status != GameEngine.Status.PLAYING:
+		await process_frame
+	assert(not game._frame.get_global_rect().intersects(game._rival_frame.get_global_rect()), "las dos mesas no se pisan")
+	for i in game.views.size():
+		await _aim(game.views[i])
+		assert(_hovered() == game.views[i], "versus: carta %d" % i)
 	print("Consola OK")
 	unload_current_scene()
 	root.get_node("Audio").queue_free()

@@ -150,7 +150,7 @@ func _cover() -> void:
 	_dim.position = -Vector2(20, 20)
 	_dim.size = vis + Vector2(40, 40)
 	_world.size = Vector2i(vis)
-	_bar.position = off + Vector2(320 - 110, 322)
+	_bar.position = off + Vector2(320 - 110, 322 + TableFit.rise(self))
 	_bar.size = Vector2(220, 32)
 	_dirty = true
 

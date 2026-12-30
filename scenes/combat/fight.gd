@@ -13,7 +13,7 @@ const DEAL_DELAY := 0.06
 const PREVIEW := 1.0
 const MISS_SHOW := 0.6
 const FIGHTER_Y := 40.0
-const BAR := Vector2(150, 16)
+var BAR := Vector2(150, 16)
 const COLORS := {"hit": Palette.CREAM, "heal": Palette.PINK, "guard": Palette.MINT, "burn": Palette.ORANGE}
 const Z_HUD := 10
 const Z_FX := 100
@@ -39,6 +39,8 @@ var _foe_state: Label
 var _intent: Label
 var _combo: Label
 var _ending := false
+## Consola portátil: lo que sobra por arriba y por abajo (0 en el resto).
+var _rise := 0.0
 ## Cuenta las mesas: lo que quede de la anterior se descarta.
 var _round := 0
 
@@ -48,6 +50,7 @@ func _ready() -> void:
 	run = Session.combat
 	battle = Battle.new(run)
 	battle.event.connect(_on_event)
+	_rise = TableFit.rise(self)
 	_build_ui()
 	Audio.play_music("boss" if run.is_boss() else "run")
 	_spawn()
@@ -77,22 +80,33 @@ func _build_ui() -> void:
 	board.position = BOARD_POS
 	board.size = BOARD_SIZE
 	_table_layer.add_child(board)
+	if _rise > 0.0:
+		BAR.x = TableFit.SIDE - 20.0
+		var k := TableFit.scale(BOARD_SIZE, 640.0 - 2.0 * TableFit.SIDE, _rise)
+		var mid := Vector2(320, TableFit.middle(_rise))
+		board.pivot_offset = BOARD_SIZE / 2
+		board.scale = Vector2(k, k)
+		board.position = (mid - BOARD_SIZE / 2).round()
+		_frame.size = ((BOARD_SIZE + TableFit.RAIL) * k).round()
+		_frame.position = (mid - _frame.size / 2).round()
 
 	var place := UI.title(tr("BARRIO %d · COMBATE %d") % [run.district() + 1, run.step % CombatRun.PER_DISTRICT + 1], 20, Palette.RED if run.is_boss() else Palette.CREAM)
 	if run.is_boss():
 		place.text = tr("BARRIO %d · JEFE") % (run.district() + 1)
-	place.position = Vector2(20, 12)
+	place.position = Vector2(20, 12 - _rise)
 	_hud(place, 0.72, 2.0)
 	_combo = UI.title("", 40, Palette.GOLD, 6)
 	_combo.size = Vector2(240, 40)
-	_combo.position = Vector2(200, 2)
+	_combo.position = Vector2(200, 2 - _rise)
 	_combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hud(_combo, 0.72, 2.0)
 
 	me = Fighter.seat(Avatar.current(), false)
 	foe = Fighter.seat(_spec(), true)
-	me.position = Vector2(roundf((204 - me.size.x) / 2), FIGHTER_Y)
-	foe.position = Vector2(roundf(640 - (204 + foe.size.x) / 2), FIGHTER_Y)
+	var gap := 144.0 if _rise > 0.0 else 204.0
+	var top := FIGHTER_Y - _rise + 6.0 if _rise > 0.0 else FIGHTER_Y
+	me.position = Vector2(roundf((gap - me.size.x) / 2), top)
+	foe.position = Vector2(roundf(640 - (gap + foe.size.x) / 2), top)
 	for f: Fighter in [me, foe]:
 		_hud(f, 0.9, 4.0)
 		f.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -105,8 +119,8 @@ func _build_ui() -> void:
 			out.append([_act_text(a), Palette.PARCHMENT])
 		return out)
 
-	var y := FIGHTER_Y + me.size.y + 4
-	var mine := _column(27, y)
+	var y := top + me.size.y + 4
+	var mine := _column(10 if _rise > 0.0 else 27, y)
 	mine.add_child(UI.title("TÚ", 20, Palette.CYAN))
 	_my_hp = CombatBar.make(BAR, Palette.RED)
 	mine.add_child(_my_hp)
@@ -115,8 +129,9 @@ func _build_ui() -> void:
 	for l in [["♠ DAÑO", "S"], ["♥ CURA", "H"], ["♣ ESCUDO", "C"], ["♦ FUEGO", "D"]]:
 		mine.add_child(UI.text(l[0], CombatRun.SUIT_COLORS[l[1]]))
 
-	var theirs := _column(463, y)
-	theirs.add_child(UI.title(run.foe()["name"], 20, Color(_spec()["color"])))
+	var theirs := _column(630 - BAR.x if _rise > 0.0 else 463.0, y)
+	var who := UI.title(run.foe()["name"], 20, Color(_spec()["color"]))
+	theirs.add_child(who)
 	_foe_hp = CombatBar.make(BAR, Palette.RED)
 	theirs.add_child(_foe_hp)
 	_foe_state = UI.text("", Palette.ORANGE)
@@ -124,6 +139,10 @@ func _build_ui() -> void:
 	theirs.add_child(UI.text("PRÓXIMO TURNO", Palette.STONE))
 	_intent = UI.title("", 20, Palette.GOLD)
 	theirs.add_child(_intent)
+	if _rise > 0.0:
+		for l: Label in [who, _intent]:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD
+			l.custom_minimum_size.x = BAR.x
 	_charge = CombatBar.make(Vector2(BAR.x, 8), Palette.GOLD, false)
 	theirs.add_child(_charge)
 
@@ -133,7 +152,7 @@ func _build_ui() -> void:
 		add_child(pb)
 	else:
 		var hint := UI.text("START: PAUSA" if Session.handheld else "CLIC DERECHO: PAUSA", Palette.STONE)
-		hint.position = Vector2(20, 340)
+		hint.position = Vector2(20 if _rise == 0.0 else 6, 340 + _rise)
 		add_child(hint)
 
 	fx = Control.new()
@@ -211,7 +230,7 @@ func _drop_table() -> void:
 	var falling: Array[Control] = [board, _frame]
 	var rest: Array[float] = [board.position.y, _frame.position.y]
 	for c in falling:
-		c.position.y -= DROP_HEIGHT
+		c.position.y -= DROP_HEIGHT + _rise * 2.0
 	await _wait(0.45 if Scenes.is_busy() else 0.1)
 	Audio.play_sfx("woosh", -8.0, 0.7)
 	var fall := create_tween().set_parallel()
@@ -293,7 +312,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			foe.react("laugh", 1.2)
 			if d["broken"] >= 2:
 				Audio.play_sfx("scratch", -2.0)
-			UI.float_text(fx, "-%d s" % int(Battle.MISS_PUSH), Vector2(600, 236), Palette.RED)
+			UI.float_text(fx, "-%d s" % int(Battle.MISS_PUSH), Vector2(600 - _rise / 2, 236), Palette.RED)
 			get_tree().create_timer(MISS_SHOW, false).timeout.connect(battle.hide_miss)
 		"miss_hidden":
 			Audio.play_sfx("flip", -6.0)
@@ -310,7 +329,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 		"burn": _say(foe, tr("+%d FUEGO") % d["n"], Palette.ORANGE)
 		"heal": _say(me, "+%d" % d["n"], Palette.PINK)
 		"guard": _say(me, tr("+%d ESCUDO") % d["n"], Palette.MINT)
-		"delay": UI.float_text(fx, "+%d s" % int(d["n"]), Vector2(600, 236), Palette.MINT)
+		"delay": UI.float_text(fx, "+%d s" % int(d["n"]), Vector2(600 - _rise / 2, 236), Palette.MINT)
 		"peek": _peek(d["indices"])
 		"thorns": _number(me, d, Palette.RED)
 		"foe_act": _on_foe_act(d["act"])

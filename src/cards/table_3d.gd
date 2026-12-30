@@ -77,7 +77,8 @@ func setup(board: Control, cards: Array[CardView], rival := false) -> void:
 	size = board.size + PAD * 2.0
 	center = board.size / 2.0
 	board.add_child(self)
-	world.size = Vector2i(size)
+	# si el tablero se ve ampliado, se dibuja con esos píxeles de más
+	world.size = Vector2i((size * maxf(1.0, board.scale.x)).round())
 	world.own_world_3d = true
 	world.gui_disable_input = true
 	world.transparent_bg = true

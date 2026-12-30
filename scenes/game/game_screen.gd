@@ -10,6 +10,10 @@ var BOARD_POS := Vector2(215, 56)
 var _square := false
 ## Columnas de los paneles laterales: x de la izquierda, x de la derecha.
 var _side_x := Vector2(40, 450)
+## Ancho de esos paneles.
+var _side_w := 170.0
+## Consola portátil: lo que sobra por arriba y por abajo (0 en el resto).
+var _rise := 0.0
 ## Versus: dos mesas a tamaño normal, P1 (quien crea la partida) a la izquierda.
 const VS_POS := [Vector2(90, 56), Vector2(340, 56)]
 const DEAL_DELAY := 0.08
@@ -116,6 +120,12 @@ func _ready() -> void:
 		# centro de la mesa en (320, 196), como en la clásica
 		BOARD_POS = Vector2(320, 196) - (CARD * 4 + GAP * 3) / 2
 		_side_x = Vector2(14, 482)
+		_side_w = 138.0
+	_rise = TableFit.rise(self)
+	if _rise > 0.0:
+		var side := TableFit.SIDE if Session.mode == Session.Mode.RUN else TableFit.SIDE_THIN
+		_side_w = side - 10.0
+		_side_x = Vector2(6, 640.0 - side + 4)
 	_build_ui()
 	tick_timer.wait_time = 1.0
 	tick_timer.timeout.connect(_on_tick)
@@ -188,11 +198,13 @@ func _build_ui() -> void:
 		rival_board.size = board_size
 		rival_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		table.add_child(rival_board)
+	if _rise > 0.0 and Session.mode == Session.Mode.VERSUS:
+		_fit_versus()
 	Parallax.register(table, 1.35)
 
 	# HUD
 	var hud := HBoxContainer.new()
-	hud.position = Vector2(20, 6)
+	hud.position = Vector2(20, 6 - _rise)
 	hud.size = Vector2(600, 40)
 	hud.alignment = BoxContainer.ALIGNMENT_CENTER
 	_impact.mount(self, hud, 0.72)
@@ -223,10 +235,10 @@ func _build_ui() -> void:
 	if Session.mode == Session.Mode.RUN:
 		_rival_id = Session.run.current_rival()
 	var left := VBoxContainer.new()
-	left.position = Vector2(_side_x.x, 60)
+	left.position = Vector2(_side_x.x, 60 - _rise * 0.7)
 	if Session.mode == Session.Mode.RUN:
 		_build_fighters()
-		left.position = Vector2(0, FIGHTER_Y + me.size.y + 4)
+		left.position = Vector2(0, me.position.y + me.size.y + 4)
 	left.size = Vector2(140, 260)
 	left.add_theme_constant_override("separation", 6)
 	_impact.mount(self, left, 1.0)
@@ -250,8 +262,8 @@ func _build_ui() -> void:
 	# columna derecha: el rival (si lo hay) y los combos cobrados. El
 	# multiplicador ya no tiene contador fijo: sale junto al nombre del combo.
 	var right := VBoxContainer.new()
-	right.position = Vector2(_side_x.y, FIGHTER_Y + foe.size.y + 2 if foe else 56.0)
-	right.size = Vector2(170 - (_side_x.y - 450), 270)
+	right.position = Vector2(_side_x.y, foe.position.y + foe.size.y + 2 if foe else 56.0 - _rise * 0.7)
+	right.size = Vector2(_side_w, 270)
 	right.add_theme_constant_override("separation", 4)
 	_impact.mount(self, right, 1.0)
 	Parallax.register(right, 5.0)
@@ -264,7 +276,7 @@ func _build_ui() -> void:
 
 	# puntuación que crece al cerrar combos
 	var score_box := VBoxContainer.new()
-	score_box.position = Vector2(_side_x.y, 284)
+	score_box.position = Vector2(_side_x.y, 284 + _rise)
 	score_box.add_theme_constant_override("separation", 0)
 	_impact.mount(self, score_box, 1.15)
 	_tut_score = score_box
@@ -277,7 +289,7 @@ func _build_ui() -> void:
 		lbl_goal = UI.text("", Palette.PARCHMENT)
 		score_box.add_child(lbl_goal)
 		var track := ColorRect.new()
-		track.custom_minimum_size = Vector2(132, 5)
+		track.custom_minimum_size = Vector2(minf(132, _side_w), 5)
 		track.color = Palette.STONE.darkened(0.55)
 		score_box.add_child(track)
 		_pending_bar = ColorRect.new()
@@ -287,17 +299,17 @@ func _build_ui() -> void:
 		_bank_bar.color = Palette.MINT
 		track.add_child(_bank_bar)
 		_items = HBoxContainer.new()
-		_items.position = Vector2(_side_x.x, 294)
+		_items.position = Vector2(_side_x.x, 294 + _rise)
 		if Session.run.wager >= 0:
 			_challenge = UI.text("", Palette.GOLD)
-			_challenge.position = Vector2(_side_x.x, 277)
+			_challenge.position = Vector2(_side_x.x, 277 + _rise)
 			add_child(_challenge)
 		add_child(_items)
 	score_box.visible = Session.mode != Session.Mode.VERSUS
 
 	if Session.mode == Session.Mode.ZEN:
 		var fin := UI.button("TERMINAR", _finish_zen)
-		fin.position = Vector2(540, 326)
+		fin.position = Vector2(540, 326 + _rise)
 		add_child(fin)
 
 	var hint: Control
@@ -308,7 +320,7 @@ func _build_ui() -> void:
 		hint = pb
 	else:
 		hint = UI.text("START: PAUSA" if Session.handheld else "CLIC DERECHO: PAUSA", Palette.STONE)
-		hint.position = Vector2(20, 340)
+		hint.position = Vector2(20 if _rise == 0.0 else 6, 340 + _rise)
 	add_child(hint)
 
 	fx_layer = Control.new()
@@ -322,7 +334,7 @@ func _build_ui() -> void:
 	fx_layer.add_child(_flight)
 	_flight.credited.connect(_credit_gem)
 	_fever_label = UI.title("", 20, Palette.GOLD)
-	_fever_label.position = Vector2(12, 35)
+	_fever_label.position = Vector2(12, 35 - _rise)
 	_fever_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx_layer.add_child(_fever_label)
 
@@ -358,6 +370,7 @@ func _card_center(i: int) -> Vector2:
 
 ## Desde dónde cae la mesa al empezar: por encima de la pantalla.
 const DROP_HEIGHT := 400.0
+const DROP_HANDHELD := 520.0
 const SCREEN_CENTER := Vector2(320, 180)
 
 
@@ -374,14 +387,36 @@ func _layout_board() -> void:
 	var k := minf(1.0, minf(BOARD_MAX.x / sz.x, BOARD_MAX.y / sz.y))
 	var base := Vector2(CARD.x * 4 + GAP.x * 3, CARD.y * 4 + GAP.y * 3)
 	var center := BOARD_POS + base / 2
+	var edge := 10.0
+	if _rise > 0.0:
+		k = TableFit.scale(sz, 640.0 - 2.0 * (TableFit.SIDE if Session.mode == Session.Mode.RUN else TableFit.SIDE_THIN), _rise)
+		center = Vector2(320, TableFit.middle(_rise))
+		edge = 10.0 * k
 	board.size = sz
 	board.scale = Vector2(k, k)
 	board.set_meta("base_scale", board.scale)
 	board.pivot_offset = sz / 2  # se escala desde el centro
 	_board_pos = (center - sz / 2).round()
 	board.position = _board_pos
-	_frame.position = (center - sz * k / 2).round() - Vector2(10, 10)
-	_frame.size = (sz * k).round() + Vector2(20, 20)
+	_frame.position = (center - sz * k / 2).round() - Vector2(edge, edge)
+	_frame.size = (sz * k).round() + Vector2(edge, edge) * 2
+
+
+## Las dos mesas del duelo, a media pantalla cada una.
+func _fit_versus() -> void:
+	var sz := board.size
+	var k := TableFit.scale(sz, 312.0, _rise)
+	for pair in [[board, _frame, _my_side()], [rival_board, _rival_frame, 1 - _my_side()]]:
+		var mid := Vector2(162 if pair[2] == 0 else 478, TableFit.middle(_rise))
+		var b: Control = pair[0]
+		b.pivot_offset = sz / 2
+		b.scale = Vector2(k, k)
+		b.set_meta("base_scale", b.scale)
+		b.position = (mid - sz / 2).round()
+		var f: Control = pair[1]
+		f.position = (mid - (sz + TableFit.RAIL) * k / 2).round()
+		f.size = ((sz + TableFit.RAIL) * k).round()
+	_board_pos = board.position
 
 
 # --- Mesa --------------------------------------------------------------------
@@ -624,7 +659,7 @@ func _drop_table() -> void:
 	var rest: Array[float] = []
 	for c in falling:
 		rest.append(c.position.y)
-		c.position.y -= DROP_HEIGHT
+		c.position.y -= DROP_HANDHELD if _rise > 0.0 else DROP_HEIGHT
 	# espera a que se abra la cortinilla para que se vea la caída entera
 	await get_tree().create_timer(0.45 if Scenes.is_busy() else 0.1, false).timeout
 	Audio.play_sfx("woosh", -8.0, 0.7)
@@ -1145,8 +1180,12 @@ func _build_fighters() -> void:
 	foe = Fighter.seat(_enemy["spec"], true)
 	# centrados en el hueco que deja la mesa a cada lado
 	var gap := 164.0 if _square else 204.0
-	me.position = Vector2(roundf((gap - me.size.x) / 2), FIGHTER_Y)
-	foe.position = Vector2(roundf(640 - (gap + foe.size.x) / 2), FIGHTER_Y)
+	var top := FIGHTER_Y
+	if _rise > 0.0:
+		gap = 144.0
+		top = FIGHTER_Y - _rise + 6.0
+	me.position = Vector2(roundf((gap - me.size.x) / 2), top)
+	foe.position = Vector2(roundf(640 - (gap + foe.size.x) / 2), top)
 	for f: Fighter in [me, foe]:
 		_impact.mount(self, f, 0.9)
 		Parallax.register(f, 4.0)
@@ -1187,6 +1226,9 @@ func _build_jokers() -> Control:
 	var per_row := maxi(4 if _square else 3, ceili(ids.size() / 2.0))
 	var room := 156.0 if _square else 168.0
 	var middle := 82.0 if _square else 102.0
+	if _rise > 0.0:
+		room = TableFit.SIDE - 8.0
+		middle = TableFit.SIDE / 2.0
 	var step_y := 42.0 if _square else 48.0
 	for i in ids.size():
 		var j: String = ids[i]
@@ -1206,14 +1248,18 @@ func _build_jokers() -> Control:
 func _build_enemy_box() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", -2)
-	box.add_child(UI.title(tr(_enemy["name"]).to_upper(), 20, _enemy["color"]))
+	var who := UI.title(tr(_enemy["name"]).to_upper(), 20, _enemy["color"])
+	if _rise > 0.0:
+		who.autowrap_mode = TextServer.AUTOWRAP_WORD
+		who.custom_minimum_size.x = _side_w
+	box.add_child(who)
 	if _rival_id != "":
 		lbl_rival = UI.text(tr("PAREJAS SUYAS: %d") % 0, Palette.PARCHMENT)
 		box.add_child(lbl_rival)
 	elif _enemy["bio"] != "":
 		var what := UI.text(tr(_enemy["bio"]), Palette.PARCHMENT)
 		what.autowrap_mode = TextServer.AUTOWRAP_WORD
-		what.custom_minimum_size = Vector2(170 - (_side_x.y - 450), 0)
+		what.custom_minimum_size = Vector2(_side_w, 0)
 		box.add_child(what)
 		if _is_final():
 			# en vez de su frase, los jefes cuyas reglas trae la mesa que toca

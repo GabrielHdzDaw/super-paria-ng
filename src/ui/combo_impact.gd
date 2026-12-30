@@ -199,7 +199,7 @@ func _edges(col: Color, amount: float) -> void:
 	var n := mini(chain, 8)
 	for i in n * 4:
 		var dir := Vector2.from_angle(TAU * i / (n * 4))
-		var edge := dir / maxf(absf(dir.x) / 320.0, absf(dir.y) / 180.0)
+		var edge := dir / maxf(absf(dir.x) / 320.0, absf(dir.y) / (180.0 + TableFit.rise(self)))
 		var p := fposmod(_clock * n * 0.32 + i * 0.618, 1.0)
 		var tip := Vector2(320, 180) + edge - dir * p * n * 6.0
 		draw_line(tip, tip + dir * n * 3.0, Color(col, (1.0 - p) * amount * 0.72), 2.0)
