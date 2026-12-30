@@ -275,7 +275,7 @@ func _mark() -> void:
 
 func _describe(kind: String) -> String:
 	if kind == "continue":
-		return tr(Districts.name_of(Session.run.ante)) + "  ·  " + tr("%d PTS") % GameUnits.amount(Session.run.score)
+		return "COMBATE %d DE %d  ·  VIDA %d" % [Session.combat.step + 1, CombatRun.ROUTE.size(), Session.combat.hp]
 	if kind.begins_with("size_"):
 		return tr("%d SEGUNDOS") % int(Session.ARCADE_SIZES[kind.trim_prefix("size_")])
 	return ModePicture.THEMES[kind]["desc"]
@@ -309,6 +309,9 @@ func _activate() -> void:
 	if _busy:
 		return
 	var kind := _selected
+	if _stage == "mode" and kind == "run":
+		Session.setup_run()  # el combate se juega siempre con la baraja clásica
+		return
 	if _stage == "mode" and kind in PLAY_MODES:
 		# primero se elige la modalidad de cartas
 		_mode = kind

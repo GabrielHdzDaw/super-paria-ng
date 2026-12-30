@@ -1,3 +1,16 @@
+# SuperParia Combate
+
+Versión de prueba, separada del juego principal. En el modo Run, cada pareja lanza el efecto de su carta contra un enemigo. Arcade, Zen y Versus siguen igual, y guarda la partida en su propia carpeta (`SuperPariaCombate`).
+
+- **Palos:** ♠ daño, ♥ cura, ♣ escudo, ♦ fuego (2 por segundo, atraviesa el escudo). El número es la fuerza.
+- **Figuras:** la J retrasa 3 s al enemigo, la Q enseña una pareja, la K vale 15 y el as vale 4 por cada pareja de la racha.
+- **Racha:** cada pareja seguida suma un 25 %. Fallar la corta y adelanta 1 s al enemigo.
+- **Run:** cuatro mazos y nueve enemigos. Tras cada victoria eliges una carta y antes de cada jefe hay tienda.
+- **Números:** mazos, enemigos y precios están al principio de `src/combat/combat_run.gd`; las reglas, en `src/combat/battle.gd`; las pantallas, en `scenes/combat/`.
+- **Prueba:** `godot --headless --fixed-fps 60 --path . -s res://tests/combat.gd` juega una run entera (`DECK=wall` para otro mazo).
+
+---
+
 # SuperParia · Godot 4.7
 
 Juego de memoria en pixel art con partidas rápidas, campaña roguelite y duelos por red. El repositorio contiene el juego de Godot en la raíz y el servicio opcional de puntuaciones en `server/leaderboard/`.

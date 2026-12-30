@@ -56,7 +56,29 @@ var records := {"arcade": 0, "run": 0, "run_boards": 0, "arcade_5x4": 0, "arcade
 func _ready() -> void:
 	_migrate_user_dir()
 	load_settings()
-	run = RunSave.restore(save_path)
+	combat = CombatRun.restore(COMBAT_PATH)
+
+
+# --- Versión de combate: el modo Run se juega contra enemigos -------------------
+
+const COMBAT_PATH := "user://combate.bin"
+var combat: CombatRun
+
+
+func start_combat(deck: String, seed_value := -1) -> void:
+	combat = CombatRun.new(seed_value, deck)
+	settings["last_deck"] = deck
+	save_settings()
+	save_combat()
+	continue_run()
+
+
+func save_combat() -> void:
+	if combat.alive():
+		if not combat.save(COMBAT_PATH):
+			save_error()
+	elif FileAccess.file_exists(COMBAT_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(COMBAT_PATH))
 
 
 var _last_save_error := -5000
@@ -207,7 +229,7 @@ func set_chosen_style(s: String) -> void:
 
 
 func setup_run() -> void:
-	Scenes.go("res://scenes/run/run_setup.tscn")
+	Scenes.go("res://scenes/combat/deck_select.tscn")
 
 
 func start_run(seed_value := -1, deck := "classic", ascension := 0, tutorial := false) -> void:
@@ -310,26 +332,16 @@ func finish_run(won: bool) -> void:
 	})
 
 
-## Vuelve a la run guardada (hall o elección pendiente).
+## Sigue la run donde estaba: un combate a medias vuelve a empezar.
 func continue_run() -> void:
 	mode = Mode.RUN
-	table_back = ""
-	active_style = run.style
-	match run.phase:
-		RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF:
-			Scenes.go("res://scenes/run/picker.tscn")
-		RoguelikeRun.Phase.EVENT:
-			Scenes.go("res://scenes/run/event.tscn")
-		RoguelikeRun.Phase.SHOP:
-			Scenes.go("res://scenes/run/hall.tscn")
-		RoguelikeRun.Phase.HALL:
-			play_run_board()
-		_:
-			Scenes.go("res://scenes/run/map.tscn")
+	active_style = CardStyle.CLASSIC  # los palos dicen qué hace cada carta
+	Tutorial.stop()
+	Scenes.go("res://scenes/combat/%s.tscn" % ("fight" if combat.phase == CombatRun.Phase.FIGHT else "camp"))
 
 
 func has_run() -> bool:
-	return run != null and run.phase in [RoguelikeRun.Phase.HALL, RoguelikeRun.Phase.PICK_JOKER, RoguelikeRun.Phase.PICK_BUFF, RoguelikeRun.Phase.EVENT, RoguelikeRun.Phase.MAP, RoguelikeRun.Phase.SHOP]
+	return combat != null and combat.alive()
 
 
 ## Pantalla a la que vuelve la de VS cuando la mesa se abre fuera de una run
