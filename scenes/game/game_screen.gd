@@ -307,7 +307,7 @@ func _build_ui() -> void:
 		pb.position = Vector2(14, 322)
 		hint = pb
 	else:
-		hint = UI.text("CLIC DERECHO: PAUSA", Palette.STONE)
+		hint = UI.text("START: PAUSA" if Session.handheld else "CLIC DERECHO: PAUSA", Palette.STONE)
 		hint.position = Vector2(20, 340)
 	add_child(hint)
 
@@ -1674,6 +1674,7 @@ func _toggle_pause() -> void:
 	pause_layer.layer = 50
 	pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(pause_layer)
+	pause_layer.add_child(ResumeKey.new(_toggle_pause))
 	var dim := ColorRect.new()
 	dim.color = Color(Palette.INK, 0.7)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)

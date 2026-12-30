@@ -95,7 +95,7 @@ func go(path: String, kind := -1) -> void:
 	_mat.set_shader_parameter("band", 0.04 if k in [Kind.SWEEP, Kind.IRIS] else 0.0)
 	_mat.set_shader_parameter("accent", accents[randi() % accents.size()])
 	# el círculo se cierra sobre el puntero y se abre desde el centro
-	var mouse := get_viewport().get_mouse_position()
+	var mouse := Gamepad.pointer()
 	_mat.set_shader_parameter("center", mouse.clamp(Vector2.ZERO, SIZE))
 	_mat.set_shader_parameter("leaving", false)
 	_mat.set_shader_parameter("progress", 0.0)

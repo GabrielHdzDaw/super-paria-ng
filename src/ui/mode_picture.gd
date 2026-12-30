@@ -14,6 +14,7 @@ const WIPE := 0.28
 const THEMES := {
 	"continue": {"title": "CONTINUAR", "color": "#ffcc4d", "desc": ""},
 	"run": {"title": "RUN", "color": "#f2a03a", "desc": "RECORRE LOS BARRIOS DE PARIA, MEJORA TU MAZO Y VENCE A SUS JEFES."},
+	"combat": {"title": "COMBATE", "color": "#ff5a5a", "desc": "CADA PAREJA LANZA EL EFECTO DE SU CARTA CONTRA EL ENEMIGO."},
 	"arcade": {"title": "ARCADE", "color": "#ff5fae", "desc": "UNA MESA CONTRA EL RELOJ. ENCADENA COMBOS Y BATE TU RECORD."},
 	"zen": {"title": "ZEN", "color": "#6fd8b0", "desc": "SIN RELOJ Y SIN PRISA. UNA MESA DETRAS DE OTRA."},
 	"versus": {"title": "VERSUS", "color": "#ff6b4b", "desc": "RETA A OTRA PERSONA ONLINE."},
@@ -112,7 +113,7 @@ class Scene extends Control:
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var art := kind
-		if kind in CardStyle.ALL or kind.begins_with("size_"):
+		if kind == "combat" or kind in CardStyle.ALL or kind.begins_with("size_"):
 			art = "table"
 		_back.texture = load(ART + art + "_back.png")
 		_front.texture = load(ART + art + "_front.png")
@@ -128,6 +129,12 @@ class Scene extends Control:
 				_walker = Avatar.make(Avatar.current(), "walker", 2.0)
 				_walker.walking = true
 				_over.add_child(_walker)
+			"combat":
+				for right in [false, true]:
+					var f := Fighter.seat(Cast.BOSSES["hound"] if right else Avatar.current(), right)
+					f.settle("furious" if right else "smug")
+					f.position = Vector2(148 if right else 4, 66)
+					_over.add_child(f)
 			"versus":
 				_vs = UI.title("VS", 40, Palette.GOLD, 8)
 				_over.add_child(_vs)

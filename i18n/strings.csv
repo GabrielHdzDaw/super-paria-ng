@@ -1251,3 +1251,79 @@ Herradura: 50 % de ganar 7 s,Herradura: 50 % de ganar 7 s,Horseshoe: 50% chance 
 PRÓXIMA META %s,PRÓXIMA META %s,NEXT GOAL %s,PRÓXIMA META %s,PROSSIMO OBIETTIVO %s
 TRAS +10 S  %d GEMAS,TRAS +10 S  %d GEMAS,AFTER +10 S  %d GEMS,APÓS +10 S  %d GEMAS,DOPO +10 S  %d GEMME
 FALTAN %d GEMAS PARA +10 S,FALTAN %d GEMAS PARA +10 S,NEED %d MORE GEMS FOR +10 S,FALTAM %d GEMAS PARA +10 S,MANCANO %d GEMME PER +10 S
+COMBATE,COMBATE,COMBAT,COMBATE,COMBATTIMENTO
+CADA PAREJA LANZA EL EFECTO DE SU CARTA CONTRA EL ENEMIGO.,CADA PAREJA LANZA EL EFECTO DE SU CARTA CONTRA EL ENEMIGO.,EVERY PAIR CASTS ITS CARD'S EFFECT ON THE ENEMY.,CADA PAR LANÇA O EFEITO DA CARTA CONTRA O INIMIGO.,OGNI COPPIA LANCIA L'EFFETTO DELLA CARTA CONTRO IL NEMICO.
+START: PAUSA,START: PAUSA,START: PAUSE,START: PAUSA,START: PAUSA
+VIDA %d,VIDA %d,HEALTH %d,VIDA %d,VITA %d
+VIDA %d/%d     GEMAS %d,VIDA %d/%d     GEMAS %d,HEALTH %d/%d     GEMS %d,VIDA %d/%d     GEMAS %d,VITA %d/%d     GEMME %d
+SALTAR  +%d VIDA,SALTAR  +%d VIDA,SKIP  +%d HEALTH,PULAR  +%d VIDA,SALTA  +%d VITA
+VENDIDA,VENDIDA,SOLD,VENDIDA,VENDUTA
+%d GEMAS,%d GEMAS,%d GEMS,%d GEMAS,%d GEMME
+CURAR %d: %d GEMAS,CURAR %d: %d GEMAS,HEAL %d: %d GEMS,CURAR %d: %d GEMAS,CURA %d: %d GEMME
+TU MAZO (%d),TU MAZO (%d),YOUR DECK (%d),SEU BARALHO (%d),IL TUO MAZZO (%d)
+TOCA UNA CARTA PARA QUITARLA: %d GEMAS,TOCA UNA CARTA PARA QUITARLA: %d GEMAS,PICK A CARD TO REMOVE IT: %d GEMS,TOQUE EM UMA CARTA PARA TIRÁ-LA: %d GEMAS,SCEGLI UNA CARTA DA TOGLIERE: %d GEMME
+NO PUEDE TENER MENOS DE %d,NO PUEDE TENER MENOS DE %d,IT CAN'T HAVE FEWER THAN %d,NÃO PODE TER MENOS DE %d,NON PUÒ AVERNE MENO DI %d
+ENEMIGOS VENCIDOS: %d DE %d. MAZO: %s,ENEMIGOS VENCIDOS: %d DE %d. MAZO: %s,ENEMIES BEATEN: %d OF %d. DECK: %s,INIMIGOS VENCIDOS: %d DE %d. BARALHO: %s,NEMICI SCONFITTI: %d SU %d. MAZZO: %s
+ELIGE UNA CARTA,ELIGE UNA CARTA,PICK A CARD,ESCOLHA UMA CARTA,SCEGLI UNA CARTA
+IR A POR EL JEFE,IR A POR EL JEFE,FACE THE BOSS,ENFRENTAR O CHEFE,AFFRONTA IL BOSS
+¡HAS VENCIDO A LA CASA!,¡HAS VENCIDO A LA CASA!,YOU BEAT THE HOUSE!,VOCÊ VENCEU A CASA!,HAI BATTUTO IL BANCO!
+TE HAN DERROTADO,TE HAN DERROTADO,YOU WERE DEFEATED,VOCÊ FOI DERROTADO,SEI STATO SCONFITTO
+OTRA RUN,OTRA RUN,NEW RUN,OUTRA RUN,NUOVA RUN
+BARRIO %d · COMBATE %d,BARRIO %d · COMBATE %d,DISTRICT %d · FIGHT %d,BAIRRO %d · COMBATE %d,QUARTIERE %d · SCONTRO %d
+BARRIO %d · JEFE,BARRIO %d · JEFE,DISTRICT %d · BOSS,BAIRRO %d · CHEFE,QUARTIERE %d · BOSS
++%d FUEGO,+%d FUEGO,+%d FIRE,+%d FOGO,+%d FUOCO
++%d ESCUDO,+%d ESCUDO,+%d SHIELD,+%d ESCUDO,+%d SCUDO
+-%d ESCUDO,-%d ESCUDO,-%d SHIELD,-%d ESCUDO,-%d SCUDO
+ESCUDO %d,ESCUDO %d,SHIELD %d,ESCUDO %d,SCUDO %d
+FUEGO %d,FUEGO %d,FIRE %d,FOGO %d,FUOCO %d
+SIN ESCUDO,SIN ESCUDO,NO SHIELD,SEM ESCUDO,SENZA SCUDO
+PARA %d,PARA %d,BLOCKS %d,BLOQUEIA %d,PARA %d
+ATACA %d,ATACA %d,ATTACKS %d,ATACA %d,ATTACCA %d
+MUERDE %d,MUERDE %d,BITES %d,MORDE %d,MORDE %d
+SE CUBRE %d,SE CUBRE %d,GUARDS %d,DEFENDE %d,SI COPRE %d
+ROMPE TU ESCUDO,ROMPE TU ESCUDO,BREAKS YOUR SHIELD,QUEBRA SEU ESCUDO,ROMPE LO SCUDO
+BARAJA %d CARTAS,BARAJA %d CARTAS,SHUFFLES %d CARDS,EMBARALHA %d CARTAS,MESCOLA %d CARTE
+El escudo aguanta %d como mucho.,El escudo aguanta %d como mucho.,Your shield holds %d at most.,O escudo aguenta no máximo %d.,Lo scudo regge al massimo %d.
+TÚ,TÚ,YOU,VOCÊ,TU
+PRÓXIMO TURNO,PRÓXIMO TURNO,NEXT MOVE,PRÓXIMO TURNO,PROSSIMA MOSSA
+¡VENCIDO!,¡VENCIDO!,DEFEATED!,VENCIDO!,SCONFITTO!
+DERROTA,DERROTA,DEFEAT,DERROTA,SCONFITTA
+El combate volverá a empezar.,El combate volverá a empezar.,The fight will start over.,O combate vai recomeçar.,Lo scontro ricomincerà.
+♠ DAÑO,♠ DAÑO,♠ DAMAGE,♠ DANO,♠ DANNO
+♥ CURA,♥ CURA,♥ HEAL,♥ CURA,♥ CURA
+♣ ESCUDO,♣ ESCUDO,♣ SHIELD,♣ ESCUDO,♣ SCUDO
+♦ FUEGO,♦ FUEGO,♦ FIRE,♦ FOGO,♦ FUOCO
+♠ DAÑO    ♥ CURA    ♣ ESCUDO    ♦ FUEGO,♠ DAÑO    ♥ CURA    ♣ ESCUDO    ♦ FUEGO,♠ DAMAGE    ♥ HEAL    ♣ SHIELD    ♦ FIRE,♠ DANO    ♥ CURA    ♣ ESCUDO    ♦ FOGO,♠ DANNO    ♥ CURA    ♣ SCUDO    ♦ FUOCO
+EL ENEMIGO ACTÚA CUANDO SE LLENA SU BARRA. CADA FALLO LO ADELANTA 1 S.,EL ENEMIGO ACTÚA CUANDO SE LLENA SU BARRA. CADA FALLO LO ADELANTA 1 S.,THE ENEMY ACTS WHEN ITS BAR FILLS. EACH MISS SPEEDS IT UP BY 1 S.,O INIMIGO AGE QUANDO A BARRA ENCHE. CADA ERRO ADIANTA 1 S.,IL NEMICO AGISCE A BARRA PIENA. OGNI ERRORE LO ANTICIPA DI 1 S.
+%d de daño,%d de daño,%d damage,%d de dano,%d danni
+Cura %d,Cura %d,Heals %d,Cura %d,Cura %d
+%d de escudo,%d de escudo,%d shield,%d de escudo,%d di scudo
+%d de fuego,%d de fuego,%d fire,%d de fogo,%d di fuoco
+por cada pareja de la racha,por cada pareja de la racha,per pair in the streak,por par da sequência,per ogni coppia della serie
+Retrasa 3 s al enemigo,Retrasa 3 s al enemigo,Delays the enemy 3 s,Atrasa o inimigo em 3 s,Ritarda il nemico di 3 s
+Enseña una pareja,Enseña una pareja,Reveals a pair,Mostra um par,Mostra una coppia
+EL FILO,EL FILO,THE BLADE,A LÂMINA,LA LAMA
+LA MURALLA,LA MURALLA,THE WALL,A MURALHA,LA MURAGLIA
+LA HOGUERA,LA HOGUERA,THE PYRE,A FOGUEIRA,IL ROGO
+LA SANGRE,LA SANGRE,THE BLOOD,O SANGUE,IL SANGUE
+"Con racha de 3 o más, cada ♠ hace 3 de daño extra.","Con racha de 3 o más, cada ♠ hace 3 de daño extra.","With a streak of 3 or more, each ♠ deals 3 extra damage.","Com sequência de 3 ou mais, cada ♠ causa 3 de dano extra.","Con una serie di 3 o più, ogni ♠ fa 3 danni extra."
+Devuelves al enemigo la mitad de lo que para tu escudo.,Devuelves al enemigo la mitad de lo que para tu escudo.,Half of what your shield blocks hits the enemy back.,Metade do que o escudo bloqueia volta ao inimigo.,Metà di ciò che para lo scudo torna al nemico.
+Cada ♦ prende 2 de fuego extra.,Cada ♦ prende 2 de fuego extra.,Each ♦ adds 2 extra fire.,Cada ♦ acende 2 de fogo extra.,Ogni ♦ accende 2 di fuoco extra.
+Cada ♥ también hiere al enemigo con lo que vale la cura.,Cada ♥ también hiere al enemigo con lo que vale la cura.,Each ♥ also hurts the enemy for the healing amount.,Cada ♥ também fere o inimigo com o valor da cura.,Ogni ♥ ferisce anche il nemico per il valore della cura.
+EL SABUESO,EL SABUESO,THE HOUND,O SABUJO,IL SEGUGIO
+EL BARAJADOR,EL BARAJADOR,THE SHUFFLER,O EMBARALHADOR,IL MESCOLATORE
+EL RELOJ ROTO,EL RELOJ ROTO,THE BROKEN CLOCK,O RELÓGIO QUEBRADO,L'OROLOGIO ROTTO
+EL DEVORADOR,EL DEVORADOR,THE DEVOURER,O DEVORADOR,IL DIVORATORE
+EL ESPEJO,EL ESPEJO,THE MIRROR,O ESPELHO,LO SPECCHIO
+LA SEQUÍA,LA SEQUÍA,THE DROUGHT,A SECA,LA SICCITÀ
+EL GRAN CRUPIER,EL GRAN CRUPIER,THE GRAND CROUPIER,O GRANDE CRUPIÊ,IL GRAN CROUPIER
+POLTERGEIST,POLTERGEIST,POLTERGEIST,POLTERGEIST,POLTERGEIST
+Cambia cartas de sitio.,Cambia cartas de sitio.,Moves cards around.,Troca cartas de lugar.,Sposta le carte.
+Muerde rápido y seguido.,Muerde rápido y seguido.,Bites fast and often.,Morde rápido e sem parar.,Morde veloce e spesso.
+Baraja la mesa y se cubre.,Baraja la mesa y se cubre.,Shuffles the table and guards.,Embaralha a mesa e se defende.,Mescola il tavolo e si copre.
+Su escudo no para el fuego.,Su escudo no para el fuego.,Its shield can't stop fire.,O escudo dela não para o fogo.,Il suo scudo non ferma il fuoco.
+Cada ataque llega antes que el anterior.,Cada ataque llega antes que el anterior.,Each attack comes sooner than the last.,Cada ataque chega antes do anterior.,Ogni attacco arriva prima del precedente.
+Se cura con el daño que te hace.,Se cura con el daño que te hace.,Heals from the damage it deals you.,Cura-se com o dano que causa.,Si cura con i danni che ti fa.
+Cada golpe de ♠ te devuelve 2 de daño.,Cada golpe de ♠ te devuelve 2 de daño.,Each ♠ hit deals 2 damage back to you.,Cada golpe de ♠ devolve 2 de dano.,Ogni colpo di ♠ ti restituisce 2 danni.
+Evapora tu escudo.,Evapora tu escudo.,Evaporates your shield.,Evapora seu escudo.,Fa evaporare lo scudo.
+La casa se lo sabe todo.,La casa se lo sabe todo.,The house knows every trick.,A casa sabe todos os truques.,Il banco le sa tutte.

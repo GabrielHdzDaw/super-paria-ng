@@ -40,8 +40,11 @@ var zen := {}
 
 ## Móvil o tablet (Android/iOS). SP_MOBILE=1 lo simula en PC para probar.
 static var mobile := OS.has_feature("mobile") or OS.get_environment("SP_MOBILE") == "1"
+## Consola portátil con Linux (muOS y PortMaster): pantalla 4:3, solo mando y
+## poca GPU. SP_HANDHELD=1 lo simula en PC.
+static var handheld := OS.has_feature("handheld") or OS.get_environment("SP_HANDHELD") == "1"
 
-var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "arcade_size": "4x4", "card_style": "classic", "last_ascension": 0,
+var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "voice": 1.0, "shake": 1.0, "crt": 0.0, "bloom": 0.4, "last_deck": "classic", "combat_deck": "blade", "arcade_size": "4x4", "card_style": "classic", "last_ascension": 0,
 	"four_color": false, "parallax": 1.0, "flashes": 1.0,
 	# pantalla: windowed / fullscreen / borderless, tamaño xN de 640x360, escalado entero
 	"display": "windowed", "window_scale": 2, "scaling": "hd", "vsync": true, "max_fps": 0,
@@ -49,6 +52,8 @@ var settings := {"player_name": "", "last_ip": "", "music": 0.8, "sfx": 1.0, "vo
 	"locale": default_locale(), "avatar": {}, "last_logo": ""}
 ## Escalado por defecto en móvil la primera vez ("hd" o "fill").
 const MOBILE_SCALING := "fill"
+## Ajustes de fábrica en consola portátil.
+const HANDHELD := {"display": "borderless", "scaling": "fill", "bloom": 0.0, "max_fps": 60, "parallax": 0.4}
 ## Récords locales (el ranking online llegará después).
 var records := {"arcade": 0, "run": 0, "run_boards": 0, "arcade_5x4": 0, "arcade_6x4": 0, "arcade_6x5": 0}
 
@@ -57,6 +62,45 @@ func _ready() -> void:
 	_migrate_user_dir()
 	load_settings()
 	run = RunSave.restore(save_path)
+	combat = CombatRun.restore(COMBAT_PATH)
+
+
+# --- Modo Combate: parejas contra enemigos --------------------------------------
+
+const COMBAT_PATH := "user://combate.bin"
+var combat: CombatRun
+
+
+func setup_combat() -> void:
+	Scenes.go("res://scenes/combat/deck_select.tscn")
+
+
+func start_combat(deck: String, seed_value := -1) -> void:
+	combat = CombatRun.new(seed_value, deck)
+	settings["combat_deck"] = deck
+	save_settings()
+	save_combat()
+	play_combat()
+
+
+func has_combat() -> bool:
+	return combat != null and combat.alive()
+
+
+func save_combat() -> void:
+	if combat.alive():
+		if not combat.save(COMBAT_PATH):
+			save_error()
+	elif FileAccess.file_exists(COMBAT_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(COMBAT_PATH))
+
+
+## Sigue el combate donde estaba: una pelea a medias vuelve a empezar.
+func play_combat() -> void:
+	mode = Mode.ARCADE
+	autoplay = false
+	active_style = CardStyle.CLASSIC  # los palos dicen qué hace cada carta
+	Scenes.go("res://scenes/combat/%s.tscn" % ("fight" if combat.phase == CombatRun.Phase.FIGHT else "camp"))
 
 
 var _last_save_error := -5000
@@ -414,6 +458,10 @@ func load_settings() -> void:
 		# o más): unas 9 veces más píxeles que 800x360. El juego es pixel art,
 		# así que por defecto se dibuja a la resolución del juego y se estira.
 		settings["scaling"] = MOBILE_SCALING
+	if handheld:
+		for k in HANDHELD:
+			if not cfg.has_section_key("settings", k):
+				settings[k] = HANDHELD[k]
 	if mobile and not cfg.has_section_key("settings", "parallax"):
 		settings["parallax"] = 0.0  # el dedo salta de un sitio a otro
 	active_style = chosen_style()
@@ -463,7 +511,7 @@ func apply_settings() -> void:
 		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if sc == "hd" else Window.CONTENT_SCALE_MODE_VIEWPORT
 		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER if sc == "pixel" else Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 		# móvil y tablet: se aprovecha toda la pantalla (ver Scenes.fit_scene)
-		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if mobile else Window.CONTENT_SCALE_ASPECT_KEEP
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if mobile or handheld else Window.CONTENT_SCALE_ASPECT_KEEP
 	if not Engine.is_editor_hint() and DisplayServer.get_name() != "headless" and not mobile:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if settings["vsync"] else DisplayServer.VSYNC_DISABLED)
 		var want: int = {

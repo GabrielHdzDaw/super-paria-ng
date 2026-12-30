@@ -75,7 +75,7 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var target := get_viewport().get_mouse_position()
+	var target := Gamepad.pointer()
 	if _glide_k < 1.0:
 		_glide_k = minf(1.0, _glide_k + delta / GLIDE_TIME)
 		var e := 1.0 - pow(1.0 - _glide_k, 3.0)  # sale rápido y frena al llegar
