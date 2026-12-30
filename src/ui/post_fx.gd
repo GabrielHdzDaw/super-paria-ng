@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 
 
 func _cheap() -> bool:
-	return Session.mobile or OS.get_environment("SP_CHEAP_FX") == "1"
+	return Session.mobile or Session.handheld or OS.get_environment("SP_CHEAP_FX") == "1"
 
 
 func refresh() -> void:

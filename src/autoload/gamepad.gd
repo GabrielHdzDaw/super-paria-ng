@@ -28,6 +28,7 @@ var _top_veil := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_pad_mode = Session.handheld  # solo hay mando: el puntero se coloca desde el principio
 	# el mando lo maneja solo este nodo: fuera de las acciones ui_* de Godot,
 	# para que la cruceta no mueva también el foco ni B haga de "Escape"
 	for action in InputMap.get_actions():
@@ -66,10 +67,32 @@ func _process(delta: float) -> void:
 		var vp := get_viewport()
 		_pad_mode = true
 		if not _free:
-			_pos = vp.get_mouse_position()
+			_pos = pointer()
 			_free = true
 		_pos = (_pos + free.limit_length(FAST) * SPEED * delta).clamp(Vector2.ZERO, vp.get_visible_rect().size - Vector2.ONE)
+		_warp()
+
+
+## Dónde está el puntero. En consola portátil no hay ratón que mover (el
+## escritorio de muOS ignora los saltos), así que lo lleva este nodo.
+func pointer() -> Vector2:
+	return _pos if Session.handheld else get_viewport().get_mouse_position()
+
+
+func _warp() -> void:
+	var vp := get_viewport()
+	if not Session.handheld:
 		vp.warp_mouse(_pos)
+		return
+	var m := InputEventMouseMotion.new()
+	m.position = vp.get_final_transform() * _pos
+	m.global_position = m.position
+	m.relative = m.position - _seen
+	_seen = m.position
+	Input.parse_input_event(m)
+
+
+var _seen := Vector2.ZERO
 
 
 func _snap8(v: Vector2) -> Vector2:
@@ -98,7 +121,7 @@ func _directional(dir: Vector2, delta: float) -> void:
 ## está sobre ninguno, al más cercano sin más.
 func jump(dir: Vector2) -> void:
 	var vp := get_viewport()
-	var here := vp.get_mouse_position()
+	var here := pointer()
 	var view := vp.get_visible_rect()
 	var targets := targets_in(get_tree().root, view)
 	if targets.is_empty():
@@ -161,11 +184,11 @@ func _go(c: Control) -> void:
 	_reveal(c)
 	_free = false
 	var vp := get_viewport()
-	var from := vp.get_mouse_position()
+	var from := pointer()
 	_pos = _point_of(c)
 	Cursor.glide(from, _pos)
 	_warped_at = Time.get_ticks_msec() / 1000.0
-	vp.warp_mouse(_pos)
+	_warp()
 
 
 ## Pantalla o ventana nueva (otro velo encima): a la primera opción. Si lo que
@@ -181,7 +204,7 @@ func _auto_place() -> void:
 		_ctx = ctx
 		_go(first_of(targets))
 		return
-	var here := vp.get_mouse_position()
+	var here := pointer()
 	for t in targets:
 		if t.get_global_rect().has_point(here):
 			return
@@ -320,7 +343,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and not event.is_echo():
 		_free = false
 		# un ratón de verdad (no el salto del puntero) devuelve el control al ratón
-		if Time.get_ticks_msec() / 1000.0 - _warped_at > 0.15 and (event as InputEventMouseMotion).relative.length() > 2.0:
+		if not Session.handheld and Time.get_ticks_msec() / 1000.0 - _warped_at > 0.15 and (event as InputEventMouseMotion).relative.length() > 2.0:
 			_pad_mode = false
 			_ctx = ""
 		return
@@ -343,12 +366,12 @@ func _input(event: InputEvent) -> void:
 		mouse_button = MOUSE_BUTTON_RIGHT
 	if mouse_button == MOUSE_BUTTON_NONE:
 		return
-	if mouse_button == MOUSE_BUTTON_LEFT and _range_at(targets_in(get_tree().root, get_viewport().get_visible_rect()), get_viewport().get_mouse_position()):
+	if mouse_button == MOUSE_BUTTON_LEFT and _range_at(targets_in(get_tree().root, get_viewport().get_visible_rect()), pointer()):
 		return  # en un deslizador, A no lo lleva a donde está el puntero
 	# el clic se inyecta en coordenadas de ventana: con la pantalla escalada,
 	# las del viewport caían en otro sitio y los botones no se pulsaban
 	var vp := get_viewport()
-	var at := vp.get_final_transform() * vp.get_mouse_position()
+	var at := vp.get_final_transform() * pointer()
 	var m := InputEventMouseButton.new()
 	m.button_index = mouse_button
 	m.pressed = event.pressed

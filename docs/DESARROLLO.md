@@ -96,6 +96,14 @@ Revisa también `menu_tour`, `title_tour`, `versus_tour` y `tutorial_tour` en `t
 
 Los perfiles de `export_presets.cfg` son Windows, Windows Demo, Linux, Android e iOS. Instala las plantillas correspondientes a tu versión de Godot y revisa el destino y la firma de cada perfil. Para comprobar los límites de la demo en el editor, inicia Godot con `$env:SUPERPARIA_DEMO = '1'` y elimina la variable después de la prueba. El perfil Windows Demo incluye la característica `demo`.
 
+### muOS y otras consolas con PortMaster
+
+El perfil `muOS` exporta Linux arm64 con la característica `handheld`: pantalla 4:3,
+puntero propio para el mando y efectos ligeros. `SP_HANDHELD=1` lo simula en PC, y
+`tests/handheld.gd` lo comprueba. Para montar el port, junta `tools/muos/SuperParia.sh`
+y `tools/muos/superparia/` con `superparia.arm64` y `superparia.pck`. Usa Westonpack,
+porque Godot 4 necesita un escritorio que muOS no tiene.
+
 ## Rendimiento en móvil
 
 - Por defecto el móvil usa el escalado **RENDIMIENTO (PIXEL)**: dibuja a la resolución del juego

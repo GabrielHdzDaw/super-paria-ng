@@ -1,0 +1,14 @@
+SuperParia para muOS (PortMaster)
+
+1. Instala PortMaster en muOS y ábrelo una vez con Wi-Fi.
+2. Copia SuperParia.sh en   roms/Ports/
+3. Copia la carpeta superparia en   ports/
+   (en la misma tarjeta en la que muOS guarda los ports)
+4. Abre SuperParia desde Ports. La primera vez descarga Westonpack: deja el
+   Wi-Fi encendido.
+
+Cruceta o stick: mover · A: elegir · B o START: pausa
+Salir a la fuerza: la combinación de PortMaster (normalmente SELECT + START)
+
+La partida se guarda en ports/superparia/conf. Si algo falla, el motivo está
+en ports/superparia/log.txt.

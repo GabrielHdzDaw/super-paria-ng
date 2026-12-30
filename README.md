@@ -56,6 +56,14 @@ el dedo, el primer toque señala y el segundo (o el botón ENTRAR/JUGAR) entra. 
 - Capturas y comprobación de ratón, teclado y toques: `res://tests/menu_tour.tscn -- carpeta`
   (`SP_MOBILE=1` para móvil, `SHOTS_RUN=1` con una run guardada, `SHOTS_LOCALE=en` en inglés).
 
+## Combate
+
+Modo aparte del menú, sin relación con la Run. Eliges uno de cuatro mazos y cada
+pareja lanza el efecto de su carta: ♠ daña, ♥ cura, ♣ da escudo y ♦ prende fuego.
+El enemigo actúa cuando se llena su barra, que corre en tiempo real; cada fallo la
+adelanta 1 s. Son 9 enemigos, 3 de ellos jefes. Las reglas están en `src/combat`,
+las pantallas en `scenes/combat` y la partida en `user://combate.bin`.
+
 ## Modalidad ILUSTRADA (cartas cuadradas)
 
 Al elegir RUN, ARCADE, ZEN o VERSUS en el menú, los botones de la izquierda pasan a ser

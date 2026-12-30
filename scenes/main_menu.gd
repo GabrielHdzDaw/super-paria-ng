@@ -9,7 +9,7 @@ extends Control
 const LOOKS := {
 	"run": [4, "sunset"], "arcade": [2, "neon"], "zen": [0, "lagoon"],
 	"versus": [1, "cherry"], "records": [5, "royal"], "upgrades": [3, "ocean"], "collection": [3, "grape"],
-	"gallery": [1, "vapor"],
+	"gallery": [1, "vapor"], "combat": [4, "cherry"],
 }
 const PLAY_MODES := ["run", "arcade", "zen", "versus"]
 
@@ -148,7 +148,7 @@ func _stage_options() -> Array:
 			return [CardStyle.ALL, ["back"]]
 		"size":
 			return [Session.ARCADE_SIZES.keys().map(func(z): return "size_" + z), ["back"]]
-	var big := ["run", "arcade", "zen"]
+	var big := ["run", "combat", "arcade", "zen"]
 	if not Session.demo:
 		big.append("versus")
 	if Session.has_run():
@@ -327,6 +327,7 @@ func _activate() -> void:
 	match kind:
 		"continue": Session.continue_run()
 		"run": Session.setup_run()
+		"combat": Session.setup_combat()  # siempre con la baraja clásica
 		"arcade": Session.start_arcade()
 		"zen": Session.start_zen()
 		"versus": Scenes.go("res://scenes/versus/lobby.tscn")
