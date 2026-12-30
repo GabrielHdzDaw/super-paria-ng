@@ -79,7 +79,13 @@ var _challenge: Label
 signal rewards_done
 
 var _flight := preload("res://src/ui/reward_flight.gd").new()
+## Hay premios en marcha (_pending cobros a la vez).
 var _collecting := false
+var _pending := 0
+## Cobro de esta jugada, aún sin salir.
+var _queued := false
+## Puntos que ya han salido hacia el marcador, hayan llegado o no.
+var _launched_score := 0
 var _hits: Array[Dictionary] = []
 var _normal_family := ""
 var _fever_label: Label
@@ -418,6 +424,7 @@ func _new_board() -> void:
 	_reset_combo_ui()
 	_shown_score = _target_score()
 	_credited_score = _shown_score
+	_launched_score = _shown_score
 	lbl_score.text = str(_shown_score)
 	_refresh_goal()
 	_deal()
@@ -696,7 +703,7 @@ func _deal() -> void:
 
 
 func _on_card_pressed(i: int) -> void:
-	if Session.autoplay or _collecting:
+	if Session.autoplay:
 		return
 	engine.flip(i)
 
@@ -765,7 +772,7 @@ func _refresh_items() -> void:
 		_items.add_child(btn)
 
 func _use_item(i: int) -> void:
-	if not _ending and not _collecting and not engine.use_tool(i):
+	if not _ending and not engine.use_tool(i):
 		Audio.play_sfx("scratch", -8.0)
 
 func _set_fever(active: bool) -> void:
@@ -780,14 +787,14 @@ func _set_fever(active: bool) -> void:
 		_normal_family = ""
 
 
+## Las gemas vuelan sin parar el juego: el reloj corre y se puede seguir
+## levantando cartas. Solo el cambio de mesa y el final esperan a que lleguen.
 func _queue_rewards() -> void:
-	if _collecting:
+	if _queued:
 		return
+	_queued = true
+	_pending += 1
 	_collecting = true
-	tick_timer.paused = true
-	clock.running = false
-	if _sphere:
-		_sphere.enabled = false
 	# Los modificadores pueden generar gemas o resolver otra pareja en la misma jugada.
 	_collect_rewards.call_deferred()
 
@@ -797,8 +804,11 @@ func _destination(label: Label) -> Vector2:
 
 
 func _collect_rewards() -> void:
+	_queued = false
+	var hits := _hits.duplicate()
+	_hits.clear()
 	var hit: Dictionary = {}
-	for h in _hits:
+	for h in hits:
 		if h.combo > hit.get("combo", 0):
 			hit = h
 	var origin: Vector2 = hit.get("mid", SCREEN_CENTER)
@@ -808,8 +818,9 @@ func _collect_rewards() -> void:
 	var hold := 0.32 + 0.006 * level * level
 	if finale:
 		hold = 0.80 + 0.43 * intensity
-		_charge(origin, hold, intensity)
-	var points := _target_score() - _credited_score
+		_charge(origin, hold, intensity, hits)
+	var points := _target_score() - _launched_score
+	_launched_score += maxi(0, points)
 	if _score_tween:
 		_score_tween.kill()
 	var target := lbl_score
@@ -820,31 +831,56 @@ func _collect_rewards() -> void:
 	if not hit.is_empty() and not finale:
 		_update_combo_ui(hit.combo, origin)
 	await get_tree().create_timer(hold, false).timeout
-	for h in _hits:
-		for i in [h.a, h.b]:
-			views[i].matched = true
+	for h in hits:
+		# si la mesa se ha recolocado, _sync ya ha marcado cada carta en su sitio
+		if h.moved == _rearranged_at:
+			for v in h.views:
+				if is_instance_valid(v):
+					v.matched = true
 		var amount := 5 + level * 2 + (int(34 * intensity) if finale else 0)
 		UI.burst(fx_layer, h.mid, [Palette.MINT, Palette.GOLD, Palette.CYAN], amount)
 	if finale:
 		_update_combo_ui(hit.combo, origin, hit.fever and hit.combo < 8)
-		if engine.combo == 0:
-			_impact.reset()
+		# mientras tanto la racha ha podido romperse o empezar de nuevo
+		_impact.chain = mini(_impact.chain, engine.combo)
 	# La cola puede estar vacía si un modificador anuló la recompensa.
 	if _flight.is_processing():
 		await _flight.arrived
+	_pending -= 1
+	if _pending > 0:
+		return
 	_collecting = false
-	_hits.clear()
-	tick_timer.paused = false
-	if _sphere:
-		_sphere.enabled = true
-	if points < 0:
+	if _target_score() != _credited_score:
 		_update_score()
 	_refresh_hud()
 	_refresh_goal()
 	rewards_done.emit()
 
 
-func _charge(mid: Vector2, hold: float, intensity: float) -> void:
+## Devuelve la mesa a su sitio si el acercamiento sigue en marcha.
+func _end_zoom() -> void:
+	if _zoom_back.is_valid():
+		_zoom.kill()
+		_zoom_back.call()
+
+
+var _zoom: Tween
+var _zoom_back := Callable()
+
+
+func _charge(mid: Vector2, hold: float, intensity: float, hits: Array) -> void:
+	var gain := Session.fx("shake")
+	for h in hits:
+		if h.combo < 2:
+			continue
+		for v: CardView in h.views:
+			var initial := v.rotation
+			var shake := v.create_tween()
+			shake.tween_method(func(t: float):
+				v.rotation = initial + sin(t * 85.0) * t * gain * 0.085 * ComboImpact.SHAKE_GAIN, 0.0, 1.0, hold)
+			shake.tween_property(v, "rotation", initial, 0.04)
+	if _zoom_back.is_valid():
+		return  # otra pareja en plena carga: sigue el mismo acercamiento
 	var surface := _surface()
 	var old_scale := surface.scale
 	var old_pivot := surface.pivot_offset
@@ -852,23 +888,16 @@ func _charge(mid: Vector2, hold: float, intensity: float) -> void:
 	var focus := surface.get_global_transform().affine_inverse() * (fx_layer.get_global_transform() * mid)
 	surface.pivot_offset = focus
 	surface.position += (old_pivot - focus) * (Vector2.ONE - old_scale)
-	var gain := Session.fx("shake")
+	_zoom_back = func():
+		_zoom_back = Callable()
+		surface.scale = old_scale
+		surface.pivot_offset = old_pivot
+		surface.position = old_pos
 	var zoom := create_tween()
+	_zoom = zoom
 	zoom.tween_property(surface, "scale", old_scale * (1.0 + gain * (0.09 + 0.1 * intensity)), hold).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	zoom.tween_property(surface, "scale", old_scale, 0.17).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	zoom.tween_callback(func():
-		surface.pivot_offset = old_pivot
-		surface.position = old_pos)
-	for h in _hits:
-		if h.combo < 2:
-			continue
-		for i in [h.a, h.b]:
-			var v := views[i]
-			var initial := v.rotation
-			var shake := v.create_tween()
-			shake.tween_method(func(t: float):
-				v.rotation = initial + sin(t * 85.0) * t * gain * 0.085 * ComboImpact.SHAKE_GAIN, 0.0, 1.0, hold)
-			shake.tween_property(v, "rotation", initial, 0.04)
+	zoom.tween_callback(_zoom_back)
 
 
 func _on_event(type: String, d: Dictionary) -> void:
@@ -913,6 +942,7 @@ func _on_event(type: String, d: Dictionary) -> void:
 			Platform.buzz(40 if d["broken"] >= 4 else 20)
 			if d["broken"] >= 4:
 				# romper una racha larga duele: sacudida fuerte y destello rojo
+				_end_zoom()
 				UI.shake(_surface(), 7.0, 0.4)
 				_flash(Palette.RED, 0.35)
 			if d["broken"] >= 2:
@@ -982,21 +1012,27 @@ func _on_event(type: String, d: Dictionary) -> void:
 		"shield":
 			UI.float_text(fx_layer, tr("ESCUDO x%d") % d["left"], Vector2(535, 135), Palette.CYAN)
 		"combo_boost":
-			if _collecting and not _hits.is_empty():
+			if not _hits.is_empty():
 				_hits.back().combo = d.combo
 			else:
 				_update_combo_ui(d["combo"])
 			Progress.record_max("max_combo", d["combo"])
 			UI.float_text(fx_layer, "+1 COMBO", Vector2(535, 150), Palette.STONE)
 		"wave":
+			tick_timer.stop()  # la espera a las gemas no gasta tiempo
+			clock.running = false
 			if _collecting:
 				await rewards_done
 			_on_wave(d)
 		"won":
+			tick_timer.stop()  # la espera a las gemas no gasta tiempo
+			clock.running = false
 			if _collecting:
 				await rewards_done
 			_end(true)
 		"lost":
+			tick_timer.stop()  # la espera a las gemas no gasta tiempo
+			clock.running = false
 			if _collecting:
 				await rewards_done
 			_end(false)
@@ -1022,7 +1058,7 @@ func _on_match(d: Dictionary) -> void:
 		views[i].highlight = Color(0, 0, 0, 0)
 		if not _sphere or _sphere.card_center(i) != Vector2.INF:
 			UI.burst(fx_layer, _card_center(i))
-	_hits.append({"a": a, "b": b, "mid": mid, "combo": combo, "left": d.left, "fever": d.fever})
+	_hits.append({"a": a, "b": b, "mid": mid, "combo": combo, "left": d.left, "fever": d.fever, "views": [views[a], views[b]], "moved": _rearranged_at})
 	_refresh_hud()
 
 
@@ -1347,6 +1383,7 @@ var _rearranged_at := -100000
 
 func _on_rearrange() -> void:
 	_rearranged_at = Time.get_ticks_msec()
+	_end_zoom()
 	Audio.play_sfx("woosh", -4.0)
 	var tw := board.create_tween()
 	tw.tween_property(board, "scale:x", 0.0, 0.12)
@@ -1415,7 +1452,7 @@ func _refresh_hud() -> void:
 			clock.modulate = Palette.RED if warn else (Palette.SKY if engine.time_scale == 0 else Color.WHITE)
 			if warn:
 				_punch(clock, 0.12)
-		clock.running = not _collecting and engine.freeze_ticks == 0 and engine.status == GameEngine.Status.PLAYING
+		clock.running = engine.freeze_ticks == 0 and engine.status == GameEngine.Status.PLAYING
 		if engine.freeze_ticks > 0:
 			lbl_time.label_settings.font_color = Palette.SKY
 		else:
@@ -1439,7 +1476,7 @@ func _update_combo_ui(combo: int, mid := Vector2.ZERO, fever_hit := false) -> vo
 		_table_3d.pulse(lvl, _table_3d.unproject(local))
 	_flash(Palette.GOLD if lvl == 8 else Palette.CREAM, 0.06 + 0.045 * lvl)
 	var gain := Session.fx("shake")
-	if lvl >= 4 and lvl < 8 and gain > 0.0 and not engine.fever:
+	if not _zoom_back.is_valid() and lvl >= 4 and lvl < 8 and gain > 0.0 and not engine.fever:
 		_punch(_surface(), (0.015 + 0.0016 * lvl * lvl) * gain * ComboImpact.TRAVEL)
 
 
@@ -1790,7 +1827,7 @@ func _process(delta: float) -> void:
 		_refresh_clock()
 	if engine == null or not engine.timed or engine.status != GameEngine.Status.PLAYING \
 			or engine.freeze_ticks > 0 or engine.time_left > TICK_FROM or engine.time_left <= 0.0 \
-			or _collecting or tick_timer.is_stopped():
+			or tick_timer.is_stopped():
 		_tick_wait = 0.0
 		return
 	_tick_wait -= delta

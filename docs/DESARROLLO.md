@@ -57,7 +57,7 @@ En este equipo el ejecutable está junto a la carpeta del proyecto. Ajusta la pr
 $godot = '..\Godot_v4.7.2-stable_win64_console.exe'
 & $godot --headless --path . --import
 python tools/check_i18n.py
-foreach ($test in 'run_tests','run_resume','check_locales','table_3d','combo_impact','fever_hud','table_drop') {
+foreach ($test in 'run_tests','run_resume','check_locales','table_3d','combo_impact','fever_hud','table_drop','keep_playing') {
     & $godot --headless --path . -s "res://tests/$test.gd"
     if ($LASTEXITCODE -ne 0) { throw "Falló $test" }
 }
@@ -73,7 +73,7 @@ La revisión con Godot 4.7.2 dio 1.734 comprobaciones del motor, reanudación co
 
 `GameEngine.live_score()` incluye el combo abierto. `combo_score()` devuelve la puntuación ya consolidada para el resultado de la mesa. El motor calcula el incremento de Fiebre después de los modificadores. `RoguelikeRun` y `RunSave` conservan la activación y el fallo consumido.
 
-`game_screen.gd` agrupa los premios de la jugada, pausa el temporizador y bloquea la selección hasta que `reward_flight.gd` termina el vuelo. La señal `rewards_done` permite que las pruebas, el cambio de oleada y el cierre de la mesa esperen al cobro. Para revisar el efecto con GPU, ejecuta `& $godot --path . -s res://tests/fever_hud.gd` y consulta las capturas `fever*.png` dentro de `.godot/`.
+`game_screen.gd` agrupa los premios de cada jugada y los lanza con `reward_flight.gd` sin parar el reloj ni bloquear las cartas, así que pueden volar varios a la vez. La señal `rewards_done` permite que las pruebas, el cambio de oleada y el cierre de la mesa esperen al cobro. Para revisar el efecto con GPU, ejecuta `& $godot --path . -s res://tests/fever_hud.gd` y consulta las capturas `fever*.png` dentro de `.godot/`.
 
 ### Entrada de la mesa
 
