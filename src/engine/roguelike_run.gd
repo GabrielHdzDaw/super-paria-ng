@@ -8,6 +8,8 @@ extends RefCounted
 const ANTES := 5
 const BOARDS_PER_ANTE := 3
 const START_TIME := 44.0
+## Apuesta del tahúr: ganas o pierdes esto, no el saldo entero.
+const GAMBLE := 10 * GameUnits.BONUS
 const START_GEMS := 2 * GameUnits.BONUS
 const TIME_PER_PAIR := 2.0
 const ANTE_BONUS := [10.0, 8.0, 6.0, 4.0, 3.0]
@@ -1155,7 +1157,7 @@ func event_option_ok(i: int) -> bool:
 			"spirit":
 				return not _cards_without_edition().is_empty()
 			"gambler":
-				return score > 0
+				return score >= GAMBLE
 	return true
 
 
@@ -1208,11 +1210,11 @@ func resolve_event(i: int) -> bool:
 			r = tr("+10000 gemas.")
 		["gambler", 0]:
 			if rng.next_int(2) == 0:
-				r = tr("¡Doble! +%d gemas.") % GameUnits.amount(score)
-				score *= 2
+				r = tr("¡Doble! +%d gemas.") % GameUnits.amount(GAMBLE)
+				score += GAMBLE
 			else:
-				r = tr("Pierdes %d gemas.") % GameUnits.amount(score - score / 2)
-				score /= 2
+				r = tr("Pierdes %d gemas.") % GameUnits.amount(GAMBLE)
+				score -= GAMBLE
 	event_result = r
 	phase = Phase.MAP
 	return true

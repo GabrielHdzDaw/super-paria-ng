@@ -59,6 +59,9 @@ var rival_board: Control
 var lbl_right: Label
 var _board_pos := BOARD_POS
 var _frame: NinePatchRect
+var _rival_frame: NinePatchRect
+## La mesa ya ha caído y está inclinada (entre oleadas no se mueve).
+var _seated := false
 ## Espacio para el tablero entre los paneles laterales; si es más grande, se encoge.
 var BOARD_MAX := Vector2(226, 276)
 var rival_views: Array[CardView] = []
@@ -173,6 +176,7 @@ func _build_ui() -> void:
 		rf.position = VS_POS[1 - _my_side()] - Vector2(10, 10)
 		rf.modulate = Color(1, 0.85, 0.9)
 		table.add_child(rf)
+		_rival_frame = rf
 		rival_board = Control.new()
 		rival_board.position = VS_POS[1 - _my_side()]
 		rival_board.size = board_size
@@ -340,9 +344,14 @@ func _card_center(i: int) -> Vector2:
 		if at == Vector2.INF:
 			return SCREEN_CENTER
 		return fx_layer.get_global_transform().affine_inverse() * (_sphere.get_global_transform() * at)
-	return fx_layer.get_global_transform().affine_inverse() * (board.get_global_transform() * (_slot(i) + CARD / 2))
+	var spot := _slot(i) + CARD / 2
+	if is_instance_valid(_table_3d):
+		spot = _table_3d.project(spot)
+	return fx_layer.get_global_transform().affine_inverse() * (board.get_global_transform() * spot)
 
 
+## Desde dónde cae la mesa al empezar: por encima de la pantalla.
+const DROP_HEIGHT := 400.0
 const SCREEN_CENTER := Vector2(320, 180)
 
 
@@ -374,6 +383,7 @@ func _layout_board() -> void:
 func _new_board() -> void:
 	_set_fever(false)
 	_ending = false
+	_seated = false
 	for v in views:
 		v.queue_free()
 	views.clear()
@@ -428,6 +438,7 @@ func _spawn_views() -> void:
 		if is_instance_valid(_table_3d):
 			_table_3d.queue_free()
 		_table_3d = Table3D.new()
+		_table_3d.tilt = 1.0 if _seated else 0.0
 		_table_3d.setup(board, views)
 
 
@@ -594,7 +605,64 @@ func _preview_wave() -> void:
 	await get_tree().create_timer(0.5, false).timeout
 
 
+## La mesa cae desde arriba, golpea y se inclina hasta verse como sentado delante.
+func _drop_table() -> void:
+	var falling: Array[Control] = [board, _frame]
+	var cards: Array[CardView] = views.duplicate()
+	if rival_board:
+		falling.append_array([rival_board, _rival_frame])
+		cards.append_array(rival_views)
+	for v in cards:
+		v.visible = false
+	var rest: Array[float] = []
+	for c in falling:
+		rest.append(c.position.y)
+		c.position.y -= DROP_HEIGHT
+	# espera a que se abra la cortinilla para que se vea la caída entera
+	await get_tree().create_timer(0.45 if Scenes.is_busy() else 0.1, false).timeout
+	Audio.play_sfx("woosh", -8.0, 0.7)
+	var fall := create_tween().set_parallel()
+	for i in falling.size():
+		fall.tween_property(falling[i], "position:y", rest[i], 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await fall.finished
+	Audio.play_sfx("boom", -5.0, 1.25)
+	_impact.slam()
+	_dust()
+	for up in [7.0, 2.0]:
+		var hop := create_tween().set_parallel()
+		for i in falling.size():
+			hop.tween_property(falling[i], "position:y", rest[i] - up, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			hop.tween_property(falling[i], "position:y", rest[i], 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).set_delay(0.06)
+		await hop.finished
+	_seated = true
+	var tables := [_table_3d, _rival_3d].filter(func(t): return is_instance_valid(t))
+	if not tables.is_empty():
+		await get_tree().create_timer(0.12, false).timeout
+		var lean := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		for t in tables:
+			lean.tween_property(t, "tilt", 1.0, 0.45)
+		await lean.finished
+	for v in cards:
+		v.visible = true
+
+
+## Polvo que levanta la mesa por los bordes al golpear.
+func _dust() -> void:
+	for area in [_frame, _rival_frame]:
+		if area == null:
+			continue
+		var r := Rect2(area.position, area.size)
+		for i in 7:
+			var x := lerpf(r.position.x, r.end.x, i / 6.0)
+			UI.burst(fx_layer, Vector2(x, r.end.y), [Palette.PARCHMENT, Palette.STONE, Palette.INK], 7)
+		for x in [r.position.x, r.end.x]:
+			for k in [0.35, 0.7]:
+				UI.burst(fx_layer, Vector2(x, lerpf(r.position.y, r.end.y, k)), [Palette.PARCHMENT, Palette.STONE, Palette.INK], 5)
+
+
 func _deal() -> void:
+	if not _sphere:
+		await _drop_table()
 	await _tutorial_intro()
 	if _is_final():
 		await _stage_intro()
@@ -611,6 +679,12 @@ func _deal() -> void:
 		tw.tween_interval(i * DEAL_DELAY)
 		tw.tween_callback(Audio.play_sfx.bind("flip", -8.0, randf_range(0.9, 1.1)))
 		tw.tween_property(v, "position", _slot(i), 0.35)
+		if i < rival_views.size():
+			var rv := rival_views[i]
+			rv.position = v.position
+			var rtw := rv.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			rtw.tween_interval(i * DEAL_DELAY)
+			rtw.tween_property(rv, "position", _slot(i), 0.35)
 	await get_tree().create_timer(views.size() * DEAL_DELAY + 0.4, false).timeout
 	await _preview_wave()
 	engine.start()
@@ -1362,7 +1436,7 @@ func _update_combo_ui(combo: int, mid := Vector2.ZERO, fever_hit := false) -> vo
 	_impact.hit(combo, at, caption, fever_hit)
 	if _table_3d:
 		var local := board.get_global_transform().affine_inverse() * (fx_layer.get_global_transform() * at)
-		_table_3d.pulse(lvl, local)
+		_table_3d.pulse(lvl, _table_3d.unproject(local))
 	_flash(Palette.GOLD if lvl == 8 else Palette.CREAM, 0.06 + 0.045 * lvl)
 	var gain := Session.fx("shake")
 	if lvl >= 4 and lvl < 8 and gain > 0.0 and not engine.fever:

@@ -492,8 +492,8 @@ Una carta se vuelve Fantasma; −4 s,Una carta se vuelve Fantasma; −4 s,A card
 Espantarlo,Espantarlo,Shoo it away,Espantar,Scaccia
 El tahúr,El tahúr,The cardsharp,O apostador,Il baro
 "Doble o nada, dice, barajando con una sola mano.","Doble o nada, dice, barajando con una sola mano.","Double or nothing, he says, shuffling one-handed.","Tudo ou nada, diz ele, embaralhando com uma mão.","Raddoppi o perdi, dice mescolando con una mano."
-Apostarlo todo,Apostarlo todo,Bet it all,Apostar tudo,Punta tutto
-50 %: dobla tus gemas. 50 %: pierdes la mitad,50 %: dobla tus gemas. 50 %: pierdes la mitad,50%: double your gems. 50%: lose half,50 %: dobra as gemas. 50 %: perde metade,50 %: raddoppi i gemme. 50 %: perdi metà
+Apostar 50000 gemas,Apostar 50000 gemas,Bet 50000 gems,Apostar 50000 gemas,Punta 50000 gemme
+50 %: +50000 gemas. 50 %: −50000 gemas,50 %: +50000 gemas. 50 %: −50000 gemas,50%: +50000 gems. 50%: −50000 gems,50 %: +50000 gemas. 50 %: −50000 gemas,50 %: +50000 gemme. 50 %: −50000 gemme
 No apostar,No apostar,Don't bet,Não apostar,Non puntare
 +15000 gemas al emparejarla,+15000 gemas al emparejarla,+15000 gems when matched,+15000 gemas por par,+15000 gemme per coppia
 +8 s; después se rompe y sale del mazo,+8 s; después se rompe y sale del mazo,+8 s; then it breaks and leaves the deck,"+8 s, depois quebra e sai do baralho","+8 s, poi si rompe ed esce dal mazzo"

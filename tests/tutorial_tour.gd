@@ -27,7 +27,7 @@ func _tour() -> void:
 	var g = await _show("res://scenes/game/game_screen.tscn")
 	for s in ["t_01_intro", "t_02_clock", "t_03_goal", "t_04_jokers", "t_05_board"]:
 		await _next(s, 0.8)
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(5.5).timeout
 	var e: GameEngine = g.engine
 	var hid := e.hidden_indices()
 	e.flip(hid[0])

@@ -39,7 +39,7 @@ func _tour() -> void:
 	print("rival ", run.current_rival())
 	var g = await _show("res://scenes/game/game_screen.tscn")
 	await _shot("d_07_rival_vs", 1.6)
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(5.5).timeout
 	var e: GameEngine = g.engine
 	for k in 30:
 		e.tick()

@@ -49,7 +49,7 @@ func _table(style: String) -> void:
 	run.stock.assign(["eye", "ice"])
 	run.bet(0)
 	var g = await _show("res://scenes/game/game_screen.tscn")
-	await get_tree().create_timer(6.5).timeout
+	await get_tree().create_timer(8.0).timeout
 	var e: GameEngine = g.engine
 	await _shot("m_%s_0" % style, 0.1)
 	var hid := e.hidden_indices()

@@ -3,11 +3,13 @@ render_mode ambient_light_disabled, diffuse_lambert;
 
 uniform vec2 extent;
 uniform vec3 enamel : source_color = vec3(0.13, 0.63, 0.71);
+// Altura de la cara de arriba: media altura del bloque.
+uniform float top = 3.0;
 varying vec3 local;
 
 void vertex() {
 	local = VERTEX;
-	VERTEX.y -= (3.0 - VERTEX.z) * 0.82;
+	VERTEX.y -= (top - VERTEX.z) * 0.82;
 }
 
 void fragment() {
@@ -18,9 +20,10 @@ void fragment() {
 	vec3 brass = vec3(0.90, 0.55, 0.19);
 	vec3 color = ink;
 	float gloss = 0.0;
-	if (local.z < 2.99) {
-		color = local.z > -1.0 ? vec3(0.27, 0.095, 0.14) : ink;
-		if (local.z > 0.0 && local.z < 1.3) { color = brass * 0.65; }
+	if (local.z < top - 0.01) {
+		float drop = (top - local.z) * 3.0 / top;
+		color = drop < 4.0 ? vec3(0.27, 0.095, 0.14) : ink;
+		if (drop > 1.7 && drop < 3.0) { color = brass * 0.65; }
 	} else if (dist < 8.0) {
 		// Perfil lacado con dos filetes de latón y remaches en las esquinas.
 		vec2 axis = p.x < p.y ? vec2(sign(local.x), 0.0) : vec2(0.0, sign(local.y));

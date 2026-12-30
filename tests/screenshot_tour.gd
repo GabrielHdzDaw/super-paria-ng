@@ -49,7 +49,7 @@ func _tour() -> void:
 	# Arcade: tres parejas seguidas
 	Session.mode = Session.Mode.ARCADE
 	var g = await _show("res://scenes/game/game_screen.tscn")
-	await get_tree().create_timer(3.4).timeout
+	await get_tree().create_timer(4.9).timeout
 	var e: GameEngine = g.engine
 	for k in 3:
 		var i := -1
@@ -109,7 +109,7 @@ func _tour() -> void:
 	run.board_in_ante = 1
 	run.deck.assign(CardData.full_deck().slice(0, 26))
 	g = await _show("res://scenes/game/game_screen.tscn")
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(6.5).timeout
 	e = g.engine
 	for k in 4:
 		var t0 := e.hidden_indices()[0]
@@ -138,7 +138,7 @@ func _tour() -> void:
 	run.bosses[0] = "thief"
 	g = await _show("res://scenes/game/game_screen.tscn")
 	await _shot("06_boss_intro", 0.9)
-	await get_tree().create_timer(6.0).timeout
+	await get_tree().create_timer(7.5).timeout
 	e = g.engine
 	var i0 := e.hidden_indices()[0]
 	e.flip(i0)
@@ -241,7 +241,7 @@ func _tour() -> void:
 	# Time up
 	Session.mode = Session.Mode.ARCADE
 	g = await _show("res://scenes/game/game_screen.tscn")
-	await get_tree().create_timer(3.4).timeout
+	await get_tree().create_timer(4.9).timeout
 	g.engine.time_left = 1.0
 	g.engine.tick()
 	await _shot("11_time_up", 0.8)
