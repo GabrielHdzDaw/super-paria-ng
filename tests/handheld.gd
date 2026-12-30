@@ -73,6 +73,22 @@ func _run() -> void:
 		assert(_hovered() == game.views[i], "carta %d bajo el puntero" % i)
 	await _press(JOY_BUTTON_A)
 	assert(game.battle.face_up[15], "A levanta la carta señalada")
+	# mientras la carta gira se ve de canto: el puntero no se mueve de su casilla
+	pad._auto_place()
+	await _aim(game.views[15])
+	var spot: Vector2 = pad.pointer()
+	for up in [false, true]:
+		game.views[15].flip(up)
+		for k in 20:
+			await process_frame
+			pad._auto_place()
+			assert(pad.pointer() == spot, "el puntero salta a otra carta al girar")
+	game.views[15].scale.x = 0.0
+	pad._auto_place()
+	assert(pad.pointer() == spot, "de canto del todo tampoco salta")
+	pad.jump(Vector2.UP)
+	assert(pad.pointer().distance_to(pad._rect(game.views[11]).get_center()) < 2.0, "la cruceta sigue desde la carta que gira")
+	game.views[15].scale.x = 1.0
 	await _shot("combate")
 	await _press(JOY_BUTTON_START)
 	assert(paused and game.pause_layer != null, "START pausa")

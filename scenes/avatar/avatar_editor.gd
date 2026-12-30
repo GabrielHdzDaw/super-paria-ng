@@ -93,6 +93,7 @@ func _build_rows() -> void:
 		var nxt := UI.button(">", _cycle.bind(part, 1))
 		nxt.custom_minimum_size = Vector2(22, 0)
 		row.add_child(nxt)
+	UI.tight(_rows)
 
 
 func _value_view(part: String) -> Control:

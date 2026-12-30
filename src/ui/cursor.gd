@@ -9,6 +9,8 @@ extends CanvasLayer
 
 const ART := "res://assets/art/cursor/"
 const HOTSPOT := Vector2(5, 0)  # punta del índice
+## En consola portátil la mano es el doble de grande.
+var _size := 1.0
 
 var _hand := Sprite2D.new()
 var _root := Node2D.new()
@@ -45,6 +47,8 @@ func _ready() -> void:
 func refresh() -> void:
 	_enabled = not Session.mobile and Session.settings.get("custom_cursor", true) \
 		and DisplayServer.get_name() != "headless"
+	_size = 2.0 if Session.handheld else 1.0
+	_hand.scale = Vector2(_size, _size)
 	_root.visible = _enabled
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if _enabled else Input.MOUSE_MODE_VISIBLE
 	set_process(_enabled)
@@ -101,7 +105,7 @@ func _process(delta: float) -> void:
 	if _shake > 0.0:
 		_shake -= delta
 		shake_x = round(sin(_shake * 60.0) * 2.0)
-	_hand.position = Vector2(shake_x, bob)
+	_hand.position = Vector2(shake_x, bob) * _size
 
 
 func _clickable(c: Control) -> bool:
@@ -127,6 +131,7 @@ func _squash() -> void:
 func _spark() -> void:
 	var s := Node2D.new()
 	s.position = _root.position
+	s.scale = Vector2(_size, _size)
 	add_child(s)
 	move_child(s, 0)
 	var lines: Array[Line2D] = []
@@ -172,12 +177,13 @@ func _trail(p: Vector2) -> void:
 		g.offset = -HOTSPOT
 		g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		g.position = at.round()
+		g.scale = _hand.scale
 		g.modulate = Color(1.0, 0.92, 0.7, 0.5)
 		add_child(g)
 		move_child(g, 0)
 		var tw := g.create_tween().set_parallel()
 		tw.tween_property(g, "modulate:a", 0.0, 0.18).set_ease(Tween.EASE_IN)
-		tw.tween_property(g, "scale", Vector2(0.6, 0.6), 0.18)
+		tw.tween_property(g, "scale", _hand.scale * 0.6, 0.18)
 		tw.chain().tween_callback(g.queue_free)
 	if n > 0:
 		_trail_last = p

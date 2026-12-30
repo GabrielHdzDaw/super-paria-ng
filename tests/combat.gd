@@ -106,8 +106,9 @@ func _play(deck: String) -> void:
 			continue
 		if scene.scene_file_path.ends_with("fight.tscn"):
 			var b: Battle = scene.battle
-			if session.combat.foe_id() == "drought":
-				b.turn = 1  # empieza rompiendo el escudo: si el bot va rápido, no llegaba a verse
+			# cada enemigo empieza por una acción distinta: si el bot va rápido, no
+			# daba tiempo a verlas todas
+			b.turn = {"poltergeist": 2, "drought": 1}.get(session.combat.foe_id(), 0)
 			while b.status < Battle.Status.WON:
 				await create_timer(0.35).timeout
 				if b.status != Battle.Status.PLAYING or b.locked:

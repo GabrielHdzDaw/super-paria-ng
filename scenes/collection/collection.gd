@@ -57,6 +57,7 @@ func _rebuild() -> void:
 		b.toggle_mode = true
 		b.button_pressed = tab == pair[0]
 		tabs.add_child(b)
+	UI.tight(tabs)
 
 	var grid := GridContainer.new()
 	grid.position = Vector2(28, 80)
@@ -90,9 +91,11 @@ func _rebuild() -> void:
 		"history":
 			grid.columns = 1
 			_build_history(grid)
+			UI.tight(grid)
 		"achievements":
 			grid.columns = 3
 			_build_achievements(grid)
+			UI.tight(grid)
 		"ranking":
 			grid.columns = 1
 			_build_ranking(grid)
@@ -166,6 +169,7 @@ func _rebuild() -> void:
 
 	var st := Progress.stats
 	var foot := UI.text(tr("RUNS GANADAS %d   JEFES %d   MEJOR COMBO x%d   COMBOS %d") % [st["runs_won"], st["bosses_beaten"], st["max_combo"], st["combos_closed"]], Palette.STONE)
+	UI.tight(foot)
 	foot.position = Vector2(300, 30)
 	_root.add_child(foot)
 	var back := UI.button("VOLVER", Session.to_menu)
