@@ -60,7 +60,10 @@ static func under_pointer(item: Control) -> bool:
 	var transform := item.get_global_transform_with_canvas()
 	if not Parallax.pointer.is_finite() or is_zero_approx(transform.determinant()):
 		return false
-	return Rect2(Vector2.ZERO, item.size).has_point(transform.affine_inverse() * Parallax.pointer)
+	var local := transform.affine_inverse() * Parallax.pointer
+	if item is CardView:
+		return item._has_point(local)
+	return Rect2(Vector2.ZERO, item.size).has_point(local)
 
 
 ## Devuelve true mientras sigue animando.

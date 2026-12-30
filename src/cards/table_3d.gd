@@ -1,5 +1,5 @@
 extends TextureRect
-## Cámara de perspectiva larga para mantener la escala del tablero. Un píxel lógico equivale a una
+## Cámara de perspectiva que mantiene la escala en el centro del tablero. Un píxel lógico equivale a una
 ## unidad del mundo. CardView sigue recibiendo el ratón, mando y toque.
 
 const PAPER := preload("res://src/cards/paper.gdshader")
@@ -7,10 +7,20 @@ const CONTACT := preload("res://src/cards/contact.gdshader")
 const RAIL := preload("res://src/cards/table_rail.gdshader")
 const PAD := Vector2(26, 92)
 
-const DISTANCE := 1550.0
+const DISTANCE := 760.0
+## Inclinación de la mesa ya posada: se ve como sentado delante, desde arriba.
+const SEAT := 21.0
+## Altura de la cara de las cartas, sobre la que se calcula el ratón.
+const FACE := 3.5
+const THICK := 10.0
 const ANGLE := Vector2(2.0, 2.5)
 var camera := Camera3D.new()
 var _look := Vector2.INF
+## 0 = de frente, 1 = sentado delante.
+var tilt := 0.0:
+	set(v):
+		tilt = v
+		_look = Vector2.INF
 var world := SubViewport.new()
 var atlas := SubViewport.new()
 var lamp := OmniLight3D.new()
@@ -75,7 +85,7 @@ func setup(board: Control, cards: Array[CardView], rival := false) -> void:
 	add_child(world)
 	texture = world.get_texture()
 
-	camera.set_perspective(rad_to_deg(2.0 * atan(size.y * 0.5 / DISTANCE)), 1000.0, 2100.0)
+	camera.set_perspective(rad_to_deg(2.0 * atan(size.y * 0.5 / DISTANCE)), 300.0, 1400.0)
 	world.add_child(camera)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-28, -32, 0)
@@ -107,6 +117,7 @@ func setup(board: Control, cards: Array[CardView], rival := false) -> void:
 		pieces.append(piece)
 		piece.view = cards[i]
 		piece.view.spatial = true
+		piece.view.to_flat = _flat_point.bind(piece.view)
 		piece.view.queue_redraw()
 		var cell := Vector2(i % columns, floori(float(i) / columns))
 		piece.art.square = piece.view.square
@@ -131,14 +142,15 @@ func setup(board: Control, cards: Array[CardView], rival := false) -> void:
 func _build_table(board_size: Vector2, rival: bool) -> void:
 	var rail := MeshInstance3D.new()
 	var block := BoxMesh.new()
-	block.size = Vector3(board_size.x + 20, board_size.y + 20, 6)
+	block.size = Vector3(board_size.x + 20, board_size.y + 20, THICK)
 	var finish := ShaderMaterial.new()
 	finish.shader = RAIL
+	finish.set_shader_parameter("top", THICK / 2.0)
 	finish.set_shader_parameter("extent", board_size / 2.0 + Vector2(10, 10))
 	finish.set_shader_parameter("enamel", Palette.PINK if rival else Palette.CYAN)
 	rail.mesh = block
 	rail.material_override = finish
-	rail.position.z = -3.2
+	rail.position.z = -THICK / 2.0 - 0.2
 	world.add_child(rail)
 
 
@@ -158,10 +170,29 @@ func _orbit() -> bool:
 	if look == _look or (look != Vector2.ZERO and look.distance_squared_to(_look) < 0.000004):
 		return false
 	_look = look
-	# Órbita alrededor de la cara de las cartas sin trasladar la zona de clic.
-	camera.rotation_degrees = Vector3(-_look.y * ANGLE.x, -_look.x * ANGLE.y, 0)
-	camera.position = Vector3(0, 0, 3.5) + camera.basis.z * DISTANCE
+	# Órbita alrededor de la cara de las cartas: el centro no se mueve.
+	camera.rotation_degrees = Vector3(SEAT * tilt - _look.y * ANGLE.x, -_look.x * ANGLE.y, 0)
+	camera.position = Vector3(0, 0, FACE) + camera.basis.z * DISTANCE
 	return true
+
+
+## Dónde se ve en pantalla un punto del tablero (los dos en coordenadas del tablero).
+func project(p: Vector2) -> Vector2:
+	var q := camera.basis.inverse() * (Vector3(p.x - center.x, center.y - p.y, FACE) - camera.position)
+	return center + Vector2(q.x, -q.y) * DISTANCE / -q.z
+
+
+## Lo contrario: qué punto del tablero hay debajo de uno de la pantalla.
+func unproject(p: Vector2) -> Vector2:
+	var ray := camera.basis * Vector3(p.x - center.x, center.y - p.y, -DISTANCE)
+	var hit := camera.position + ray * ((FACE - camera.position.z) / ray.z)
+	return center + Vector2(hit.x, -hit.y)
+
+
+## Punto local de una carta, tal como lo da el ratón, llevado a la mesa inclinada.
+func _flat_point(p: Vector2, card: CardView) -> Vector2:
+	var t := card.get_transform()
+	return t.affine_inverse() * unproject(t * p)
 
 
 func _update(delta: float) -> void:

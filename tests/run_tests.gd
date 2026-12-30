@@ -2003,6 +2003,21 @@ func test_fever_modifiers() -> void:
 
 ## Los textos de los premios dicen lo mismo que dan, y los logros de gemas cuentan
 ## la puntuación: ni la mejor primera mesa los regala.
+func test_gambler_event() -> void:
+	var seen := {}
+	for i in 30:
+		var r := RoguelikeRun.new(300 + i)
+		r.phase = RoguelikeRun.Phase.EVENT
+		r.event_id = "gambler"
+		r.score = RoguelikeRun.GAMBLE - 1
+		check(not r.event_option_ok(0), "sin 50000 gemas no se puede apostar")
+		r.score = 200000
+		check(r.resolve_event(0), "apuesta")
+		seen[r.score - 200000] = true
+	eq(seen.size(), 2, "se gana o se pierde")
+	check(seen.has(RoguelikeRun.GAMBLE) and seen.has(-RoguelikeRun.GAMBLE), "siempre 50000 gemas")
+
+
 func test_gem_prizes_and_goals() -> void:
 	for x in [["gold", 3], ["lucky", 5]]:
 		check(Catalog.SPECIAL_CARDS[x[0]].desc.contains(str(GameUnits.amount(x[1] * GameUnits.BONUS))), x[0])

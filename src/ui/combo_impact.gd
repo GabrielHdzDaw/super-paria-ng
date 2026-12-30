@@ -22,6 +22,7 @@ var _layers: Array[Control] = []
 var _weights: Array[float] = []
 var _title: ComboText
 var _pulse := 0
+var _quake := 0.0
 
 
 func _init() -> void:
@@ -63,6 +64,7 @@ func hit(count: int, at: Vector2, caption: String, fever_hit := false) -> void:
 			_age = 0.0
 		return
 	_shake_hit = count >= 2
+	_quake = 0.0
 	_level = level
 	_origin = at
 	_age = 0.0
@@ -83,6 +85,19 @@ func hit(count: int, at: Vector2, caption: String, fever_hit := false) -> void:
 	if _level == 8:
 		_charging = true
 		_title.slammed.connect(_detonate, CONNECT_ONE_SHOT)
+
+
+## Golpe de la mesa al caer: tiembla todo, sin rótulo ni racha.
+func slam() -> void:
+	_shake_hit = true
+	_level = 1
+	_age = 0.0
+	_duration = 0.55
+	_power = 44.0
+	_quake = 9.0
+	_finale = false
+	set_process(true)
+	_rumble(220, 1.0)
 
 
 func _detonate() -> void:
@@ -122,7 +137,7 @@ func _process(delta: float) -> void:
 	# Conserva los movimientos de un píxel en las rachas cortas.
 	var travel := lerpf(minf(sustained, 0.7), sustained + _power * decay * decay, TRAVEL)
 	var amplitude := travel * Session.fx("shake") * SHAKE_GAIN if _shake_hit else 0.0
-	_phase += delta * (30.0 + 5.0 * maxf(n, _level * decay))
+	_phase += delta * (30.0 + 5.0 * maxf(n, maxf(_level, _quake) * decay))
 	for i in _layers.size():
 		var t := _phase + i * 1.9
 		var drift := Vector2(sin(t) + 0.33 * sin(2.7 * t), cos(1.37 * t))

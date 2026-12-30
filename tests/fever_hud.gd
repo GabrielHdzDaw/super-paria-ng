@@ -28,13 +28,11 @@ func _run() -> void:
 				game._on_card_pressed(a)
 				game._on_card_pressed(b)
 				break
-		assert(game._collecting and game.tick_timer.paused)
-		var time := e.time_left
-		var timer: float = game.tick_timer.time_left
+		assert(game._collecting and not game.tick_timer.paused)
 		var shown_time: String = game.lbl_time.text
 		await create_timer(0.06).timeout
 		assert(game._flight.visible)
-		assert(game.lbl_time.text == shown_time)
+		assert(game.lbl_time.text != shown_time, "el reloj no se para")
 		assert(game._flight._tokens.size() == 2 + mini(n, 8))
 		assert(game._flight._hold >= 0.32)
 		if n in [3, 8, 9] and DisplayServer.get_name() != "headless":
@@ -42,8 +40,6 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://.godot/fever%d.png" % n)
 		await game.rewards_done
-		assert(is_equal_approx(time, e.time_left))
-		assert(absf(timer - game.tick_timer.time_left) < 0.05)
 		assert(game._credited_score == e.live_score() * 10)
 		print("x", n, " ", game._credited_score)
 	assert(game.bg.family == "fever")

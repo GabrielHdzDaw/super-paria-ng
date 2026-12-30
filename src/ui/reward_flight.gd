@@ -1,5 +1,6 @@
 extends Control
-## Un solo visor transparente para las gemas de cada cobro.
+## Un solo visor transparente para las gemas de todos los cobros. Cada gema
+## lleva su propia salida, así que pueden volar varios premios a la vez.
 ## El eje Z da volumen al giro. Las posiciones XY siguen el HUD en píxeles.
 
 signal credited(value: int, index: int)
@@ -9,10 +10,9 @@ const FLIGHT_TIME := 0.14
 
 var _world := SubViewport.new()
 var _tokens: Array[Dictionary] = []
-var _labels: Array[Label] = []
+var _labels: Array[Dictionary] = []
 var _age := 0.0
 var _hold := 0.0
-var _duration := 0.0
 var _gem: ArrayMesh
 
 
@@ -59,9 +59,10 @@ func _jewel() -> ArrayMesh:
 
 
 func begin(hold: float) -> void:
-	_age = 0
 	_hold = hold
-	_duration = hold
+	if visible:
+		return  # ya hay gemas en el aire
+	_age = 0
 	_world.size = Vector2i(size)
 	var cam := _world.get_camera_3d()
 	cam.size = size.y
@@ -78,9 +79,14 @@ func launch(origin: Vector2, dest: Vector2, amount: int, level: int) -> void:
 	var label := UI.title("+%d" % amount, 20, Palette.MINT)
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(label)
-	_labels.append(label)
+	_labels.append({"node": label, "out": _age + _hold})
 	label.position = origin + Vector2(-label.get_minimum_size().x / 2, -66)
+	# planos de profundidad que no usan las gemas que siguen en el aire
+	var used := _tokens.map(func(t): return t.plane)
+	var plane := 0
 	for i in count:
+		while used.has(plane):
+			plane += 1
 		var node := MeshInstance3D.new()
 		node.mesh = _gem
 		_world.add_child(node)
@@ -90,42 +96,37 @@ func launch(origin: Vector2, dest: Vector2, amount: int, level: int) -> void:
 		var radius := sqrt(float(i)) * 7.0
 		var offset := Vector2(cos(phase), 0.69 * sin(phase)) * radius
 		var spread := Vector2(0, -29) + offset
-		var delay := i * FLIGHT_TIME
 		_tokens.append({"node": node, "start": origin, "spread": spread, "end": dest,
-			"phase": phase, "depth": -22.0 * _tokens.size(), "delay": delay, "index": i, "value": amount / count + int(i < amount % count)})
-		_duration = maxf(_duration, _hold + delay + FLIGHT_TIME)
+			"phase": phase, "depth": -22.0 * plane, "plane": plane, "born": _age, "out": _age + _hold + i * FLIGHT_TIME, "index": i, "value": amount / count + int(i < amount % count)})
+		plane += 1
 	set_process(true)
 	_process(0)
 
 
 func _process(delta: float) -> void:
 	_age += minf(delta, FLIGHT_TIME)
-	for t in _tokens:
+	for t in _tokens.duplicate():
 		var node: MeshInstance3D = t.node
-		if not node.visible:
-			continue
-		var flight := clampf((_age - _hold - t.delay) / FLIGHT_TIME, 0, 1)
-		var rise := ease(clampf((_age - t.index * 0.01) / 0.14, 0, 1), 0.35)
+		var flight := clampf((_age - t.out) / FLIGHT_TIME, 0, 1)
+		var rise := ease(clampf((_age - t.born - t.index * 0.01) / 0.14, 0, 1), 0.35)
 		var pos: Vector2 = t.start + t.spread * rise
 		pos.y -= 4.0 * sin(rise * PI) + rise * sin(_age * 5 + t.phase)
 		pos = pos.lerp(t.end, flight * flight)
 		pos.y -= (24 + 6 * cos(t.phase)) * sin(PI * flight)
 		node.position = Vector3(pos.x, -pos.y, t.depth)
-		if _age >= _hold + t.delay + FLIGHT_TIME:
-			node.hide()
+		if flight >= 1.0:
+			_tokens.erase(t)
+			node.queue_free()
 			credited.emit(t.value, t.index)
 			continue
 		node.rotation = Vector3(0.25, _age * 5 + t.phase, 0.44 * sin(t.phase))
 		node.scale = Vector3.ONE * maxf(0.01, (0.4 + 0.6 * rise) * (1 - flight * flight))
-	for label in _labels:
-		label.modulate.a = clampf(1.0 - (_age - _hold) / FLIGHT_TIME, 0, 1)
-	if _age >= _duration:
-		for t in _tokens:
-			t.node.queue_free()
-		for label in _labels:
-			label.queue_free()
-		_labels.clear()
-		_tokens.clear()
+	for l in _labels.duplicate():
+		l.node.modulate.a = clampf(1.0 - (_age - l.out) / FLIGHT_TIME, 0, 1)
+		if _age >= l.out + FLIGHT_TIME:
+			_labels.erase(l)
+			l.node.queue_free()
+	if _tokens.is_empty() and _labels.is_empty():
 		_world.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		hide()
 		set_process(false)

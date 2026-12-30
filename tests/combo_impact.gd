@@ -30,9 +30,9 @@ func _run() -> void:
 				e.flip(a)
 				e.flip(b)
 				break
-		assert(game.tick_timer.paused)
+		assert(not game.tick_timer.paused)
 		if n == 8:
-			while game.tick_timer.paused and not fx._charging:
+			while game._collecting and not fx._charging:
 				await process_frame
 			assert(fx._charging)
 			fx.hit(1, Vector2(220, 140), "")

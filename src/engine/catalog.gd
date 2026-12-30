@@ -230,7 +230,7 @@ const EVENTS := {
 	"spirit": {"name": "Espíritu errante", "text": "Un fantasma amable quiere viajar dentro de una de tus cartas.",
 		"options": [["Acogerlo", "Una carta se vuelve Fantasma; −4 s"], ["Espantarlo", "+10000 gemas"]]},
 	"gambler": {"name": "El tahúr", "text": "Doble o nada, dice, barajando con una sola mano.",
-		"options": [["Apostarlo todo", "50 %: dobla tus gemas. 50 %: pierdes la mitad"], ["No apostar", "No pasa nada"]]},
+		"options": [["Apostar 50000 gemas", "50 %: +50000 gemas. 50 %: −50000 gemas"], ["No apostar", "No pasa nada"]]},
 }
 
 const SPECIAL_CARDS := {

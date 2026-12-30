@@ -24,7 +24,7 @@ func _tour() -> void:
 	Session.use_chosen_style()
 	Session.mode = Session.Mode.ARCADE
 	var g = await _show("res://scenes/game/game_screen.tscn")
-	await get_tree().create_timer(3.4).timeout
+	await get_tree().create_timer(4.9).timeout
 	await _flip_pairs(g.engine, 3)
 	await _shot("sq_02_arcade", 0.2)
 
@@ -46,7 +46,7 @@ func _tour() -> void:
 	run.deck[0].edition = "marked"
 	run.deck[5].edition = "holo"
 	g = await _show("res://scenes/game/game_screen.tscn")
-	await get_tree().create_timer(6.0).timeout
+	await get_tree().create_timer(7.5).timeout
 	var e: GameEngine = g.engine
 	# levanta todas las cartas con efecto para verlas
 	for k in sp.size():
@@ -89,7 +89,7 @@ func _tour() -> void:
 	run.node_kind = "boss"
 	run.bosses[0] = "thief"
 	g = await _show("res://scenes/game/game_screen.tscn")
-	await get_tree().create_timer(7.0).timeout
+	await get_tree().create_timer(8.5).timeout
 	await _flip_pairs(g.engine, 2)
 	await _shot("sq_08_thief", 0.3)
 

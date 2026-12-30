@@ -15,7 +15,7 @@ func _tour() -> void:
 		run.node_kind = "board"
 		run.phase = RoguelikeRun.Phase.HALL
 		var g = await _show("res://scenes/game/game_screen.tscn")
-		await get_tree().create_timer(6.5).timeout
+		await get_tree().create_timer(8.0).timeout
 		var e: GameEngine = g.engine
 		for k in 3:
 			var hid := e.hidden_indices()

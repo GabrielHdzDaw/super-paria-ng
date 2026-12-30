@@ -54,7 +54,9 @@ func _run() -> void:
 		change_scene_to_file("res://scenes/game/game_screen.tscn")
 		await scene_changed
 		var game = current_scene
-		await create_timer(3.12 if mode == "large" else 1.95).timeout
+		while not game.views[0].visible:
+			await process_frame
+		await create_timer(3.4 if mode == "large" else 2.2).timeout
 		if mode == "large":
 			assert(game.views.size() == 30)
 			game.views[0].edition = "holo"
@@ -75,7 +77,7 @@ func _run() -> void:
 				table.pulse(7, table.center)
 			var card = game.views[0]
 			for step in 12:
-				_move(card.get_global_transform() * Vector2(14 - step, 10))
+				_move(game.board.get_global_transform() * table.project(card.position + Vector2(14 - step, 10)))
 				await process_frame
 			assert(table.pieces[0].body.position.z > 3.0)
 			assert(card.surface_pose().y < -0.12)
@@ -90,11 +92,13 @@ func _run() -> void:
 			await create_timer(0.42).timeout
 			assert(card.surface_pose() == Vector3.ZERO)
 			assert(table.pieces[0].body.position.z == 2.0)
-			assert(table.camera.rotation.length() > 0.02 and table.camera.rotation.length() < 0.058)
+			var seat := Vector3(deg_to_rad(table.SEAT), 0, 0)
+			var orbit: float = table.camera.rotation.distance_to(seat)
+			assert(orbit > 0.02 and orbit < 0.058)
 			await _shot(mode + "_tilt")
 			session.settings.parallax = 0.0
 			await create_timer(0.65).timeout
-			assert(table.camera.rotation.length() < 0.002)
+			assert(table.camera.rotation.distance_to(seat) < 0.002)
 			session.settings.parallax = 1.0
 			if mode == "large":
 				assert(table.pieces[1].art.edition == "marked")

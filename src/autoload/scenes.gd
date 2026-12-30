@@ -72,6 +72,10 @@ func fit_scene() -> void:
 				(bg as BattleBackground).set_resolution(vis)
 
 
+func is_busy() -> bool:
+	return _busy
+
+
 func _pick() -> int:
 	var k := randi() % Kind.size()
 	if k == _last:

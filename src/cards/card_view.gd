@@ -108,6 +108,8 @@ var square := false:
 var _hover := false
 ## Tilt 3D con brillo al pasar el ratón (como en Angular). Se desactiva en mini.
 var spatial := false
+## La mesa inclinada mueve el dibujo: corrige el ratón para que coincida.
+var to_flat: Callable
 var tilt_enabled := true
 var _tilt := CardTilt.new(SIZE)
 
@@ -174,10 +176,14 @@ func _process(delta: float) -> void:
 	z_index = 1 if _tilt.is_hovered() else 0
 
 
+func _has_point(point: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size).has_point(to_flat.call(point) if to_flat.is_valid() else point)
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and tilt_enabled:
 		if CardTilt.under_pointer(self):
-			_tilt.motion(event.position)
+			_tilt.motion(to_flat.call(event.position) if to_flat.is_valid() else event.position)
 		set_process(true)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit()
