@@ -47,6 +47,8 @@ $ESUDO mount "$controlfolder/libs/${weston_runtime}.squashfs" "$weston_dir"
 
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 
+# superparia.pck se carga solo por estar al lado y llamarse igual: las plantillas
+# oficiales de Godot no aceptan --main-pack.
 # El juego lee el mando directamente: gptokeyb solo sirve para salir a la fuerza
 $GPTOKEYB "$BINARY" &
 pm_platform_helper "$GAMEDIR/$BINARY"
@@ -54,8 +56,7 @@ pm_platform_helper "$GAMEDIR/$BINARY"
 $ESUDO env $weston_dir/westonwrap.sh headless noop kiosk crusty_x11egl \
   XDG_DATA_HOME="$CONFDIR" "$GAMEDIR/$BINARY" \
   --resolution "${DISPLAY_WIDTH}x${DISPLAY_HEIGHT}" -f \
-  --rendering-driver opengl3_es --audio-driver ALSA \
-  --main-pack "$GAMEDIR/superparia.pck"
+  --rendering-driver opengl3_es --audio-driver ALSA
 
 $ESUDO $weston_dir/westonwrap.sh cleanup
 if [[ "$PM_CAN_MOUNT" != "N" ]]; then
