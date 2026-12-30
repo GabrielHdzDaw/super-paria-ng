@@ -62,11 +62,12 @@ Modo aparte del menú, sin relación con la Run. Eliges uno de cuatro mazos y ca
 pareja lanza el efecto de su carta: ♠ daña, ♥ cura, ♣ da escudo y ♦ prende fuego.
 El enemigo actúa cuando se llena su barra, que corre en tiempo real; cada fallo la
 adelanta 1 s. Son 9 enemigos, 3 de ellos jefes. Las reglas están en `src/combat`,
-las pantallas en `scenes/combat` y la partida en `user://combate.bin`.
+las pantallas en `scenes/combat` y la partida en `user://combate.bin`. Con cartas ilustradas manda el
+color (azul, rojo, turquesa y naranja) y cada carta lleva en la esquina cuánto hace (`CardView.strength`).
 
 ## Modalidad ILUSTRADA (cartas cuadradas)
 
-Al elegir RUN, ARCADE, ZEN o VERSUS en el menú, los botones de la izquierda pasan a ser
+Al elegir RUN, COMBATE, ARCADE, ZEN o VERSUS en el menú, los botones de la izquierda pasan a ser
 **CLASICA** e **ILUSTRADA** (y en Arcade, después, el tamaño de mesa: 4x4, 5x4, 6x4 o 6x5, cada uno
 con su tiempo). Clic derecho, Esc o VOLVER vuelve un paso atrás. La elección se guarda en `settings.cfg`;
 la run en curso guarda la suya en `RoguelikeRun.style`.

@@ -4,20 +4,23 @@ extends Control
 
 const ComboImpact := preload("res://src/ui/combo_impact.gd")
 const Table3D := preload("res://src/cards/table_3d.gd")
-const CARD := CardView.SIZE
 const GAP := Vector2(6, 5)
 const BOARD_POS := Vector2(215, 56)
 const BOARD_SIZE := Vector2(210, 271)
+## Las cartas ilustradas son más bajas: la mesa se acerca para llenar el hueco.
+const SQUARE_ZOOM := 1.2
 const DROP_HEIGHT := 400.0
 const DEAL_DELAY := 0.06
 const PREVIEW := 1.0
 const MISS_SHOW := 0.6
 const FIGHTER_Y := 40.0
 var BAR := Vector2(150, 16)
-const COLORS := {"hit": Palette.CREAM, "heal": Palette.PINK, "guard": Palette.MINT, "burn": Palette.ORANGE}
+const KIND_SUIT := {"hit": "S", "heal": "H", "guard": "C", "burn": "D"}
 const Z_HUD := 10
 const Z_FX := 100
 
+var CARD := CardView.SIZE
+var table_size := BOARD_SIZE
 var run: CombatRun
 var battle: Battle
 var views: Array[CardView] = []
@@ -46,8 +49,10 @@ var _round := 0
 
 
 func _ready() -> void:
-	Session.active_style = CardStyle.CLASSIC
 	run = Session.combat
+	Session.active_style = run.style
+	CARD = CardView.view_size()
+	table_size = CARD * 4 + GAP * 3
 	battle = Battle.new(run)
 	battle.event.connect(_on_event)
 	_rise = TableFit.rise(self)
@@ -78,17 +83,13 @@ func _build_ui() -> void:
 	_table_layer.add_child(_frame)
 	board = Control.new()
 	board.position = BOARD_POS
-	board.size = BOARD_SIZE
+	board.size = table_size
 	_table_layer.add_child(board)
 	if _rise > 0.0:
 		BAR.x = TableFit.SIDE - 20.0
-		var k := TableFit.scale(BOARD_SIZE, 640.0 - 2.0 * TableFit.SIDE, _rise)
-		var mid := Vector2(320, TableFit.middle(_rise))
-		board.pivot_offset = BOARD_SIZE / 2
-		board.scale = Vector2(k, k)
-		board.position = (mid - BOARD_SIZE / 2).round()
-		_frame.size = ((BOARD_SIZE + TableFit.RAIL) * k).round()
-		_frame.position = (mid - _frame.size / 2).round()
+		_zoom_table(TableFit.scale(table_size, 640.0 - 2.0 * TableFit.SIDE, _rise), Vector2(320, TableFit.middle(_rise)))
+	elif CardStyle.square():
+		_zoom_table(SQUARE_ZOOM if Session.settings.table_3d else 1.0, BOARD_POS + BOARD_SIZE / 2)
 
 	var place := UI.title(tr("BARRIO %d · COMBATE %d") % [run.district() + 1, run.step % CombatRun.PER_DISTRICT + 1], 20, Palette.RED if run.is_boss() else Palette.CREAM)
 	if run.is_boss():
@@ -112,7 +113,7 @@ func _build_ui() -> void:
 		f.mouse_filter = Control.MOUSE_FILTER_PASS
 	InfoPopup.attach(me, func():
 		var d: Dictionary = CombatRun.DECKS[run.deck_id]
-		return [[tr(d["name"]), CombatRun.SUIT_COLORS[d["suit"]]], [tr(d["desc"]), Palette.CREAM], [tr("El escudo aguanta %d como mucho.") % CombatRun.GUARD_CAP, Palette.PARCHMENT]])
+		return [[tr(d["name"]), CombatRun.suit_color(d["suit"])], [tr(d["desc"]), Palette.CREAM], [tr("El escudo aguanta %d como mucho.") % CombatRun.GUARD_CAP, Palette.PARCHMENT]])
 	InfoPopup.attach(foe, func():
 		var out := [[tr(run.foe()["name"]), Color(_spec()["color"])], [tr(run.foe()["trick"]), Palette.CREAM]]
 		for a in run.foe()["acts"]:
@@ -126,8 +127,8 @@ func _build_ui() -> void:
 	mine.add_child(_my_hp)
 	_my_state = UI.text("", Palette.MINT)
 	mine.add_child(_my_state)
-	for l in [["♠ DAÑO", "S"], ["♥ CURA", "H"], ["♣ ESCUDO", "C"], ["♦ FUEGO", "D"]]:
-		mine.add_child(UI.text(l[0], CombatRun.SUIT_COLORS[l[1]]))
+	for s in CombatRun.SUIT_LABELS:
+		mine.add_child(UI.text(CombatRun.SUIT_LABELS[s], CombatRun.suit_color(s)))
 
 	var theirs := _column(630 - BAR.x if _rise > 0.0 else 463.0, y)
 	var who := UI.title(run.foe()["name"], 20, Color(_spec()["color"]))
@@ -169,6 +170,14 @@ func _build_ui() -> void:
 	add_child(flash)
 
 
+func _zoom_table(k: float, mid: Vector2) -> void:
+	board.pivot_offset = table_size / 2
+	board.scale = Vector2(k, k)
+	board.position = (mid - table_size / 2).round()
+	_frame.size = ((table_size + TableFit.RAIL) * k).round()
+	_frame.position = (mid - _frame.size / 2).round()
+
+
 func _hud(c: Control, weight: float, depth: float) -> void:
 	_impact.mount(self, c, weight)
 	Parallax.register(c, depth)
@@ -204,9 +213,9 @@ func _spawn(seated := false) -> void:
 	_round += 1
 	views.clear()
 	for i in battle.cards.size():
-		var v := CardView.from_data(battle.cards[i], false)
+		var v := CombatCards.view(battle.cards[i], run.deck_id, false)
 		v.add_to_group("gamepad_first")
-		v.position = Vector2(BOARD_SIZE.x / 2 - CARD.x / 2, 340)
+		v.position = Vector2(table_size.x / 2 - CARD.x / 2, 340)
 		v.pressed.connect(battle.flip.bind(i))
 		board.add_child(v)
 		views.append(v)
@@ -360,7 +369,7 @@ func _on_match(d: Dictionary) -> void:
 	var combo: int = d["combo"]
 	var e: Dictionary = d["effect"]
 	var mid := (_center(a) + _center(b)) / 2
-	var color: Color = COLORS[e["kind"]]
+	var color: Color = CombatRun.suit_color(KIND_SUIT[e["kind"]])
 	Audio.play_sfx("match", -2.0, 1.0 + 0.07 * combo)
 	for i in [a, b]:
 		UI.burst(fx, _center(i), [color, Palette.GOLD, Palette.CREAM], 8 + combo * 2)
@@ -494,6 +503,7 @@ func _on_swap(a: int, b: int) -> void:
 		var v := views[pair[0]]
 		v.face_up = false
 		v.set_card(battle.cards[pair[0]])
+		v.strength = CombatRun.strength(battle.cards[pair[0]], run.deck_id)
 		v.position = _slot(pair[1])
 		v.highlight = Palette.RED
 		var tw := v.create_tween()

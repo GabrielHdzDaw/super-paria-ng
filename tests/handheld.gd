@@ -57,6 +57,10 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	await _shot("menu")
 	await _press(JOY_BUTTON_A)
+	await create_timer(0.6).timeout
+	assert(current_scene._stage == "style", "Combate pregunta la modalidad")
+	await _aim(current_scene._button("classic"))
+	await _press(JOY_BUTTON_A)
 	await _scene("res://scenes/combat/deck_select.tscn")
 	await _shot("mazo")
 	current_scene._asking = true

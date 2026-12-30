@@ -13,6 +13,7 @@ const SQUARE_MINI := Vector2(24, 24)
 const SQUARE_ART := "res://assets/art/square/"
 const ART := "res://assets/art/placeholder/"
 const FONT: FontFile = preload("res://assets/fonts/numbers/Silkscreen-Regular.ttf")
+const STRENGTH_FONT: FontFile = preload("res://assets/fonts/numbers/Jersey10-Regular.ttf")
 
 ## Posiciones de pips en una rejilla de 3 x 5 (columna, fila), igual que card.ts.
 const PIP_POSITIONS := {
@@ -57,6 +58,11 @@ const PIP_Y := [0, 14, 23, 32, 41, 50]
 var seen_mark := false:
 	set(v):
 		seen_mark = v
+		queue_redraw()
+## Número en la esquina de la carta ilustrada (Combate). 0 = sin número.
+var strength := 0:
+	set(v):
+		strength = v
 		queue_redraw()
 ## Palo oculto (jefe The Thief): solo se ve el valor.
 var hide_suit := false:
@@ -415,9 +421,11 @@ func _draw_square() -> void:
 	draw_texture(_tex_sq("face_%s.png" % fam), Vector2.ZERO)
 	if special != "":
 		draw_texture(_tex_sq("special_%s.png" % special), Vector2.ZERO)
-	draw_texture(_tex_sq("motif_%s_%s.png" % [value, fam]), Vector2(9, 10))
+	draw_texture(_tex_sq("motif_%s_%s.png" % [value, fam]), Vector2(9, 10) if strength == 0 else Vector2(12, 12))
 	if not hide_suit:
 		_family_mark(s - Vector2(6, 6))
+	if strength > 0:
+		_draw_strength()
 	if special != "":
 		draw_texture(_tex("icons/badge_%s.png" % special), Vector2(s.x - 12, 3))
 	_draw_edition()
@@ -425,6 +433,14 @@ func _draw_square() -> void:
 		draw_rect(Rect2(Vector2(1, 1), s - Vector2(2, 2)), Color(Palette.NIGHT, 0.2))
 		_draw_shine()
 	_draw_highlight()
+
+
+func _draw_strength() -> void:
+	var text := str(strength)
+	var w := STRENGTH_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	draw_rect(Rect2(2, 2, w + 4, 14), Palette.INK)
+	draw_rect(Rect2(2, 2, w + 3, 13), _ink())
+	draw_string(STRENGTH_FONT, Vector2(4, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.CREAM)
 
 
 static func _tex_sq(rel: String) -> Texture2D:

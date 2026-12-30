@@ -26,8 +26,8 @@ func _run() -> void:
 			s.mode = s.Mode.ARCADE
 		"zen": s.start_zen()
 		"versus": s.start_versus(5)
-		"combat", "combat_boss", "combat_break":
-			s.combat = CombatRun.new(3, "wall")
+		"combat", "combat_boss", "combat_break", "square_combat":
+			s.combat = CombatRun.new(3, "wall", s.active_style)
 			if kind == "combat_boss":
 				s.combat.step = 8
 			if kind == "combat_break":

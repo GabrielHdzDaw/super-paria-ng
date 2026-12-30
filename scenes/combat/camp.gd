@@ -7,7 +7,7 @@ var _root: Control
 
 func _ready() -> void:
 	run = Session.combat
-	Session.active_style = CardStyle.CLASSIC
+	Session.active_style = run.style
 	var ended := not run.alive()
 	add_child(BattleBackground.new(("win" if run.phase == CombatRun.Phase.WON else "lose") if ended else "ante%d" % (run.district() + 1)))
 	Audio.play_music("menu" if ended else "hall")
@@ -95,7 +95,7 @@ func _deck_strip(v: Control) -> void:
 	var row := _row(v, 3)
 	for i in run.deck.size():
 		var c := run.deck[i]
-		var cv := CardView.from_data(c)
+		var cv := CombatCards.view(c, run.deck_id)
 		cv.mini = true
 		InfoPopup.attach(cv, _info.bind(c))
 		if run.can_remove():
@@ -125,7 +125,7 @@ func _card_column(c: CardData) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(132, 0)
 	col.add_theme_constant_override("separation", 3)
-	var cv := CardView.from_data(c)
+	var cv := CombatCards.view(c, run.deck_id)
 	cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(cv)
 	var d := _mid(UI.text(CombatRun.describe(c, run.deck_id), Palette.CREAM))
@@ -136,7 +136,7 @@ func _card_column(c: CardData) -> VBoxContainer:
 
 
 func _info(c: CardData) -> Array:
-	return [[c.pretty(), CombatRun.SUIT_COLORS[c.suit]], [CombatRun.describe(c, run.deck_id), Palette.CREAM]]
+	return CombatRun.info(c, run.deck_id)
 
 
 func _row(v: Control, gap: int) -> HBoxContainer:

@@ -23,6 +23,14 @@ static func square() -> bool:
 
 ## Las reglas conservan los mismos identificadores internos en ambas barajas.
 const ILLUSTRATED_TEXT := {
+	"♠ DAÑO": "AZUL: DAÑO",
+	"♥ CURA": "ROJO: CURA",
+	"♣ ESCUDO": "TURQUESA: ESCUDO",
+	"♦ FUEGO": "NARANJA: FUEGO",
+	"Con racha de 3 o más, cada ♠ hace 3 de daño extra.": "Con racha de 3 o más, cada pareja azul hace 3 de daño extra.",
+	"Cada ♦ prende 2 de fuego extra.": "Cada pareja naranja prende 2 de fuego extra.",
+	"Cada ♥ también hiere al enemigo con lo que vale la cura.": "Cada pareja roja también hiere al enemigo con lo que vale la cura.",
+	"Cada golpe de ♠ te devuelve 2 de daño.": "Cada golpe azul te devuelve 2 de daño.",
 	"LEVANTA DOS CARTAS. SI SON IGUALES (MISMO VALOR Y PALO) ES PAREJA. AL EMPEZAR LAS VERAS UN MOMENTO: MEMORIZA TODO LO QUE PUEDAS.": "BUSCA DOS DIBUJOS IGUALES DEL MISMO COLOR. FIJATE EN LA MARCA DE LA ESQUINA PARA DISTINGUIR LOS COLORES.",
 	"Pareja = mismo valor y color opuesto (7♥ + 7♠)": "Mismo dibujo. Combina rojo o naranja con azul o turquesa.",
 	"Sin palos: solo ves el valor": "Sin colores. Solo ves el dibujo.",

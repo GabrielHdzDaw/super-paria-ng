@@ -39,7 +39,8 @@ func _scan(shot: String) -> void:
 
 
 func _tour() -> void:
-	await super()
+	if OS.get_environment("SHOTS_ONLY") != "combat":
+		await super()
 	for scene in ["avatar/avatar_editor", "meta/upgrades", "versus/lobby", "records/records", "combat/deck_select"]:
 		await _show("res://scenes/%s.tscn" % scene)
 		await _shot("20_" + scene.get_file(), 0.8)
@@ -52,6 +53,23 @@ func _tour() -> void:
 	Session.combat.gems = 200
 	await _show("res://scenes/combat/camp.tscn")
 	await _shot("22_tienda", 0.8)
+	# las mismas pantallas con cartas ilustradas
+	Session.set_chosen_style(CardStyle.SQUARE)
+	await _show("res://scenes/combat/deck_select.tscn")
+	await _shot("24_mazos_ilustrada", 0.8)
+	for deck in ["blood", "blade"]:
+		Session.combat = CombatRun.new(3, deck, CardStyle.SQUARE)
+		Session.combat.step = 6
+		await _show("res://scenes/combat/fight.tscn")
+		await _shot("25_combate_ilustrada_" + deck, 2.6)
+	Session.combat.finish_fight(true, 40)
+	await _show("res://scenes/combat/camp.tscn")
+	await _shot("26_premio_ilustrada", 0.8)
+	Session.combat.step = 2
+	Session.combat.phase = CombatRun.Phase.SHOP
+	Session.combat.gems = 200
+	await _show("res://scenes/combat/camp.tscn")
+	await _shot("27_tienda_ilustrada", 0.8)
 	for t in 5:
 		load("res://scenes/options/options.gd").tab = t
 		await _show("res://scenes/options/options.tscn")
